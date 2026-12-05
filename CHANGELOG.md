@@ -1,3 +1,10 @@
+## [1.3.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+### Features
+
+* **analytics:** move to self-hosted Umami with replays and heatmaps ([f494f8b](https://github.com/rezaa-cmV6YWE/pastelrain/commit/f494f8bddfc199c8881f19525f22779d9f11b25b))
+* end the Doubler Studio contract ([feec66f](https://github.com/rezaa-cmV6YWE/pastelrain/commit/feec66f8864590731a6d2c1d9edff1e1225c07fd))
+
 ## [1.2.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.1.0...v1.2.0) (2026-11-26)
 
 ### Features
