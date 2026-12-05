@@ -59,7 +59,7 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
-    // Umami (`#/analytics`), production only
+    // Umami (`#/analytics`): the tracker and the replay/heatmap recorder, production only
     scripts: import.meta.env.DEV
       ? []
       : [
@@ -69,6 +69,7 @@ export const Route = createRootRoute({
             'data-website-id': umami.websiteId,
             'data-domains': umami.domains,
           },
+          { src: umami.recorder, defer: true, 'data-website-id': umami.websiteId },
         ],
   }),
   shellComponent: RootDocument,
