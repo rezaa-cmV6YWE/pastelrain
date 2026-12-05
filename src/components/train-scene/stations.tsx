@@ -21,7 +21,7 @@ export const stops = [
     kana: 'ダブラースタジオ',
     name: 'Doubler Studio',
     role: 'Frontend Developer',
-    dates: 'Dec 2023 – Present',
+    dates: 'Dec 2023 – Dec 2026',
     prev: ['はじまり', 'Start'],
     next: ['アルカマヤ', 'PT. Arkamaya'],
     run: 1400,

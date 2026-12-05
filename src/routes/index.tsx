@@ -47,7 +47,6 @@ const profile = {
       alternateName: 'Reza Ageng Trihandoko',
       url: `${site}/`,
       jobTitle: stops[0].role,
-      worksFor: { '@type': 'Organization', name: stops[0].name },
       address: { '@type': 'PostalAddress', addressCountry: 'ID' },
       email: 'mailto:rezaa@pastelrain.com',
       sameAs: contacts.filter((c) => c.href.startsWith('https://')).map((c) => c.href),
