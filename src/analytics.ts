@@ -2,16 +2,19 @@ import type { MotionValue } from 'motion/react'
 import { useEffect } from 'react'
 
 /*
- * Umami Cloud (cookieless, no consent banner). The tracker is loaded in
- * production only (`__root.tsx`) and only counts on `domains`, so `pnpm
- * preview` on localhost records nothing. Clicks are tracked with
- * `data-umami-event` attributes on the links; scroll milestones, which no
- * click marks, go through `track`.
+ * Umami, self-hosted at umami.pastelrain.com (cookieless, no consent banner).
+ * The tracker and the recorder (session replays and heatmaps) are loaded in
+ * production only (`__root.tsx`). The tracker only counts on `domains`, so
+ * `pnpm preview` on localhost records nothing; the recorder has no domain
+ * filter but waits for the tracker's session, so it records nothing there
+ * either. Clicks are tracked with `data-umami-event` attributes on the links;
+ * scroll milestones, which no click marks, go through `track`.
  */
 
 export const umami = {
-  src: 'https://cloud.umami.is/script.js',
-  websiteId: '60ce5d60-d6c9-4c19-a7ed-482509c53cf6',
+  src: 'https://umami.pastelrain.com/script.js',
+  recorder: 'https://umami.pastelrain.com/recorder.js',
+  websiteId: '09612007-6d55-4164-b168-7ac323f84160',
   domains: 'pastelrain.com,www.pastelrain.com',
 }
 

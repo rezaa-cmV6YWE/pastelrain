@@ -12,7 +12,7 @@ An interactive story you scroll through, drawn in paper-cut scenes of a Japanese
 - [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
 - Tailwind CSS v4
 - Scene art is hand-written SVG, with the rough paper edges baked into its geometry. The only images are project screenshots and the social card.
-- [Umami Cloud](https://umami.is) for analytics, cookieless and only in production
+- [Umami](https://umami.is), self-hosted, for analytics, session replays and heatmaps, cookieless and only in production
 
 ## Getting started
 
