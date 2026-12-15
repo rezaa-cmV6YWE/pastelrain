@@ -14,5 +14,9 @@ todos.json
 
 # Impeccable: keep the shared live config, ignore local and runtime state
 .impeccable/config.local.json
+.impeccable/hook.cache.json
 .impeccable/live/*
 !.impeccable/live/config.json
+
+# Gemini hooks Impeccable writes here; they're already in ~/.gemini/settings.json
+.gemini/
