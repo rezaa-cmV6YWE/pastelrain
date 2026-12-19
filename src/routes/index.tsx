@@ -1,21 +1,20 @@
 import { createFileRoute, type MetaDescriptor } from '@tanstack/react-router'
-import { useMotionValue } from 'motion/react'
+import { useMotionValue, useReducedMotion } from 'motion/react'
+import { useRef } from 'react'
 
 import { useMilestone } from '#/analytics'
-import { BeachScene } from '#/components/beach-scene'
-import { contacts } from '#/components/beach-scene/contacts'
-import { contactsStart, throughSpan } from '#/components/beach-scene/timeline'
+import { About } from '#/components/about'
 import { CrossingScene } from '#/components/crossing-scene'
-import { PlatformScene } from '#/components/platform-scene'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
 import { useStableScreen } from '#/components/scene-kit/screen'
-import { TrainScene } from '#/components/train-scene'
-import { stops } from '#/components/train-scene/stations'
-import { skills } from '#/components/train-scene/story'
+import { useSteps } from '#/components/scene-kit/steps'
+import { Toolbox } from '#/components/toolbox'
+import { contacts } from '#/content/contacts'
+import { role } from '#/content/profile'
+import { skills } from '#/content/skills'
 
 import { description, image, site, title } from './__root'
 
-/** Structured data for search engines: the site, this page, and who it is about. */
 const person = `${site}/#person`
 const website = `${site}/#website`
 const profile = {
@@ -46,7 +45,7 @@ const profile = {
       name: 'Rezaa',
       alternateName: 'Reza Ageng Trihandoko',
       url: `${site}/`,
-      jobTitle: stops[0].role,
+      jobTitle: role,
       address: { '@type': 'PostalAddress', addressCountry: 'ID' },
       email: 'mailto:rezaa@pastelrain.com',
       sameAs: contacts.filter((c) => c.href.startsWith('https://')).map((c) => c.href),
@@ -55,8 +54,7 @@ const profile = {
   ],
 }
 
-// react-router types `meta` as <meta> props only, but its HeadContent renders
-// router-core's `script:ld+json` entries as an escaped JSON-LD <script>
+// typed as <meta> props, but HeadContent renders it as a JSON-LD <script>
 const ldJson: MetaDescriptor = { 'script:ld+json': profile }
 
 export const Route = createFileRoute('/')({
@@ -64,31 +62,30 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
+const sections = 2
+
 function Home() {
-  // The crossing → train hand-off's progress (`scene-kit/handoff.ts`): the
-  // crossing plays it, the train scene's glass follows it. `arrival` is the
-  // train → platform hand-off: the train scene plays it. `pullIn` is the
-  // platform rolling into the train's windows (0 → 1), driven by the train
-  // scene's scroll. `shore` is the beach scene's scroll progress (0 → 1); it
-  // drives the platform view's camera, night and beach layers.
   const handoff = useMotionValue(0)
-  const arrival = useMotionValue(0)
-  const pullIn = useMotionValue(0)
-  const shore = useMotionValue(0)
+  const step = useMotionValue(0)
+  const track = useRef<HTMLDivElement>(null)
   useStableScreen()
-  // how far visitors get: inside the train, on the platform, at the beach
-  // (once its planes replace the platform's), at the contacts
-  useMilestone('reach-train', handoff, 1)
-  useMilestone('reach-platform', arrival, 1)
-  useMilestone('reach-beach', shore, throughSpan[1])
-  useMilestone('reach-contacts', shore, contactsStart)
+  const calm = useReducedMotion() ?? false
+  const goTo = useSteps({ track, count: sections, step, handoff, calm })
+  useMilestone('reach-about', handoff, 1)
+  useMilestone('reach-toolbox', step, 1)
   return (
     <main>
       <SceneDefs />
       <CrossingScene handoff={handoff} />
-      <TrainScene handoff={handoff} arrival={arrival} pullIn={pullIn} />
-      <PlatformScene pullIn={pullIn} arrival={arrival} shore={shore} />
-      <BeachScene shore={shore} />
+      {/* the steps' scroll track; the last screen is `--view-h` so it stays reachable */}
+      <div ref={track} aria-hidden className="pointer-events-none mt-[calc(var(--screen)*-1)]">
+        {Array.from({ length: sections - 1 }, (_, i) => (
+          <div key={i} className="h-(--screen)" />
+        ))}
+        <div className="h-(--view-h)" />
+      </div>
+      <About handoff={handoff} step={step} goTo={goTo} />
+      <Toolbox step={step} />
       <PaperGrain />
     </main>
   )

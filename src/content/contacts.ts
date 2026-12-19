@@ -10,7 +10,7 @@ export type Contact = {
   evenOdd?: boolean
 }
 
-/** The beach's contact links, in this order; mailto opens in place, the rest in a new tab. */
+/** Contact links, in display order; mailto opens in place, the rest in a new tab. */
 export const contacts: readonly Contact[] = [
   {
     label: 'Email',

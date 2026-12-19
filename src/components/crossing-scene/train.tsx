@@ -92,7 +92,7 @@ function Car({ x, leading, glare }: { x: number; leading: boolean; glare: Motion
 
       {/*
        * window bays: dark glass with a cut-paper reflection sweep. `data-glass`
-       * marks the panes the hand-off to the train interior cuts open.
+       * marks the panes the hand-off to the About section cuts open.
        */}
       {windowBays.map(([a, b]) => (
         <Rect

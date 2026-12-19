@@ -1,15 +1,10 @@
 /*
- * The projects, each a card in the phone's feed (`phone.tsx`), in this
- * order; a card's "More" opens the project's page in the phone
- * (`project-page.tsx`). Add a project by
- * appending an entry: the feed's scroll lengthens by `feedPerProject`
- * (`timeline.ts`).
+ * The projects, in display order; add one by appending an entry.
  *
- * Screenshots go in `./images/` and are imported, so Vite fingerprints them
- * (`public/` is only for files that need a fixed root URL, the favicons):
+ * Screenshots go in `./images/` and are imported so Vite fingerprints them
+ * (`public/` is only for files that need a fixed root URL):
  *   import shot from './images/x.webp'
  *   image: { src: shot, alt: '…' }
- * A card without an image shows a small seaside vignette.
  */
 
 import elix from './images/elix.webp'

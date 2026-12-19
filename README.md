@@ -4,7 +4,9 @@
 
 # pastelrain
 
-An interactive story you scroll through, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. Live at [pastelrain.com](https://pastelrain.com).
+The portfolio of Rezaa, a software engineer, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. It opens on a railway crossing: scroll, and a train pulls in and the camera rushes through its window onto the site. Live at [pastelrain.com](https://pastelrain.com).
+
+The site is being rebuilt section by section from a four-scene scroll story into a page you can navigate: so far the opening, About and Toolbox. Below the opening, each section is one screen, and a scroll plays a transition to the next.
 
 ## Stack
 
@@ -50,26 +52,25 @@ Measure performance with a production build (`pnpm build && pnpm preview`).
 
 ```
 src/
-  routes/                 __root.tsx (document shell), index.tsx (the story)
+  routes/                 __root.tsx (document shell), index.tsx (the page)
+  content/                the data files (below)
   components/
-    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, rushes, scroll tracks
-    crossing-scene/       1. the railway crossing and the train
-    train-scene/          2. the carriage, the book, the stations
-    platform-scene/       3. the platform, the phone, the projects
-    beach-scene/          4. the beach, the fireworks, the contacts
+    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the rush, scroll tracks
+    crossing-scene/       the opening: the railway crossing and the train
+    about/                the first section, under the train window
+    toolbox/              the second section: the tools, under the waves
     halt-scene/           the not-found and error pages
   styles.css              Tailwind entry, theme, scene animations
 ```
 
 Content lives in plain data files:
 
-- Story and skills: `src/components/train-scene/story.ts`
-- Work history: `stops` in `src/components/train-scene/stations.tsx`
-- Projects: `src/components/platform-scene/projects.ts`, with screenshots in `./images/`
-- Contacts: `src/components/beach-scene/contacts.ts`
+- Role: `src/content/profile.ts`
+- Skills: `src/content/skills.ts`
+- Work history: `src/content/experience.ts`
+- Projects: `src/content/projects.ts`, with screenshots in `./images/`
+- Contacts: `src/content/contacts.ts`
 - Résumé: `public/resume.pdf` (served at `/resume.pdf`; replace the file to update it)
-
-Each scene's scroll length follows from its timeline, so adding a page, stop or project keeps the pace of everything else.
 
 Read `AGENTS.md` before changing the scenes. It covers the architecture and the limits the scenes work within: GPU memory, Safari's filters and the toolbars on phones.
 

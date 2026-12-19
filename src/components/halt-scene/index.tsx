@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { palette } from '#/components/scene-kit/palette'
 import { Circle, Path, Rect } from '#/components/scene-kit/rough'
 import { PaperGrain, SceneDefs, SceneSvg } from '#/components/scene-kit/scene-svg'
-import { platformStop, StationSign, type Sign } from '#/components/train-scene/stations'
+
+import { platformStop, StationSign, type Sign } from './station-sign'
 
 const horizon = 470
 /** Right of the board, so the sun shows beside it in landscape. */
@@ -34,7 +35,7 @@ const sleepers = Array.from({ length: 16 }, (_, i) => 50 + 100 * i)
  * glow at the horizon, the sun half under the sea, the board's platform
  * across the whole width, and the empty track in front of it, where the
  * page's text stands. Static, so it is rough paper with the `pr-paper`
- * shadow; the board is the train scene's (`StationSign`).
+ * shadow; the board is `StationSign` (`./station-sign`).
  */
 function Backdrop({ sign }: { sign: Sign }) {
   return (

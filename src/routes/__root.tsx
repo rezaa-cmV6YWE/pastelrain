@@ -12,9 +12,9 @@ import appCss from '../styles.css?url'
 
 /** The deployed origin; social cards need absolute URLs. */
 export const site = 'https://pastelrain.com'
-export const title = 'Rezaa · Software developer · Re:'
+export const title = 'Rezaa · Software engineer · Re:'
 export const description =
-  'Rezaa is a software developer in Indonesia building web and mobile apps with React, TypeScript and TanStack. Scroll through it as a train ride along the coast.'
+  'Rezaa is a software engineer in Indonesia building for the web, mobile and servers with TypeScript, React and TanStack.'
 export const image = new URL(ogImage, site).href
 const imageAlt =
   'A paper-cut seaside railway crossing under a summer sky, with the title “Re:” over the clouds.'
@@ -81,7 +81,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      {/* extensions (Grammarly) add attributes to <body> before hydration */}
+      <body suppressHydrationWarning>
         {/* window-level smooth scrolling; Lenis skips smoothing for prefers-reduced-motion */}
         <ReactLenis root />
         {children}
