@@ -28,42 +28,44 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 ## Operating Context
 
 - Visitors come through links (résumé, LinkedIn, GitHub, X, Instagram, Discord) on phones and desktops of every grade, including iPhones.
-- **A revamp is planned.** The current site is a scroll-driven story: four pinned scenes (railway crossing → train → platform → beach), with the content inside them (a book, station signs, a phone feed). The user wants to replace it with a normal website: content you can navigate to, not a story you have to scroll through. The user's reasons:
+- **A revamp is under way.** The site was a scroll-driven story: four pinned scenes (railway crossing → train → platform → beach), with the content inside them (a book, station signs, a phone feed). The user is replacing it with a normal website: content you can navigate to, not a story you have to scroll through. The user's reasons:
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - the story costs devices too much. The history in `AGENTS.md` shows what it took: GPU tile-memory budgets, Safari filter workarounds, iPhone 15 crashes in the rushes.
+- **Revamp direction (decided):** the crossing scene stays as the opening, unchanged, and its rush through the train window lands on the first section. Below it, one-column sections on full-width colour bands of the coast, each topped by a paper-cut skyline in the crossing's drawing style: About (sky) → Toolbox (deep sea) → Journey (grass, railway) → Work (road) → Contact (navy, headland). No site nav (the user's decision). One page plus a route per project (`/projects/<slug>`). Sections are concepted, approved and built one at a time; built so far: About, Toolbox.
+- **Sections as steps (the user's design):** each section is one screen with its content centred. One scroll, swipe or key press plays a transition to the next instead of scrolling the page; going back plays it in reverse. The next section's sheet rises from below with its skyline rolling in (back layers first) and stops a strip short of the top, so the last band's colour stays above it. Work, whose projects won't fit one screen, will scroll inside, with the transitions only at its ends.
 
 ## Capabilities and Constraints
 
 - **Stack (kept for the revamp):** TanStack Start (React 19, SSR) on Cloudflare Workers, Motion, Lenis, Tailwind CSS v4, pnpm, oxfmt and oxlint. See `AGENTS.md` for versions and conventions.
 - **Content lives in data files** and must keep flowing from them:
-  - story and skills: `src/components/train-scene/story.ts`
-  - work history: `stops` in `src/components/train-scene/stations.tsx`
-  - projects: `src/components/platform-scene/projects.ts`
-  - contacts and résumé link: `src/components/beach-scene/contacts.ts`
+  - skills: `src/content/skills.ts`
+  - work history: `src/content/experience.ts`
+  - projects: `src/content/projects.ts`, screenshots in `src/content/images/`
+  - contacts and résumé link: `src/content/contacts.ts`
+  - the role he presents: `src/content/profile.ts` ("Software engineer")
 - **Fixed URLs:** the résumé stays at `/resume.pdf`. The site's origin is `https://pastelrain.com`, used for the canonical link, social cards and the sitemap.
 - **SEO:** a Person/ProfilePage JSON-LD built from the data files. The job title comes from the latest role, with no employer while he is between jobs. Social card: `src/assets/og.jpg`.
-- **Role mismatch:** the latest role (`stops[0]`) is "Frontend Developer", so the JSON-LD job title says that, but the target is a full-stack role. How the site presents his title is undecided.
-- **Analytics:** self-hosted Umami, cookieless, production only, with the click and milestone events listed in `AGENTS.md`. The milestone events (`reach-train`, `reach-platform`, `reach-beach`, `reach-contacts`) belong to the scroll story and will need new meanings or removal in the revamp.
+- **Title:** "Software engineer" (web, mobile and servers), from `role` in `src/content/profile.ts`; the JSON-LD job title uses it too. His last job's title ("Frontend Developer") stays in the work history.
+- **Analytics:** self-hosted Umami, cookieless, production only, with the click and milestone events listed in `AGENTS.md`. The story's milestones were replaced by `reach-about` (the rush landing); new sections add their own.
 - **Not-found and error pages** exist (`src/components/halt-scene/`).
-- **Undecided:** whether the revamped site is one page or several routes.
 
 ## Brand Commitments
 
 - **Name:** pastelrain. The visible mark is "Re:".
-- **Voice (kept):** first person, quiet, slightly melancholy, concrete. For example: "I build the quiet things on your screen — buttons that answer, pages that unfold as you scroll — things you touch for a moment, then forget." The site's own text is English; Japanese appears as station names and kana.
+- **Voice:** first person, poetic, short and to the point; not melancholy, not formal. It says "software engineer". Facts come only from the résumé (`../resume/resume.tex`). For example, About's heading: "Hi, I’m Rezaa. I shape ideas into software that answers." The site's own text is English; Japanese appears as station names and kana.
 - **World (kept):** a Japanese seaside town at the end of summer. The platform is named ゆうなぎ / Yunagi (夕凪, the evening calm at the sea).
 - **Binding visual constraint from the user:** the revamp keeps a paper-cut style and animation. The specifics are for the visual direction to decide.
 - **Standing requests from earlier work:**
   - don't draw Rezaa as a figure in the art;
-  - in the current platform scene, don't name his last job on the name board's line band. Whether this still applies after the revamp is unconfirmed.
+  - in the old platform scene, don't name his last job on the name board's line band. Whether this still applies after the revamp is unconfirmed.
 
 ## Evidence on Hand
 
-- **Story:** four chapters of first-person prose (`pages` in `story.ts`) and 14 skills, plus a line about Java, SQL Server and a little Unity, which he no longer uses.
+- **Story:** the old book's four chapters of first-person prose were removed with the train scene (see git history); 22 skills in five groups are in `src/content/skills.ts`.
 - **Work history:**
   - Doubler Studio, Frontend Developer, Dec 2023 – Dec 2026
   - PT. Arkamaya, Intern, Oct 2019 – Jan 2020
-- **Projects (4, each with a screenshot in `src/components/platform-scene/images/`):**
+- **Projects (4, each with a screenshot in `src/content/images/`):**
   - pastelrain-lite (website, 2026)
   - performai-api (API, 2026)
   - Elix (mobile app, 2026)

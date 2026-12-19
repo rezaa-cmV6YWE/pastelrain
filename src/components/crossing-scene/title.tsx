@@ -6,7 +6,7 @@ import { palette } from '#/components/scene-kit/palette'
 
 export const title = 'Re:'
 /** The heading's text for screen readers and crawlers; the visible word stays `title`. */
-const heading = 'Re: Rezaa, software developer'
+const heading = 'Re: Rezaa, software engineer'
 
 /**
  * Where the title sits, inside its parallax layer (hence `+3rem`: the layer's

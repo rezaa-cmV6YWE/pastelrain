@@ -86,7 +86,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   const camera = useSceneCamera(zoom, rushView, crossingShot)
   const calm = useReducedMotion() === true
   // The hand-off: at the end of the scroll the camera rushes into the window
-  // and the train scene shows through it (`./window-rush`).
+  // and the About section shows through it (`./window-rush`).
   const rushCamera = useWindowRush({
     view,
     plane: trainPlane,
@@ -114,7 +114,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     { ease: [(t) => t, (t) => 1 - (1 - t) ** 2] },
   )
   const glare = useTransform(handoff, glareFade, [1, 0])
-  // Once the window covers the screen, only the train scene beneath shows;
+  // Once the window covers the screen, only the About section beneath shows;
   // the hidden crossing's CSS animations pause (`--pr-play`).
   const visibility = useTransform(() => (handoff.get() >= 1 ? 'hidden' : 'visible'))
   const play = useTransform(() => (handoff.get() >= 1 ? 'paused' : 'running'))
@@ -125,7 +125,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   // drawing them saves GPU tile memory while both scenes are on screen.
   const covered = useTransform(handoff, (h): 'visible' | 'hidden' => (h > 0 ? 'hidden' : 'visible'))
   // Meanwhile the view's sky backdrop moves into the train's plane, so the
-  // glass cut out of that plane opens onto the train scene, not the sky. Only
+  // glass cut out of that plane opens onto the About section, not the sky. Only
   // until the rush ends: an explicit `visible` would show through the view
   // hidden at 1.
   const rushing = useTransform(handoff, (h): 'visible' | 'hidden' =>
@@ -174,16 +174,18 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
        * `--view-h` tall, as are every scene's views (`scene-kit/screen.ts`):
        * a phone's toolbar collapses on scrolling down, and a view the height
        * of the viewport with it showing then left a blank strip below it.
+       *
+       * The track lets clicks through to About under its last screen.
        */}
       <section
         ref={track}
         aria-label="Seaside railway crossing"
-        className="relative z-10"
+        className="pointer-events-none relative z-10"
         style={{ height: `calc(var(--screen) * ${trackScreens})` }}
       >
         <motion.div
           ref={view}
-          className="fixed top-0 h-(--view-h) w-full overflow-hidden"
+          className="pointer-events-auto fixed top-0 h-(--view-h) w-full overflow-hidden"
           style={
             {
               backgroundColor: backdrop,
