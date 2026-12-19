@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import {
   motion,
   MotionConfig,
@@ -16,6 +17,7 @@ import { CutBox } from '#/components/scene-kit/cut-box'
 import { useFitHeight } from '#/components/scene-kit/fit'
 import { palette } from '#/components/scene-kit/palette'
 import { usePointerParallax } from '#/components/scene-kit/parallax'
+import { bandSizes } from '#/components/scene-kit/skyline'
 import { skillGroups } from '#/content/skills'
 
 import { Waves } from './waves'
@@ -51,6 +53,9 @@ export function Toolbox({ step }: { step: MotionValue<number> }) {
   const still = useMotionValue(0)
   const shownStyle = useTransform(step, (s) => (s > 0 ? 'visible' : 'hidden'))
   const play = useTransform(step, (s) => (s > 0 ? 'running' : 'paused'))
+  const leave = useTransform(step, [1, 2], [0, 1])
+  const leaveY = useTransform(leave, [0, 1], [0, calm ? 0 : -60])
+  const leaveOpacity = useTransform(leave, [0, 0.9], [1, 0])
 
   // off only at 0, so the entrance never replays on the way back out
   const [shown, setShown] = useState(false)
@@ -83,7 +88,7 @@ export function Toolbox({ step }: { step: MotionValue<number> }) {
         {/* `--screen` tall, so `short:` ignores the phone's toolbar */}
         <div className="@container-size absolute inset-x-0 top-0 h-(--screen)">
           <motion.div
-            className="absolute inset-x-0 top-0 h-(--view-h) [--eh:6rem] [--sky-top:3.5rem] md:[--eh:clamp(6rem,19cqh,10.625rem)] md:[--sky-top:clamp(3.5rem,10.7cqh,6rem)] short:[--eh:4rem] short:[--sky-top:1rem]"
+            className={cn('absolute inset-x-0 top-0 h-(--view-h)', bandSizes)}
             style={{ y: calm ? 'var(--sky-top)' : y }}
           >
             <div
@@ -98,6 +103,7 @@ export function Toolbox({ step }: { step: MotionValue<number> }) {
               <motion.div
                 ref={content}
                 className="w-[min(760px,calc(100%-3rem))] shrink-0"
+                style={{ y: leaveY, opacity: leaveOpacity }}
                 variants={column}
                 initial="hidden"
                 animate={shown ? 'shown' : 'hidden'}
