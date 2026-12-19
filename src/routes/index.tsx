@@ -5,6 +5,7 @@ import { useRef } from 'react'
 import { useMilestone } from '#/analytics'
 import { About } from '#/components/about'
 import { CrossingScene } from '#/components/crossing-scene'
+import { Journey } from '#/components/journey'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
 import { useStableScreen } from '#/components/scene-kit/screen'
 import { useSteps } from '#/components/scene-kit/steps'
@@ -62,7 +63,7 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-const sections = 2
+const sections = 3
 
 function Home() {
   const handoff = useMotionValue(0)
@@ -73,6 +74,7 @@ function Home() {
   const goTo = useSteps({ track, count: sections, step, handoff, calm })
   useMilestone('reach-about', handoff, 1)
   useMilestone('reach-toolbox', step, 1)
+  useMilestone('reach-journey', step, 2)
   return (
     <main>
       <SceneDefs />
@@ -86,6 +88,7 @@ function Home() {
       </div>
       <About handoff={handoff} step={step} goTo={goTo} />
       <Toolbox step={step} />
+      <Journey step={step} />
       <PaperGrain />
     </main>
   )
