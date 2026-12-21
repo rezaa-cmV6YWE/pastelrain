@@ -138,10 +138,7 @@ export function Contact({ step }: { step: MotionValue<number> }) {
         }
       >
         {/* `--screen` tall, so `short:` ignores the phone's toolbar */}
-        <div
-          className="@container-size absolute inset-x-0 top-0 h-(--screen) [--fw:1] md:portrait:[--fw:1.3] short:[--fw:0.65]"
-          style={art}
-        >
+        <div className="@container-size absolute inset-x-0 top-0 h-(--screen)" style={art}>
           <div aria-hidden className="absolute -inset-x-12 -top-12 h-(--frame)">
             <motion.div className="absolute inset-0" style={{ opacity: calm ? still : dusk }}>
               <DuskSky />

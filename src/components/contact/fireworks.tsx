@@ -119,12 +119,12 @@ function Burst({
 /**
  * Paper fireworks over the night sea, kept clear of the text: beside the column in landscape, in
  * the band of sky above it in portrait. Unfiltered: they animate. Mounted only once they're lit,
- * so they begin with the first rocket; they pause with `--pr-play`. Needs `--horizon`, `--band`
- * and `--fw` (their scale) from the section.
+ * so they begin with the first rocket; they pause with `--pr-play`. Needs `--horizon` and `--band`
+ * from the section, and a size container around it for `short:`.
  */
 export function Fireworks() {
   return (
-    <div className="pointer-events-none absolute inset-0">
+    <div className="pointer-events-none absolute inset-0 [--fw:1] md:portrait:[--fw:1.3] short:[--fw:0.65]">
       <div className="portrait:hidden">
         {wide.map((spot, i) => (
           <Burst
