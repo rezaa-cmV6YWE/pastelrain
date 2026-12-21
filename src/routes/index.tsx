@@ -4,7 +4,7 @@ import { useRef } from 'react'
 
 import { useMilestone } from '#/analytics'
 import { About } from '#/components/about'
-import { Contact } from '#/components/contact'
+import { Contact, pullBack } from '#/components/contact'
 import { CrossingScene } from '#/components/crossing-scene'
 import { Journey } from '#/components/journey'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
@@ -69,6 +69,8 @@ export const Route = createFileRoute('/')({
 })
 
 const sections = 5
+// Work to Contact plays the old beach's pull-back from the sun
+const between = { 4: pullBack }
 
 function Home() {
   const handoff = useMotionValue(0)
@@ -76,7 +78,7 @@ function Home() {
   const track = useRef<HTMLDivElement>(null)
   useStableScreen()
   const calm = useReducedMotion() ?? false
-  const goTo = useSteps({ track, count: sections, step, handoff, calm })
+  const goTo = useSteps({ track, count: sections, step, handoff, calm, between })
   useMilestone('reach-about', handoff, 1)
   useMilestone('reach-toolbox', step, 1)
   useMilestone('reach-journey', step, 2)
@@ -98,8 +100,9 @@ function Home() {
       <About handoff={handoff} step={step} goTo={goTo} />
       <Toolbox step={step} />
       <Journey step={step} />
-      <Work step={step} goTo={goTo} />
+      {/* beneath Work, which sinks away below its sun */}
       <Contact step={step} />
+      <Work step={step} goTo={goTo} />
       <PaperGrain />
     </main>
   )

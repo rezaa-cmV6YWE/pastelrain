@@ -1,7 +1,8 @@
+import { motion, type MotionValue } from 'motion/react'
 import type { CSSProperties } from 'react'
 
 import { palette } from '#/components/scene-kit/palette'
-import { Path, Rect } from '#/components/scene-kit/rough'
+import { Circle, Path, Rect } from '#/components/scene-kit/rough'
 import { SceneSvg } from '#/components/scene-kit/scene-svg'
 
 /*
@@ -10,6 +11,8 @@ import { SceneSvg } from '#/components/scene-kit/scene-svg'
  * from `horizon`, so it must stay where the sea meets the sky.
  */
 export const horizon = 470
+/** The setting sun, centred on the horizon at the stage's middle: the camera's focus. */
+export const sunR = 46
 
 /**
  * Path data through a cubic Bézier chain (a start point, then three points
@@ -248,14 +251,14 @@ function Sky({
   )
 }
 
-/** Work's blue darkens to this first as night falls: the dusk with its glow already gone. */
+/** The dusk the camera pulls back through, glowing round the sun at the horizon. */
 export function DuskSky() {
   return (
     <Sky
       id="pr-contact-dusk"
       top={palette.duskSkyTop}
-      mid={palette.duskSkyTop}
-      low={palette.duskSkyMid}
+      mid={palette.duskSkyMid}
+      low={palette.duskHorizon}
       sea={palette.duskSea}
     />
   )
@@ -306,12 +309,58 @@ export function NightSky() {
   )
 }
 
-/** The open sea and the dry sand, with the far headland on the horizon and its town lights. */
+/** [cx, cy, rx, ry]: the sun's path on the sea. */
+const glow = [
+  [800, 480, 44, 2.6],
+  [788, 494, 36, 2.2],
+  [810, 508, 28, 2],
+  [794, 523, 20, 1.7],
+  [806, 538, 12, 1.4],
+]
+
+/**
+ * The dusk sun, half under the sea with its halo in the sky and its path on the water; it sinks
+ * `sunset` units behind the horizon as night falls. Unfiltered: it moves.
+ */
+export function Sun({ sunset }: { sunset: MotionValue<number> }) {
+  return (
+    <SceneSvg paper={false}>
+      <clipPath id="pr-contact-sky">
+        <rect x={-100} y={-60} width={1800} height={horizon + 60} />
+      </clipPath>
+      <g clipPath="url(#pr-contact-sky)">
+        <motion.g style={{ y: sunset }}>
+          <circle cx={800} cy={horizon} r={110} fill={palette.duskSun} opacity={0.12} />
+          <circle cx={800} cy={horizon} r={70} fill={palette.duskSun} opacity={0.25} />
+          <Circle cx={800} cy={horizon} r={sunR} fill={palette.duskSun} />
+        </motion.g>
+      </g>
+      {glow.map(([cx, cy, rx, ry], i) => (
+        <ellipse
+          key={cy}
+          className="pr-glint"
+          style={
+            {
+              '--glint-duration': `${3 + (i % 3) * 0.8}s`,
+              '--glint-delay': `${-i * 1.2}s`,
+            } as CSSProperties
+          }
+          cx={cx}
+          cy={cy}
+          rx={rx}
+          ry={ry}
+          fill={palette.duskSeaGlow}
+        />
+      ))}
+    </SceneSvg>
+  )
+}
+
+/** The dry sand, with the far headland on the horizon and its town lights; the water is the sky's. */
 export function Sea() {
   return (
     <>
       <SceneSvg>
-        <Rect x={-100} y={horizon} width={1800} height={160} fill={palette.nightSea} />
         <Path d={sand} fill={palette.nightSand} />
         <Path
           d="M1180 472 C1260 446 1340 420 1440 418 C1540 416 1620 436 1720 446 V476 H1180 Z"
