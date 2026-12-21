@@ -25,6 +25,8 @@ import { useStrip } from './strip'
 import { Track } from './track'
 
 const at = 3
+/** Gone below the screen by here, on the way to Contact. */
+const sunk = 3.5
 const focusRing = 'outline-offset-3 outline-(--fg) focus-visible:outline-2'
 
 /** easeOutQuad: the cars brake into the crossing */
@@ -66,12 +68,15 @@ export function Work({
   goTo: (step: number) => void
 }) {
   const calm = useReducedMotion() ?? false
-  const arrive = useTransform(step, [2, 3], [0, 1])
-  const y = useTransform(arrive, (a) => `${(1 - a) * 100}%`)
-  // Contact's night covers it all from step 4
-  const shownStyle = useTransform(step, (s) => (s > 2 && s < 4 ? 'visible' : 'hidden'))
-  const play = useTransform(step, (s) => (s > 2 && s < 4 ? 'running' : 'paused'))
-  const away = useTransform(step, [3, 3.3], [1, 0])
+  // it rises from below, and sinks back down below Contact's sun on the way on
+  const y = useTransform(step, [2, 3, sunk], ['100%', '0%', '100%'])
+  const fade = useTransform(step, [2, 3, 4], [0, 1, 0])
+  const shownStyle = useTransform(step, (s) => (s > 2 && s < sunk ? 'visible' : 'hidden'))
+  const play = useTransform(step, (s) => (s > 2 && s < sunk ? 'running' : 'paused'))
+  // reduced motion fades it out over Contact instead
+  const shownCalm = useTransform(step, (s) => (s > 2 && s < 4 ? 'visible' : 'hidden'))
+  const playCalm = useTransform(step, (s) => (s > 2 && s < 4 ? 'running' : 'paused'))
+  const away = useTransform(step, [3, 3.35], [1, 0])
 
   // off only once it is back below the screen, so the entrance never replays on the way out
   const [shown, setShown] = useState(false)
@@ -118,12 +123,12 @@ export function Work({
         style={
           {
             y: calm ? 0 : y,
-            opacity: calm ? arrive : 1,
-            visibility: shownStyle,
+            opacity: calm ? fade : 1,
+            visibility: calm ? shownCalm : shownStyle,
             backgroundColor: palette.stripe,
             color: palette.cloud,
             touchAction: 'pinch-zoom',
-            '--pr-play': play,
+            '--pr-play': calm ? playCalm : play,
             '--fg': palette.cloud,
           } as MotionStyle
         }

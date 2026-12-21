@@ -9,16 +9,17 @@ import {
   type MotionValue,
   type Variants,
 } from 'motion/react'
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { DownloadArrow } from '#/components/icons'
+import { usePaperBlur } from '#/components/scene-kit/camera'
 import { CutBox } from '#/components/scene-kit/cut-box'
 import { useFitHeight } from '#/components/scene-kit/fit'
 import { palette } from '#/components/scene-kit/palette'
 import { usePointerParallax, type PointerParallax } from '#/components/scene-kit/parallax'
 import { contacts, resume } from '#/content/contacts'
 
-import { DuskSky, Dunes, horizon, NightSky, Sea, Shore } from './beach'
+import { DuskSky, Dunes, horizon, NightSky, Sea, Shore, Sun, sunR } from './beach'
 import { Fireworks } from './fireworks'
 
 const at = 4
@@ -61,20 +62,34 @@ const pop: Variants = {
   },
 }
 
-/** One plane of the beach: it sways `depth` px with the pointer and rises into place by `lift`. */
+/** Coming from Work, the camera pulls back from the sun: slower than a step, both ways. */
+export const pullBack = { duration: 2.6, ease: [0.45, 0, 0.2, 1] } as const
+
+/**
+ * One plane of the beach: it sways `depth` px with the pointer, divided by the camera's `zoom` so
+ * the sway stays the same size on screen, and rises into place by `lift`.
+ */
 function Plane({
   pointer,
+  zoom,
   depth,
   lift,
   children,
 }: {
   pointer: PointerParallax
+  zoom: MotionValue<number>
   depth: number
-  lift: MotionValue<string>
+  lift?: MotionValue<string>
   children: ReactNode
 }) {
-  const x = useTransform(pointer.x, [-1, 1], [depth, -depth])
-  const y = useTransform(pointer.y, [-1, 1], [depth * 0.4, -depth * 0.4])
+  const x = useTransform(() => {
+    const [px, z] = [pointer.x.get(), zoom.get()]
+    return (-px * depth) / z
+  })
+  const y = useTransform(() => {
+    const [py, z] = [pointer.y.get(), zoom.get()]
+    return (-py * depth * 0.4) / z
+  })
   return (
     <motion.div className="absolute inset-0" style={{ x, y }}>
       <motion.div className="absolute inset-0" style={{ y: lift }}>
@@ -90,26 +105,50 @@ function useLift(step: MotionValue<number>, from: number, to: number, calm: bool
 }
 
 /**
- * Step 4, the last: night falls on the beach. Work's blue turns to dusk and then to night as the
- * sea, the shore and the dunes rise into place; once it lands, fireworks go off over the sea.
+ * Step 4, the last: the old beach scene's pull-back. Work sinks away below the dusk sun, and the
+ * camera pulls back from the sun as night falls, the sun sets and the shore and dunes rise into
+ * frame; once it lands, fireworks go off over the sea.
  */
 export function Contact({ step }: { step: MotionValue<number> }) {
   const calm = useReducedMotion() ?? false
-  const arrive = useTransform(step, [at - 1, at], [0, 1])
-  const dusk = useTransform(step, [at - 1, at - 0.6], [0, 1])
-  const night = useTransform(step, [at - 0.75, at - 0.1], [0, 1])
+  const progress = useTransform(step, [at - 1, at], [0, 1])
+  const night = useTransform(step, [at - 0.5, at - 0.02], [0, 1])
+  const sunset = useTransform(step, [at - 0.5, at], [0, 80])
   const shownStyle = useTransform(step, (s) => (s > at - 1 ? 'visible' : 'hidden'))
   const play = useTransform(step, (s) => (s > at - 1 ? 'running' : 'paused'))
-  const sea = useLift(step, 0.1, 0.75, calm)
-  const shore = useLift(step, 0.2, 0.85, calm)
-  const dunes = useLift(step, 0.3, 0.95, calm)
+  const shore = useLift(step, 0.45, 0.92, calm)
+  const dunes = useLift(step, 0.55, 1, calm)
   const still = useMotionValue(1)
+  const level = useMotionValue(0)
+
+  // the sun's radius starts at 30% of the screen's shorter side
+  const root = useRef<HTMLElement>(null)
+  const deep = useMotionValue(1)
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const fit = () => {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const [w, h] = [el.clientWidth, el.clientHeight]
+      const unit = Math.max(h + 6 * rem, ((w + 6 * rem) * 9) / 16) / 900
+      deep.set(Math.max(1, (0.3 * Math.min(w, h)) / (sunR * unit)))
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [deep])
+  // exponential, so the pull-back keeps one pace on screen
+  const zoom = useTransform(() => {
+    const [p, z] = [progress.get(), deep.get()]
+    return calm ? 1 : z ** (1 - Math.min(1, p / 0.95))
+  })
+  const paperBlur = usePaperBlur(progress)
 
   // off only once it is back below, so the entrance never replays on the way out
   const [shown, setShown] = useState(false)
   const [lit, setLit] = useState(false)
   useMotionValueEvent(step, 'change', (s) => {
-    if (s >= at - 0.4) setShown(true)
+    if (s >= at - 0.25) setShown(true)
     else if (s <= at - 1) setShown(false)
     if (s >= at - 0.02) setLit(true)
     else if (s < at - 0.5) setLit(false)
@@ -123,14 +162,15 @@ export function Contact({ step }: { step: MotionValue<number> }) {
   return (
     <MotionConfig reducedMotion="user">
       <motion.section
+        ref={root}
         id="contact"
         aria-labelledby="contact-title"
         data-lenis-prevent
         className="fixed top-0 left-0 h-(--view-h) w-full overflow-clip"
         style={
           {
-            opacity: calm ? arrive : 1,
             visibility: shownStyle,
+            '--pr-paper-blur': paperBlur,
             color: palette.cloud,
             '--pr-play': play,
             '--fg': palette.cloud,
@@ -139,23 +179,27 @@ export function Contact({ step }: { step: MotionValue<number> }) {
       >
         {/* `--screen` tall, so `short:` ignores the phone's toolbar */}
         <div className="@container-size absolute inset-x-0 top-0 h-(--screen)" style={art}>
-          <div aria-hidden className="absolute -inset-x-12 -top-12 h-(--frame)">
-            <motion.div className="absolute inset-0" style={{ opacity: calm ? still : dusk }}>
-              <DuskSky />
-            </motion.div>
+          {/* the camera: scaled about the sun, which sits at the frame's centre on the horizon */}
+          <motion.div
+            aria-hidden
+            className="absolute -inset-x-12 -top-12 h-(--frame) origin-[50%_calc(var(--horizon)+3rem)]"
+            style={{ scale: zoom }}
+          >
+            <DuskSky />
+            <Sun sunset={calm ? level : sunset} />
             <motion.div className="absolute inset-0" style={{ opacity: calm ? still : night }}>
               <NightSky />
             </motion.div>
-            <Plane pointer={pointer} depth={4} lift={sea}>
+            <Plane pointer={pointer} zoom={zoom} depth={4}>
               <Sea />
             </Plane>
-            <Plane pointer={pointer} depth={9} lift={shore}>
+            <Plane pointer={pointer} zoom={zoom} depth={9} lift={shore}>
               <Shore />
             </Plane>
-            <Plane pointer={pointer} depth={16} lift={dunes}>
+            <Plane pointer={pointer} zoom={zoom} depth={16} lift={dunes}>
               <Dunes />
             </Plane>
-          </div>
+          </motion.div>
           {lit && <Fireworks />}
           <div
             ref={area}

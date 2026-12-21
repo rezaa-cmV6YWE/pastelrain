@@ -1,5 +1,10 @@
 import { useLenis } from 'lenis/react'
-import { animate, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
+import {
+  animate,
+  type AnimationPlaybackControls,
+  type MotionValue,
+  type Transition,
+} from 'motion/react'
 import { useEffect, type RefObject } from 'react'
 
 import { glassFade } from './handoff'
@@ -39,9 +44,12 @@ export function useSteps({
   step,
   handoff,
   calm,
+  between,
 }: {
   track: RefObject<HTMLElement | null>
   count: number
+  /** A move of its own between step i − 1 and step i, both ways, keyed by i; stable (module scope). */
+  between?: Partial<Record<number, Transition>>
   /** The sections' position, 0 → `count − 1`; fractional while a step plays. */
   step: MotionValue<number>
   handoff: MotionValue<number>
@@ -75,11 +83,12 @@ export function useSteps({
     }
 
     const play = (to: number) => {
+      const move = between?.[Math.max(current, to)] ?? stepSpring
       current = to
       if (!held) release = holdScroll(lenis)
       held = true
       disarm()
-      const flight = animate(step, to, calm ? { duration: 0.4, ease: 'easeOut' } : stepSpring)
+      const flight = animate(step, to, calm ? { duration: 0.4, ease: 'easeOut' } : move)
       playing = flight
       scrollToY(at(to), lenis)
       void flight.finished.then(() => {
@@ -240,7 +249,7 @@ export function useSteps({
       playing?.stop()
       release()
     }
-  }, [track, count, step, handoff, calm, lenis])
+  }, [track, count, step, handoff, calm, between, lenis])
 
   return (i: number) => {
     const el = track.current
