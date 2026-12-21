@@ -81,6 +81,7 @@ export function About({
       <motion.section
         id="about"
         aria-labelledby="about-title"
+        data-lenis-prevent
         className="fixed top-0 left-0 isolate h-(--view-h) w-full overflow-clip"
         style={
           {

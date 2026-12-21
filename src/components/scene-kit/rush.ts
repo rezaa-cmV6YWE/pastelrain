@@ -10,6 +10,7 @@ import { useEffect, type RefObject } from 'react'
 
 import { rush } from './handoff'
 import { holdScroll } from './hold'
+import { scrollToY } from './scroll'
 import { trackScrollY } from './track'
 import { whenWheelQuiet } from './wheel'
 
@@ -110,14 +111,21 @@ export function useRush({
     // from a play's start until scrolling is let go again
     let held = false
     let release = () => {}
+    // where the page stays while it plays: a phone's fling out of the crossing ran on through it
+    let pinY = 0
+    const pin = () => {
+      if (playing && Math.abs(window.scrollY - pinY) > 1) scrollToY(pinY, lenis)
+    }
     const play = (to: 0 | 1) => {
       measure()
-      if (to === 1) lenis?.scrollTo(endY(), { immediate: true, force: true })
+      pinY = to === 1 ? endY() : window.scrollY
+      scrollToY(pinY, lenis)
       if (!held) release = holdScroll(lenis)
       held = true
       const flight = animate(value, to, calm ? { duration: 0 } : rush)
       playing = flight
       void flight.finished.then(() => {
+        scrollToY(pinY, lenis)
         playing = null
         // not while the wheel that played it is still spinning (`./wheel.ts`)
         cancelRelease = whenWheelQuiet(() => {
@@ -141,6 +149,7 @@ export function useRush({
         else play(0)
       }
     })
+    window.addEventListener('scroll', pin, { passive: true })
     // Where the page already is when this starts (a restored scroll position
     // can land before the first change event): set the state, no show.
     if (!playing) value.set(progress.get() >= 1 ? 1 : 0)
@@ -151,6 +160,7 @@ export function useRush({
     if (el) observer.observe(el)
 
     return () => {
+      window.removeEventListener('scroll', pin)
       unsubscribe()
       observer.disconnect()
       cancelRelease()
