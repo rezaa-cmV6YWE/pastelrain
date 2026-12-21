@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { CameraMarks, useSceneCamera, usePaperBlur, type Shot } from '#/components/scene-kit/camera'
 import { glareFade } from '#/components/scene-kit/handoff'
+import { holdScroll } from '#/components/scene-kit/hold'
 import { palette } from '#/components/scene-kit/palette'
 import { ParallaxLayer, usePointerParallax } from '#/components/scene-kit/parallax'
 import { useTrackProgress } from '#/components/scene-kit/track'
@@ -161,8 +162,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   const lenis = useLenis()
   useEffect(() => {
     if (!lenis || landed) return
-    lenis.stop()
-    return () => lenis.start()
+    return holdScroll(lenis)
   }, [lenis, landed])
 
   return (

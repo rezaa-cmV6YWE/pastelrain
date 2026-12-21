@@ -67,7 +67,10 @@ export function Journey({ step }: { step: MotionValue<number> }) {
   const y = useTransform(arrive, (a) => `calc(${(1 - a) * 100}% + var(--j-top) * ${a})`)
   const roll = useTransform(arrive, (a) => Math.sin(Math.PI * a))
   const still = useMotionValue(0)
-  const shownStyle = useTransform(step, (s) => (s > 1 ? 'visible' : 'hidden'))
+  const shownStyle = useTransform(step, (s) => (s > 1 && s < 3 ? 'visible' : 'hidden'))
+  const leave = useTransform(step, [2, 3], [0, 1])
+  const leaveY = useTransform(leave, [0, 1], [0, calm ? 0 : -60])
+  const leaveOpacity = useTransform(leave, [0, 0.9], [1, 0])
 
   // off only once it is back below the screen, so the entrance never replays on the way out
   const [shown, setShown] = useState(false)
@@ -127,6 +130,7 @@ export function Journey({ step }: { step: MotionValue<number> }) {
               <motion.div
                 ref={content}
                 className="w-[min(880px,calc(100%-3rem))] shrink-0"
+                style={{ y: leaveY, opacity: leaveOpacity }}
                 variants={column}
                 initial="hidden"
                 animate={shown ? 'shown' : 'hidden'}

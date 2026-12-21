@@ -3,6 +3,7 @@ import { useLenis } from 'lenis/react'
 import { animate, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
 import { useEffect, type RefObject } from 'react'
 
+import { holdScroll } from './hold'
 import { whenWheelQuiet } from './wheel'
 
 /** No overshoot: each section's entrance brings the bounce. */
@@ -45,25 +46,32 @@ export function useSteps({
     let current = nearest(pos())
     let playing: AnimationPlaybackControls | null = null
     let held = false
+    let release = () => {}
     let cancelRelease = () => {}
     const play = (to: number) => {
       current = to
+      if (!held) release = holdScroll(lenis)
       held = true
       const flight = animate(step, to, calm ? { duration: 0.4, ease: 'easeOut' } : stepSpring)
       playing = flight
       scrollToY(at(to), lenis)
-      lenis?.stop()
       void flight.finished.then(() => {
         if (playing !== flight) return
         playing = null
         cancelRelease = whenWheelQuiet(() => {
+          scrollToY(at(current), lenis)
           held = false
-          lenis?.start()
+          release()
         })
       })
     }
     const check = () => {
-      if (held || handoff.get() < 1) return
+      // a gesture the browser already owns (a trackpad's momentum) keeps scrolling through the hold
+      if (held) {
+        if (Math.abs(window.scrollY - at(current)) > 1) scrollToY(at(current), lenis)
+        return
+      }
+      if (handoff.get() < 1) return
       const p = pos()
       if (p < 0 && current === 0) return
       const d = p - current
@@ -91,12 +99,13 @@ export function useSteps({
       observer.disconnect()
       cancelRelease()
       playing?.stop()
-      if (held) lenis?.start()
+      release()
     }
   }, [track, count, step, handoff, calm, lenis])
 
   return (i: number) => {
     const el = track.current
-    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY + i * screenOf(el), lenis)
+    const to = Math.min(count - 1, Math.max(0, i))
+    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY + to * screenOf(el), lenis)
   }
 }

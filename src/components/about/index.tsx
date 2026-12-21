@@ -5,10 +5,11 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useTransform,
+  type MotionStyle,
   type MotionValue,
   type Variants,
 } from 'motion/react'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState } from 'react'
 
 import { DownloadArrow } from '#/components/icons'
 import { CutBox } from '#/components/scene-kit/cut-box'
@@ -54,9 +55,11 @@ export function About({
   // the train's navy glass, so the cut-out panes don't flash
   const veil = useTransform(handoff, glassFade, [1, 0])
   const veilShown = useTransform(handoff, (h) => (h > 0 && h < 1 ? 'visible' : 'hidden'))
-  const sky = useTransform(handoff, (h) => (h > 0 ? 'visible' : 'hidden'))
 
   const leave = useTransform(step, [0, 1], [0, 1])
+  // Work covers everything; don't draw what can't be seen (a child set `visible` would override the section)
+  const covered = useTransform(step, (s) => (s >= 3 ? 'hidden' : 'visible'))
+  const sky = useTransform(() => (handoff.get() > 0 && step.get() < 3 ? 'visible' : 'hidden'))
   const calm = useReducedMotion() ?? false
   const textY = useTransform(leave, [0, 1], [0, calm ? 0 : -70])
   const textOpacity = useTransform(leave, [0, 0.9], [1, 0])
@@ -75,7 +78,7 @@ export function About({
 
   return (
     <MotionConfig reducedMotion="user">
-      <section
+      <motion.section
         id="about"
         aria-labelledby="about-title"
         className="fixed top-0 left-0 isolate h-(--view-h) w-full overflow-clip"
@@ -83,8 +86,9 @@ export function About({
           {
             backgroundColor: palette.sky,
             color: palette.navy,
+            visibility: covered,
             '--fg': palette.navy,
-          } as CSSProperties
+          } as MotionStyle
         }
       >
         <motion.div aria-hidden className="absolute inset-0" style={{ visibility: sky }}>
@@ -143,7 +147,7 @@ export function About({
           className="pointer-events-none absolute inset-0"
           style={{ backgroundColor: palette.navy, opacity: veil, visibility: veilShown }}
         />
-      </section>
+      </motion.section>
     </MotionConfig>
   )
 }
