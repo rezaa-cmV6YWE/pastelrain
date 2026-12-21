@@ -68,8 +68,10 @@ export function Work({
   const calm = useReducedMotion() ?? false
   const arrive = useTransform(step, [2, 3], [0, 1])
   const y = useTransform(arrive, (a) => `${(1 - a) * 100}%`)
-  const shownStyle = useTransform(step, (s) => (s > 2 ? 'visible' : 'hidden'))
-  const play = useTransform(step, (s) => (s > 2 ? 'running' : 'paused'))
+  // Contact's night covers it all from step 4
+  const shownStyle = useTransform(step, (s) => (s > 2 && s < 4 ? 'visible' : 'hidden'))
+  const play = useTransform(step, (s) => (s > 2 && s < 4 ? 'running' : 'paused'))
+  const away = useTransform(step, [3, 3.3], [1, 0])
 
   // off only once it is back below the screen, so the entrance never replays on the way out
   const [shown, setShown] = useState(false)
@@ -127,7 +129,10 @@ export function Work({
         }
       >
         <div className="@container-size absolute inset-x-0 top-0 h-(--screen)">
-          <div className="flex h-full flex-col overflow-clip [--car-w:7.5rem] md:[--car-w:9.5rem] short:[--car-w:4rem]">
+          <motion.div
+            className="flex h-full flex-col overflow-clip [--car-w:7.5rem] md:[--car-w:9.5rem] short:[--car-w:4rem]"
+            style={{ opacity: away }}
+          >
             <div className="mx-auto w-[min(1200px,calc(100%-3rem))] pt-[clamp(1.5rem,6cqh,3.5rem)] short:pt-3">
               <h2
                 id="projects-title"
@@ -223,7 +228,7 @@ export function Work({
               </div>
             </div>
             <Track pos={pos} roll={roll} current={current} goTo={show} />
-          </div>
+          </motion.div>
         </div>
       </motion.section>
     </MotionConfig>
