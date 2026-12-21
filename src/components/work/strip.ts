@@ -1,6 +1,7 @@
 import { animate, type MotionValue } from 'motion/react'
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { touchIntent, wheelIntent } from '#/components/scene-kit/steps'
 import { whenWheelQuiet } from '#/components/scene-kit/wheel'
 
 /** Wheel or trackpad delta, in px, that moves the strip one project. */
@@ -59,6 +60,8 @@ export function useStrip({
     let free = true
     let from = target
     let quiet: number | undefined
+    let outSum = 0
+    let outAt = 0
     const settle = () => {
       free = true
       const moved = target - from
@@ -74,7 +77,15 @@ export function useStrip({
       const out = (d < 0 && target <= 0) || (d > 0 && target >= last)
       e.preventDefault()
       // left to the browser, a trackpad's momentum would scroll the page on through the step
-      if (out && free) return leave(d < 0 ? -1 : 1)
+      if (out && free) {
+        const now = performance.now()
+        if (now - outAt > quietMs) outSum = 0
+        outAt = now
+        outSum += d
+        if (Math.abs(outSum) < wheelIntent) return
+        outSum = 0
+        return leave(d < 0 ? -1 : 1)
+      }
       if (!out) {
         if (free) from = Math.round(target)
         free = false
@@ -85,7 +96,8 @@ export function useStrip({
     }
 
     // touch never pans the page here: drag along either axis; a vertical swipe out of an end leaves
-    let touch: { x: number; y: number; from: number; axis?: 'x' | 'y'; out?: number } | null = null
+    let touch: { x: number; y: number; from: number; axis?: 'x' | 'y'; left?: boolean } | null =
+      null
     const onTouchStart = (e: TouchEvent) => {
       const t = e.touches[0]
       touch = active() && t ? { x: t.clientX, y: t.clientY, from: target } : null
@@ -103,16 +115,15 @@ export function useStrip({
       }
       const d = touch.axis === 'x' ? dx : dy
       if (touch.axis === 'y' && ((d < 0 && touch.from <= 0) || (d > 0 && touch.from >= last))) {
-        touch.out = d
-        return
+        if (touch.left || Math.abs(d) < touchIntent(el.clientHeight)) return
+        touch.left = true
+        return leave(d > 0 ? 1 : -1)
       }
-      touch.out = undefined
       target = clamp(touch.from + d / (el.clientWidth * 0.45))
       pos.jump(target)
     }
     const onTouchEnd = () => {
-      if (touch?.out !== undefined && Math.abs(touch.out) > 40) leave(touch.out > 0 ? 1 : -1)
-      else if (touch?.axis) {
+      if (touch?.axis && !touch.left) {
         from = Math.round(touch.from)
         settle()
       }
@@ -137,14 +148,15 @@ export function useStrip({
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     el.addEventListener('touchend', onTouchEnd, { passive: true })
     el.addEventListener('touchcancel', onTouchEnd, { passive: true })
-    window.addEventListener('keydown', onKey)
+    // capture: ahead of `useSteps`, which takes the keys Work lets through
+    window.addEventListener('keydown', onKey, { capture: true })
     return () => {
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('touchstart', onTouchStart)
       el.removeEventListener('touchmove', onTouchMove)
       el.removeEventListener('touchend', onTouchEnd)
       el.removeEventListener('touchcancel', onTouchEnd)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, { capture: true })
       window.clearTimeout(quiet)
       unsubscribe()
       cancelArm()

@@ -103,6 +103,7 @@ export function Journey({ step }: { step: MotionValue<number> }) {
       <motion.section
         id="journey"
         aria-labelledby="journey-title"
+        data-lenis-prevent
         className="fixed top-0 left-0 h-(--view-h) w-full"
         style={{
           opacity: calm ? arrive : 1,

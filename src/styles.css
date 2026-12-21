@@ -71,6 +71,16 @@ body {
 }
 
 /*
+ * While the sections own the page (`useSteps`), the root doesn't scroll natively: on an iPhone a
+ * fling out of the crossing kept scrolling the page for seconds after the rush, past the snaps
+ * back. Programmatic scrolling and pinch-zoom still work. It out-ranks Lenis's `clip` during a step.
+ */
+html.pr-still,
+html.lenis.pr-still:not(.lenis-autoToggle) {
+  overflow: hidden;
+}
+
+/*
  * The paper's drop shadow. Its blur is `--pr-paper-blur` (2px), which a view
  * sets to 0 while its camera zooms (`usePaperBlur` in
  * `scene-kit/camera.tsx`): a zooming layer is redrawn at every new scale,

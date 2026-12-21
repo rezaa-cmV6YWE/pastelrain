@@ -74,6 +74,7 @@ export function Toolbox({ step }: { step: MotionValue<number> }) {
       <motion.section
         id="toolbox"
         aria-labelledby="toolbox-title"
+        data-lenis-prevent
         className="fixed top-0 left-0 h-(--view-h) w-full"
         style={
           {
