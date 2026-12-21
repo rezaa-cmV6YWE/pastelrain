@@ -21,7 +21,7 @@ export const palette = {
   platform: '#c9ccc2',
   /** platform edge strip */
   tactile: '#e3c94b',
-  /** dusk: the not-found and error pages */
+  /** dusk: the not-found and error pages, and Contact's nightfall */
   duskSkyTop: '#2c2f5f',
   duskSkyMid: '#8a5f8f',
   duskHorizon: '#f39c74',
@@ -34,5 +34,24 @@ export const palette = {
   duskFascia: '#4c4566',
   duskWainscot: '#a7808a',
   duskLampGlow: '#ffd99c',
+  /** night: Contact's beach */
+  nightSkyTop: '#0a0f2c',
+  nightSkyMid: '#1b2150',
+  nightHorizon: '#3b3a6c',
+  nightSea: '#141c44',
+  nightSand: '#3a3350',
+  nightGrass: '#435068',
+  /** laid over the sand at an opacity: the wet sand's and the dunes' shade */
+  nightShade: '#140f22',
+  nightRock: '#1a1830',
   nightRockLight: '#2f2c4c',
+  nightDriftwood: '#4d4060',
+  nightHeadlandFar: '#2a2e5a',
+  nightHeadland: '#1e2149',
+  /** text under the night sky, softer than `cloud` */
+  nightMist: '#c9b8d6',
+  /** fireworks */
+  sun: '#ffb24f',
+  firePink: '#f8dfe0',
+  fireGreen: '#5fd38a',
 } as const

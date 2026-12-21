@@ -6,7 +6,7 @@
 
 The portfolio of Rezaa, a software engineer, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. It opens on a railway crossing: scroll, and a train pulls in and the camera rushes through its window onto the site. Live at [pastelrain.com](https://pastelrain.com).
 
-The site is being rebuilt section by section from a four-scene scroll story into a page you can navigate: so far the opening, About, Toolbox, Journey and Work, with a page per project. Below the opening, each section is one screen, and a scroll plays a transition to the next.
+The site was rebuilt section by section from a four-scene scroll story into a page you can navigate: the opening, About, Toolbox, Journey, Work and Contact, with a page per project. Below the opening, each section is one screen, and a scroll plays a transition to the next.
 
 ## Stack
 
@@ -61,6 +61,7 @@ src/
     toolbox/              the second section: the tools, under the waves
     journey/              the third section: the work history, as a coastal line
     work/                 the fourth section: the projects, as polaroids and the cars of a train
+    contact/              the last section: the contacts, on a beach at night with fireworks
     project-page/         /projects/<slug>: a project and its GitHub README
     halt-scene/           the not-found and error pages
   styles.css              Tailwind entry, theme, scene animations

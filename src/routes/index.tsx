@@ -4,6 +4,7 @@ import { useRef } from 'react'
 
 import { useMilestone } from '#/analytics'
 import { About } from '#/components/about'
+import { Contact } from '#/components/contact'
 import { CrossingScene } from '#/components/crossing-scene'
 import { Journey } from '#/components/journey'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
@@ -67,7 +68,7 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-const sections = 4
+const sections = 5
 
 function Home() {
   const handoff = useMotionValue(0)
@@ -80,22 +81,25 @@ function Home() {
   useMilestone('reach-toolbox', step, 1)
   useMilestone('reach-journey', step, 2)
   useMilestone('reach-work', step, 3)
+  useMilestone('reach-contact', step, 4)
   return (
     <main>
       <SceneDefs />
       <CrossingScene handoff={handoff} />
       {/* the steps' scroll track; the last screen is `--view-h` so it stays reachable */}
       <div ref={track} aria-hidden className="pointer-events-none mt-[calc(var(--screen)*-1)]">
-        {Array.from({ length: sections - 1 }, (_, i) => (
+        {Array.from({ length: sections - 2 }, (_, i) => (
           <div key={i} className="h-(--screen)" />
         ))}
         {/* `/#work` (the project pages' way back) lands on Work's step */}
-        <div id="work" className="h-(--view-h)" />
+        <div id="work" className="h-(--screen)" />
+        <div className="h-(--view-h)" />
       </div>
       <About handoff={handoff} step={step} goTo={goTo} />
       <Toolbox step={step} />
       <Journey step={step} />
       <Work step={step} goTo={goTo} />
+      <Contact step={step} />
       <PaperGrain />
     </main>
   )
