@@ -10,6 +10,7 @@ import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
 import { useStableScreen } from '#/components/scene-kit/screen'
 import { useSteps } from '#/components/scene-kit/steps'
 import { Toolbox } from '#/components/toolbox'
+import { Work } from '#/components/work'
 import { contacts } from '#/content/contacts'
 import { role } from '#/content/profile'
 import { skills } from '#/content/skills'
@@ -59,11 +60,14 @@ const profile = {
 const ldJson: MetaDescriptor = { 'script:ld+json': profile }
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [ldJson as React.JSX.IntrinsicElements['meta']] }),
+  head: () => ({
+    meta: [ldJson as React.JSX.IntrinsicElements['meta']],
+    links: [{ rel: 'canonical', href: `${site}/` }],
+  }),
   component: Home,
 })
 
-const sections = 3
+const sections = 4
 
 function Home() {
   const handoff = useMotionValue(0)
@@ -75,6 +79,7 @@ function Home() {
   useMilestone('reach-about', handoff, 1)
   useMilestone('reach-toolbox', step, 1)
   useMilestone('reach-journey', step, 2)
+  useMilestone('reach-work', step, 3)
   return (
     <main>
       <SceneDefs />
@@ -84,11 +89,13 @@ function Home() {
         {Array.from({ length: sections - 1 }, (_, i) => (
           <div key={i} className="h-(--screen)" />
         ))}
-        <div className="h-(--view-h)" />
+        {/* `/#work` (the project pages' way back) lands on Work's step */}
+        <div id="work" className="h-(--view-h)" />
       </div>
       <About handoff={handoff} step={step} goTo={goTo} />
       <Toolbox step={step} />
       <Journey step={step} />
+      <Work step={step} goTo={goTo} />
       <PaperGrain />
     </main>
   )

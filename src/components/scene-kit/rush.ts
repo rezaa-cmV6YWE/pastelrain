@@ -9,6 +9,7 @@ import {
 import { useEffect, type RefObject } from 'react'
 
 import { rush } from './handoff'
+import { holdScroll } from './hold'
 import { trackScrollY } from './track'
 import { whenWheelQuiet } from './wheel'
 
@@ -108,11 +109,12 @@ export function useRush({
     let cancelRelease = () => {}
     // from a play's start until scrolling is let go again
     let held = false
+    let release = () => {}
     const play = (to: 0 | 1) => {
-      held = true
       measure()
       if (to === 1) lenis?.scrollTo(endY(), { immediate: true, force: true })
-      lenis?.stop()
+      if (!held) release = holdScroll(lenis)
+      held = true
       const flight = animate(value, to, calm ? { duration: 0 } : rush)
       playing = flight
       void flight.finished.then(() => {
@@ -120,7 +122,7 @@ export function useRush({
         // not while the wheel that played it is still spinning (`./wheel.ts`)
         cancelRelease = whenWheelQuiet(() => {
           held = false
-          lenis?.start()
+          release()
         })
       })
     }
@@ -153,7 +155,7 @@ export function useRush({
       observer.disconnect()
       cancelRelease()
       playing?.stop()
-      if (held) lenis?.start()
+      release()
     }
   }, [view, track, screens, progress, value, calm, target, onMeasure, lenis, aim, x, y, z])
 

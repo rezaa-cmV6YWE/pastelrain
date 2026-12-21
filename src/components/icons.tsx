@@ -39,7 +39,7 @@ export function LogoMark({ logo, className = 'size-[1em]' }: { logo: Logo; class
   )
 }
 
-export function DownloadArrow() {
+function Arrow({ d }: { d: string }) {
   return (
     <svg
       aria-hidden="true"
@@ -51,7 +51,13 @@ export function DownloadArrow() {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d="M8 2.5v10M3.5 8.5 8 13l4.5-4.5" />
+      <path d={d} />
     </svg>
   )
 }
+
+export const DownloadArrow = () => <Arrow d="M8 2.5v10M3.5 8.5 8 13l4.5-4.5" />
+/** a link that opens elsewhere */
+export const OutArrow = () => <Arrow d="M5 11 11 5M6 5h5v5" />
+export const NextArrow = () => <Arrow d="M2.5 8h10M8.5 3.5 13 8l-4.5 4.5" />
+export const BackArrow = () => <Arrow d="M13.5 8h-10M7.5 3.5 3 8l4.5 4.5" />

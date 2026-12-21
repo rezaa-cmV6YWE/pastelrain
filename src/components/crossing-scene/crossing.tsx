@@ -33,7 +33,7 @@ export const gates: readonly Gate[] = [frontGate, backGate]
 export const poleWidth = 10
 export const pillarSize = { w: 36, h: 56 }
 
-function lampsOf({ x, base, scale, dir }: Signal) {
+export function lampsOf({ x, base, scale, dir }: Signal) {
   return (
     [
       [193, 'pr-lamp-a'],
@@ -66,7 +66,7 @@ function Crossbuck({ cx, cy, w, h }: { cx: number; cy: number; w: number; h: num
   )
 }
 
-function SignalArt({ signal }: { signal: Signal }) {
+export function SignalArt({ signal }: { signal: Signal }) {
   const { x, base, scale: s, dir, facing } = signal
   const poleW = poleWidth * s
   const discX = x - 3 * s * dir
