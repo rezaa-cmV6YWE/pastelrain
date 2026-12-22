@@ -6,7 +6,24 @@
 
 The portfolio of Rezaa, a software engineer, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. It opens on a railway crossing: scroll, and a train pulls in and the camera rushes through its window onto the site. Live at [pastelrain.com](https://pastelrain.com).
 
-The site was rebuilt section by section from a four-scene scroll story into a page you can navigate: the opening, About, Toolbox, Journey, Work and Contact, with a page per project. Below the opening, each section is one screen, and a scroll plays a transition to the next.
+## The ride
+
+1. **The crossing:** the opening. The signals flash, a local train stops, and the camera goes in through its window.
+2. **About:** a short hello in the sky behind the glass, with the résumé.
+3. **Toolbox:** the languages and tools, as paper chips under the waves.
+4. **Journey:** the work history, as stops on a coastal line.
+5. **Work:** the projects, as polaroids and the cars of a train. Each has a page at `/projects/<slug>`, filled from its GitHub README.
+6. **Contact:** the last stop, a beach at night with fireworks.
+
+From About on, each section is one screen, and one scroll, swipe or key press plays the transition to the next. Work scrolls sideways through its projects first.
+
+The pinwheel at the top right switches between two motion modes. Full is the ride above. Minimal is an ordinary page that scrolls, with no ride through the window and no transitions. Minimal is the default if the system asks for reduced motion, and on devices too slow for the opening.
+
+## Other versions
+
+- [rezaa.me](https://rezaa.me): the personal site from 2023–2024
+- [re.pastelrain.com](https://re.pastelrain.com): [pastelrain-lite](https://github.com/rezaa-cmV6YWE/pastelrain-lite), the portfolio before this one
+- [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `story` branch
 
 ## Stack
 
@@ -52,19 +69,20 @@ Measure performance with a production build (`pnpm build && pnpm preview`).
 
 ```
 src/
-  routes/                 __root.tsx (document shell), index.tsx (the page)
+  routes/                 __root.tsx (document shell), index.tsx (the page), projects.$slug.tsx (a project)
   content/                the data files (below)
   components/
-    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the rush, scroll tracks
+    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the steps, motion modes
     crossing-scene/       the opening: the railway crossing and the train
     motion-toggle.tsx     the Full / Minimal motion switch at the top right
     about/                the first section, under the train window
     toolbox/              the second section: the tools, under the waves
     journey/              the third section: the work history, as a coastal line
     work/                 the fourth section: the projects, as polaroids and the cars of a train
-    contact/              the last section: the contacts, on a beach at night with fireworks
+    contact/              the last section: the contacts and the other versions, on a beach at night
     project-page/         /projects/<slug>: a project and its GitHub README
     halt-scene/           the not-found and error pages
+  analytics.ts            Umami: its scripts, events and scroll milestones
   styles.css              Tailwind entry, theme, scene animations
 ```
 
