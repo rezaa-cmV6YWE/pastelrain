@@ -44,7 +44,7 @@ export const projects: readonly Project[] = [
     summary: 'The portfolio before this one: pastel rain falling over a single glass card.',
     stack: ['TanStack Start', 'React', 'Tailwind CSS', 'Motion', 'Cloudflare Workers'],
     links: [
-      { label: 'Visit', href: 'https://pastelrain.com' },
+      { label: 'Visit', href: 'https://re.pastelrain.com' },
       { label: 'Code', href: 'https://github.com/rezaa-cmV6YWE/pastelrain-lite' },
     ],
     repos: [{ label: 'pastelrain-lite', repo: 'rezaa-cmV6YWE/pastelrain-lite' }],
