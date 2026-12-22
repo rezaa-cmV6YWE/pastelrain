@@ -1,3 +1,24 @@
+## [1.4.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.3.0...v1.4.0) (2026-12-22)
+
+### Features
+
+* add a motion toggle and a minimal mode ([4d1eca6](https://github.com/rezaa-cmV6YWE/pastelrain/commit/4d1eca67d22291c782943c0ad7e9e1567e029e9a))
+* add a scroll hint to the opening ([2e137d8](https://github.com/rezaa-cmV6YWE/pastelrain/commit/2e137d8e5ccfcf8a9d3e05e5c54602436603a6a3))
+* add Contact, the night beach at the end ([fe6ff3c](https://github.com/rezaa-cmV6YWE/pastelrain/commit/fe6ff3ca8e4f1f4ae87c2a3d62160e1021cc2bf0))
+* add Journey, the work history as a coastal line ([1663be7](https://github.com/rezaa-cmV6YWE/pastelrain/commit/1663be7d31db9a6b61eb0d5b660efa12edc553a6))
+* add Work, the projects on a train, with project pages ([0ae6bf0](https://github.com/rezaa-cmV6YWE/pastelrain/commit/0ae6bf01afa109b88d8f6149bcd39ccf5387b88e))
+* enter Contact the way the old beach did ([b14e7e0](https://github.com/rezaa-cmV6YWE/pastelrain/commit/b14e7e09e60b959efcfd463cd00bf46316c6f057))
+* link the site's other versions from Contact ([8868338](https://github.com/rezaa-cmV6YWE/pastelrain/commit/8868338dcd6d9da81915fbb4a24fb8caa35bbcdb))
+* turn the scroll story into stepped sections ([df942af](https://github.com/rezaa-cmV6YWE/pastelrain/commit/df942af4fb24c9ea44db8200538676d4ae4b8572))
+
+### Bug Fixes
+
+* leave the sections more room on phones ([f342cbc](https://github.com/rezaa-cmV6YWE/pastelrain/commit/f342cbcc04894dbe5bfe4437b99e26d66f779911))
+* make each section change take one deliberate gesture ([d5bc8cf](https://github.com/rezaa-cmV6YWE/pastelrain/commit/d5bc8cf76aa4929e66879b2725d1e29ffd0850ac))
+* open pastelrain-lite at re.pastelrain.com ([c7cc066](https://github.com/rezaa-cmV6YWE/pastelrain/commit/c7cc066a864818e92af6579dd841906c97f3e832))
+* run the Umami scripts once per visit ([0c35c81](https://github.com/rezaa-cmV6YWE/pastelrain/commit/0c35c81c0f3f3e29d6a7fce7a7122414b5352196))
+* size Contact's fireworks on short screens ([7f109e9](https://github.com/rezaa-cmV6YWE/pastelrain/commit/7f109e99f037769aea7a6234f5c6d401f9bb4f30))
+
 ## [1.3.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.2.0...v1.3.0) (2026-12-05)
 
 ### Features
