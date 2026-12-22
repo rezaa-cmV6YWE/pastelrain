@@ -1,12 +1,7 @@
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from 'motion/react'
+import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
+
+import { useCalm } from './motion-mode'
 
 export type PointerParallax = { x: MotionValue<number>; y: MotionValue<number> }
 
@@ -22,10 +17,13 @@ export function usePointerParallax(): PointerParallax {
   const rawY = useMotionValue(0)
   const x = useSpring(rawX, spring)
   const y = useSpring(rawY, spring)
-  const reduceMotion = useReducedMotion()
+  const calm = useCalm()
 
   useEffect(() => {
-    if (reduceMotion) return
+    if (calm) {
+      for (const v of [rawX, rawY, x, y]) v.jump(0)
+      return
+    }
 
     const follow = (clientX: number, clientY: number) => {
       rawX.set((clientX / window.innerWidth) * 2 - 1)
@@ -66,7 +64,7 @@ export function usePointerParallax(): PointerParallax {
       window.removeEventListener('blur', reset)
       root.removeEventListener('mouseleave', reset)
     }
-  }, [reduceMotion, rawX, rawY])
+  }, [calm, rawX, rawY, x, y])
 
   return { x, y }
 }

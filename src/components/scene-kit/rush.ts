@@ -9,7 +9,11 @@ import {
 import { useEffect, type RefObject } from 'react'
 
 import { rush } from './handoff'
+import { holdScroll } from './hold'
+import { isCalm, useCalm } from './motion-mode'
+import { scrollToY } from './scroll'
 import { trackScrollY } from './track'
+import { whenWheelQuiet } from './wheel'
 
 /** The target's box in the view, before the rush transform. */
 type Aim = { x: number; y: number; w: number; h: number; vw: number; vh: number }
@@ -26,6 +30,7 @@ const coverMargin = 1.1
  *   rush feels even; the target pans to the centre as it grows).
  * Scrolling back above the end plays it in reverse. A jump far past the end
  * or back (a reload partway down, a jump to the top) sets it without playing.
+ * Never plays in minimal motion, where the page scrolls natively (`./flow.ts`).
  *
  * The target is measured once per play (and on resize while the rush is past
  * 0), never per frame: the scenes' CSS animations dirty style every frame, so
@@ -41,7 +46,6 @@ export function useRush({
   screens,
   progress,
   value,
-  calm,
   target,
   onMeasure,
 }: {
@@ -55,7 +59,6 @@ export function useRush({
   progress: MotionValue<number>
   /** The hand-off value it animates 0 ↔ 1. */
   value: MotionValue<number>
-  calm: boolean
   /** The element to rush into. */
   target: () => Element | null
   onMeasure?: () => void
@@ -80,7 +83,10 @@ export function useRush({
   const y = useTransform(() => shot().y)
 
   const lenis = useLenis()
+  const calm = useCalm()
   useEffect(() => {
+    // the store too: the hydration render is always full
+    if (calm || isCalm()) return
     // The target, measured in the view with the rush transform undone.
     const measure = () => {
       const box = view.current?.getBoundingClientRect()
@@ -104,15 +110,32 @@ export function useRush({
     }
 
     let playing: AnimationPlaybackControls | null = null
+    let cancelRelease = () => {}
+    // from a play's start until scrolling is let go again
+    let held = false
+    let release = () => {}
+    // where the page stays while it plays: a phone's fling out of the crossing ran on through it
+    let pinY = 0
+    const pin = () => {
+      if (playing && Math.abs(window.scrollY - pinY) > 1) scrollToY(pinY, lenis)
+    }
     const play = (to: 0 | 1) => {
       measure()
-      if (to === 1) lenis?.scrollTo(endY(), { immediate: true, force: true })
-      lenis?.stop()
-      const flight = animate(value, to, calm ? { duration: 0 } : rush)
+      pinY = to === 1 ? endY() : window.scrollY
+      scrollToY(pinY, lenis)
+      if (!held) release = holdScroll(lenis)
+      held = true
+      const flight = animate(value, to, rush)
       playing = flight
       void flight.finished.then(() => {
+        if (playing !== flight) return
+        scrollToY(pinY, lenis)
         playing = null
-        lenis?.start()
+        // not while the wheel that played it is still spinning (`./wheel.ts`)
+        cancelRelease = whenWheelQuiet(() => {
+          held = false
+          release()
+        })
       })
     }
     const unsubscribe = progress.on('change', (p) => {
@@ -130,9 +153,11 @@ export function useRush({
         else play(0)
       }
     })
-    // Where the page already is when this starts (a restored scroll position
-    // can land before the first change event): set the state, no show.
-    if (!playing) value.set(progress.get() >= 1 ? 1 : 0)
+    window.addEventListener('scroll', pin, { passive: true })
+    // Where the page already is when this starts (a restored scroll position,
+    // full motion switched on partway down): set the state, no show. From the
+    // scroll itself, since `progress` is only measured on the next frame.
+    value.set(window.scrollY >= endY() - 1 ? 1 : 0)
 
     // A resize while zoomed in (or partway) re-aims at the new layout.
     const el = view.current
@@ -140,12 +165,17 @@ export function useRush({
     if (el) observer.observe(el)
 
     return () => {
+      window.removeEventListener('scroll', pin)
       unsubscribe()
       observer.disconnect()
-      playing?.stop()
-      if (playing) lenis?.start()
+      cancelRelease()
+      // cleared first: stopping settles `finished`, which would snap the scroll
+      const flight = playing
+      playing = null
+      flight?.stop()
+      release()
     }
-  }, [view, track, screens, progress, value, calm, target, onMeasure, lenis, aim, x, y, z])
+  }, [view, track, screens, progress, value, target, onMeasure, lenis, calm, aim, x, y, z])
 
   return { x, y, z }
 }

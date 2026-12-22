@@ -37,24 +37,23 @@ export function track(event: string, data?: Record<string, string | number>) {
   }
 }
 
-/**
- * Sends `event` once per page load, the first time `value` reaches `at`
- * (also if it already has on mount, for a restored scroll).
- */
-export function useMilestone(event: string, value: MotionValue<number>, at: number) {
+// in page order: About is reached by the hand-off, each later section by its step
+const milestones = ['reach-about', 'reach-toolbox', 'reach-journey', 'reach-work', 'reach-contact']
+// outside the hook, so coming back to the home page doesn't send them again
+let sent = 0
+
+/** Sends each milestone once per page load, in order; a jump sends the ones it passed first. */
+export function useMilestones(handoff: MotionValue<number>, step: MotionValue<number>) {
   useEffect(() => {
-    if (value.get() >= at) {
-      track(event)
-      return
+    const reach = (index: number) => {
+      while (sent <= index) track(milestones[sent++])
     }
-    let sent = false
-    const stop = value.on('change', (v) => {
-      if (sent || v < at) return
-      sent = true
-      track(event)
-      // not now: Motion would skip the next subscriber of the change being sent
-      queueMicrotask(stop)
-    })
-    return stop
-  }, [event, value, at])
+    const onHandoff = (v: number) => v >= 1 && reach(0)
+    const onStep = (v: number) => v >= 1 && reach(Math.floor(v))
+    // a restored scroll can be past some already
+    onHandoff(handoff.get())
+    onStep(step.get())
+    const stops = [handoff.on('change', onHandoff), step.on('change', onStep)]
+    return () => stops.forEach((stop) => stop())
+  }, [handoff, step])
 }

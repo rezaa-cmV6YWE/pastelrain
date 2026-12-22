@@ -14,6 +14,13 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* a container query: a media query's height moves with the phone's toolbar */
+@custom-variant short (@container (max-height: 44rem));
+/* the shortest: a small phone with its toolbar showing, a phone on its side */
+@custom-variant tiny (@container (max-height: 38rem));
+/* minimal motion (`scene-kit/motion-mode.tsx`): the home page is plain flow */
+@custom-variant calm (.pr-calm &);
+
 @layer base {
   h1,
   h2,
@@ -68,6 +75,16 @@ body {
 }
 
 /*
+ * While the sections own the page (`useSteps`), the root doesn't scroll natively: on an iPhone a
+ * fling out of the crossing kept scrolling the page for seconds after the rush, past the snaps
+ * back. Programmatic scrolling and pinch-zoom still work. It out-ranks Lenis's `clip` during a step.
+ */
+html.pr-still,
+html.lenis.pr-still:not(.lenis-autoToggle) {
+  overflow: hidden;
+}
+
+/*
  * The paper's drop shadow. Its blur is `--pr-paper-blur` (2px), which a view
  * sets to 0 while its camera zooms (`usePaperBlur` in
  * `scene-kit/camera.tsx`): a zooming layer is redrawn at every new scale,
@@ -88,16 +105,14 @@ body {
  * new scale: the crossing's zoom ran at 3–6 fps in WebKit (iPhone viewport,
  * M2) and the rushes at 2–3 fps. A lone drop-shadow on an element with its
  * own layer is drawn by Core Animation instead, so in WebKit the paper art
- * and the book's paper (the empty `.pr-cut-text` backgrounds) get layers,
- * and the cut text keeps only its shadow: the `#pr-cut` displacement is
+ * gets layers, and the cut text keeps only its shadow: the `#pr-cut` displacement is
  * software-only. Text gets no layer: it measured no faster with one.
  * Scoped to WebKit (`-apple-system-body` is WebKit-only): in Chromium a
  * will-change layer zoomed stays drawn at its largest scale (see
  * `ParallaxLayer`).
  */
 @supports (font: -apple-system-body) {
-  .pr-paper,
-  .pr-cut-text:empty {
+  .pr-paper {
     will-change: transform;
   }
 
@@ -114,27 +129,15 @@ body {
  * and in software the shadows of the art zoomed into the rush needed huge
  * buffers. Both crashed the page on an iPhone 15 ("A problem repeatedly
  * occurred") during the rush.
- *
- * The platform's walking strips (`.pr-walk`, wider than the screen) get no
- * will-change layer there either: with it, fast scrolling back up from the
- * beach crashed an iPhone 15 in the train → platform rush every time, and
- * the phone, the walk and the gate zoom each started with a ~470 ms frame;
- * without it the same runs finished at 54–58 fps, worst frame ~70 ms.
  */
 @supports (-webkit-touch-callout: none) {
-  .pr-paper,
-  .pr-cut-text:empty {
+  .pr-paper {
     will-change: auto;
   }
 
   .pr-paper,
   .pr-cut-text {
     filter: none;
-  }
-
-  /* over the inline `will-change` the walk sets (`platform-scene/strip.tsx`) */
-  .pr-walk {
-    will-change: auto !important;
   }
 }
 
@@ -193,39 +196,26 @@ body {
   }
 }
 
-/* the carriage's rattle; `--rattle` (0–1) is the train's speed */
-.pr-rattle {
-  animation: pr-rattle 1.4s ease-in-out infinite;
-  animation-play-state: var(--pr-play, running);
+/* the motion switch's pinwheel; it is only drawn turning while motion is on */
+.pr-spin {
+  animation: pr-spin 9s linear infinite;
 }
 
-@keyframes pr-rattle {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(calc(1.5px * var(--rattle, 1)));
-  }
-  60% {
-    transform: translateY(calc(-0.5px * var(--rattle, 1)));
-  }
-}
-
-.pr-sway {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: pr-sway 2.4s ease-in-out infinite alternate;
-  animation-delay: var(--sway-delay, 0s);
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-sway {
-  from {
-    transform: rotate(-3deg);
-  }
+@keyframes pr-spin {
   to {
-    transform: rotate(3deg);
+    transform: rotate(1turn);
+  }
+}
+
+/* the opening's scroll hint: the arrow dips the way to go */
+.pr-nudge {
+  animation: pr-nudge 1.1s ease-in-out infinite alternate;
+  animation-play-state: var(--pr-play, running);
+}
+
+@keyframes pr-nudge {
+  to {
+    transform: translateY(8px);
   }
 }
 
@@ -254,22 +244,7 @@ body {
   }
 }
 
-/* the vending machine's backlight */
-.pr-hum {
-  animation: pr-hum 3.2s ease-in-out infinite alternate;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-hum {
-  from {
-    opacity: 0.75;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* the beach's foam washing in and out */
+/* Contact's foam, washing up the beach and back */
 .pr-wash {
   animation: pr-wash 5s ease-in-out infinite alternate;
   animation-play-state: var(--pr-play, running);
@@ -372,97 +347,114 @@ body {
   }
 }
 
-/*
- * The résumé link (`beach-scene/resume-link.tsx`): a warm glint sweeps
- * across its label (the gradient clipped to the text), then rests; small
- * stars twinkle around it, each on its own delay.
- */
-.pr-shine {
-  background-image: linear-gradient(
-    100deg,
-    var(--shine-base) 38%,
-    var(--shine) 46%,
-    var(--shine-base) 50%,
-    var(--shine) 54%,
-    var(--shine-base) 62%
-  );
-  background-size: 250% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: pr-shine 4.5s ease-in-out infinite;
-  animation-play-state: var(--pr-play, running);
+/* a project page's README, rendered from GitHub's markdown */
+.readme {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.readme > :first-child {
+  margin-top: 0;
+}
+.readme :is(h2, h3, h4, h5, h6) {
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+  margin: 2.2em 0 0.6em;
+}
+.readme h2 {
+  font-size: 2rem;
+}
+.readme h3 {
+  font-size: 1.5rem;
+}
+.readme :is(h4, h5, h6) {
+  font-size: 1.2rem;
+}
+.readme :is(p, ul, ol, pre, table, blockquote, details) {
+  margin: 1em 0;
+}
+.readme :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.readme ul {
+  list-style: disc;
+}
+.readme ol {
+  list-style: decimal;
+}
+.readme li + li {
+  margin-top: 0.3em;
+}
+.readme a {
+  color: var(--stripe);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.readme img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+.readme :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.35em;
+  background: var(--shade);
+}
+.readme pre {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  background: var(--navy);
+  color: var(--cloud);
+}
+.readme table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.readme :is(th, td) {
+  border: 1px solid var(--shade);
+  padding: 0.45em 0.8em;
+  text-align: left;
+}
+.readme th {
+  background: var(--shade);
+}
+.readme blockquote {
+  padding-left: 1.2em;
+  font-style: italic;
+  color: var(--stripe);
+}
+.readme hr {
+  border: 0;
+  height: 2px;
+  margin: 2.5em 0;
+  background: var(--shade);
 }
 
-@keyframes pr-shine {
-  0% {
-    background-position: 100% 0;
-  }
-  40%,
-  100% {
-    background-position: 0 0;
-  }
+/* minimal motion (`scene-kit/motion-mode.tsx` sets `pr-calm`): the ambient loops hold still */
+.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint, .pr-nudge) {
+  animation: none;
 }
 
-.pr-sparkle {
-  animation: pr-sparkle 2.8s ease-in-out infinite backwards;
-  animation-play-state: var(--pr-play, running);
+/* the fireworks hold still, open */
+.pr-calm .pr-rocket {
+  display: none;
 }
 
-@keyframes pr-sparkle {
-  0% {
-    transform: scale(0) rotate(0deg);
-    opacity: 0;
-  }
-  50%,
-  100% {
-    transform: scale(0) rotate(90deg);
-    opacity: 0;
-  }
-  25% {
-    transform: scale(1) rotate(45deg);
-    opacity: 1;
-  }
+.pr-calm .pr-burst {
+  animation: none;
+  opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pr-drift {
-    animation: none;
-  }
-
-  .pr-rattle,
-  .pr-sway,
-  .pr-flicker,
-  .pr-hum {
-    animation: none;
-  }
-
-  .pr-wash {
-    animation: none;
-  }
-
-  .pr-rocket {
-    display: none;
-  }
-
-  .pr-burst {
-    animation: none;
-    opacity: 1;
-  }
-
-  .pr-flash {
-    animation: none;
-    opacity: 0.3;
-  }
-
-  .pr-shine {
-    animation: none;
-  }
-
-  .pr-sparkle {
-    animation: none;
-    transform: scale(0.7);
-    opacity: 0.8;
-  }
+.pr-calm .pr-flash {
+  animation: none;
+  opacity: 0.3;
 }

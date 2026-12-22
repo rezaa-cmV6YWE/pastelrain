@@ -1,12 +1,13 @@
 import { cn } from 'cn'
-import { motion, stagger, useReducedMotion, type Variants } from 'motion/react'
+import { motion, stagger, type Variants } from 'motion/react'
 
 import { cinematic } from '#/components/scene-kit/ease'
+import { useCalm } from '#/components/scene-kit/motion-mode'
 import { palette } from '#/components/scene-kit/palette'
 
 export const title = 'Re:'
 /** The heading's text for screen readers and crawlers; the visible word stays `title`. */
-const heading = 'Re: Rezaa, software developer'
+const heading = 'Re: Rezaa, software engineer'
 
 /**
  * Where the title sits, inside its parallax layer (hence `+3rem`: the layer's
@@ -64,7 +65,7 @@ const letter: Variants = {
  * Screen readers get the whole word from the hidden copy.
  */
 export function Title({ show }: { show: boolean }) {
-  const calm = useReducedMotion() === true
+  const calm = useCalm()
   return (
     <h1
       className={cn(
