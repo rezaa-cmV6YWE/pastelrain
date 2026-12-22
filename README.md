@@ -23,7 +23,7 @@ The pinwheel at the top right switches between two motion modes. Full is the rid
 
 - [rezaa.me](https://rezaa.me): the personal site from 2023–2024
 - [re.pastelrain.com](https://re.pastelrain.com): [pastelrain-lite](https://github.com/rezaa-cmV6YWE/pastelrain-lite), the portfolio before this one
-- [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `story` branch
+- [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `summer` branch
 
 ## Stack
 
