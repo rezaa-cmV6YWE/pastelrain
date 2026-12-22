@@ -16,6 +16,7 @@ import { useFitHeight } from '#/components/scene-kit/fit'
 import { palette } from '#/components/scene-kit/palette'
 import { usePointerParallax, type PointerParallax } from '#/components/scene-kit/parallax'
 import { contacts, resume } from '#/content/contacts'
+import { versions } from '#/content/versions'
 
 import { DuskSky, Dunes, horizon, NightSky, Sea, Shore, Sun, sunR } from './beach'
 import { Fireworks } from './fireworks'
@@ -58,6 +59,11 @@ const pop: Variants = {
     scale: 1,
     transition: { type: 'spring', stiffness: 380, damping: 17 },
   },
+}
+
+const corner: Variants = {
+  hidden: { opacity: 0, transition: { duration: 0 } },
+  shown: { opacity: 1, transition: { duration: 0.6, delay: 0.9 } },
 }
 
 /** Coming from Work, the camera pulls back from the sun: slower than a step, both ways. */
@@ -272,6 +278,36 @@ export function Contact({ step }: { step: MotionValue<number> }) {
             </motion.ul>
           </motion.div>
         </div>
+        <motion.nav
+          aria-labelledby="versions-title"
+          className="absolute right-4 bottom-3 text-right text-[13px] md:right-8 md:bottom-6"
+          style={{ color: palette.nightMist }}
+          variants={corner}
+          initial="hidden"
+          animate={shown ? 'shown' : 'hidden'}
+        >
+          <p id="versions-title" className="mb-0.5">
+            Other versions
+          </p>
+          {/* one row on a phone on its side, below the foam */}
+          <ul className="tiny:landscape:flex tiny:landscape:gap-4">
+            {versions.map((host) => (
+              <li key={host}>
+                <a
+                  href={`https://${host}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="version"
+                  data-umami-event-version={host}
+                  className={`inline-flex h-7 items-center font-bold underline-offset-4 hover:underline ${focusRing}`}
+                  style={{ color: palette.cloud }}
+                >
+                  {host}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </motion.nav>
       </div>
     </motion.section>
   )

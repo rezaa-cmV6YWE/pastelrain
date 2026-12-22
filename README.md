@@ -75,6 +75,7 @@ Content lives in plain data files:
 - Work history: `src/content/experience.ts`
 - Projects: `src/content/projects.ts`, with screenshots in `./images/`; each project's page shows the READMEs of the repos it lists
 - Contacts: `src/content/contacts.ts`
+- Other versions of the site: `src/content/versions.ts`
 - Résumé: `public/resume.pdf` (served at `/resume.pdf`; replace the file to update it)
 
 Read `AGENTS.md` before changing the scenes. It covers the architecture and the limits the scenes work within: GPU memory, Safari's filters and the toolbars on phones.
