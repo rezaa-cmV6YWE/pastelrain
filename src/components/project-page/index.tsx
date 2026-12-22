@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { motion, MotionConfig, type Variants } from 'motion/react'
+import { motion, type Variants } from 'motion/react'
 
 import { BackArrow, OutArrow } from '#/components/icons'
 import { CutBox } from '#/components/scene-kit/cut-box'
@@ -67,7 +67,7 @@ export function ProjectPage({
   readmes: readonly Readme[]
 }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <SceneDefs />
       <main style={{ backgroundColor: palette.cloud, color: palette.navy }}>
         <header
@@ -183,6 +183,6 @@ export function ProjectPage({
         </div>
       </main>
       <PaperGrain />
-    </MotionConfig>
+    </>
   )
 }

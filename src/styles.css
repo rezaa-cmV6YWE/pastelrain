@@ -18,6 +18,8 @@
 @custom-variant short (@container (max-height: 44rem));
 /* the shortest: a small phone with its toolbar showing, a phone on its side */
 @custom-variant tiny (@container (max-height: 38rem));
+/* minimal motion (`scene-kit/motion-mode.tsx`): the home page is plain flow */
+@custom-variant calm (.pr-calm &);
 
 @layer base {
   h1,
@@ -191,6 +193,17 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
   }
   50% {
     opacity: 0;
+  }
+}
+
+/* the motion switch's pinwheel; it is only drawn turning while motion is on */
+.pr-spin {
+  animation: pr-spin 9s linear infinite;
+}
+
+@keyframes pr-spin {
+  to {
+    transform: rotate(1turn);
   }
 }
 
@@ -414,25 +427,22 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
   background: var(--shade);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pr-drift,
-  .pr-flicker,
-  .pr-wash {
-    animation: none;
-  }
+/* minimal motion (`scene-kit/motion-mode.tsx` sets `pr-calm`): the ambient loops hold still */
+.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint) {
+  animation: none;
+}
 
-  /* the fireworks hold still, open */
-  .pr-rocket {
-    display: none;
-  }
+/* the fireworks hold still, open */
+.pr-calm .pr-rocket {
+  display: none;
+}
 
-  .pr-burst {
-    animation: none;
-    opacity: 1;
-  }
+.pr-calm .pr-burst {
+  animation: none;
+  opacity: 1;
+}
 
-  .pr-flash {
-    animation: none;
-    opacity: 0.3;
-  }
+.pr-calm .pr-flash {
+  animation: none;
+  opacity: 0.3;
 }

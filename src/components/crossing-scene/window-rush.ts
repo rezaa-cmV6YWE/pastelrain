@@ -32,7 +32,6 @@ export function useWindowRush({
   screens,
   progress,
   handoff,
-  calm,
 }: {
   view: RefObject<HTMLElement | null>
   plane: RefObject<HTMLElement | null>
@@ -40,7 +39,6 @@ export function useWindowRush({
   screens: number
   progress: MotionValue<number>
   handoff: MotionValue<number>
-  calm: boolean
 }) {
   /** Path data: `plane`'s box with every pane as an evenodd hole. */
   const holes = useMotionValue('')
@@ -102,7 +100,6 @@ export function useWindowRush({
     screens,
     progress,
     value: handoff,
-    calm,
     target,
     onMeasure: measureHoles,
   })

@@ -5,7 +5,16 @@ import { palette } from '#/components/scene-kit/palette'
 import type { Project } from '#/content/projects'
 
 /** A cut-paper polaroid: the screenshot, then the title and kind · year on its caption. */
-export function Polaroid({ project, className }: { project: Project; className?: string }) {
+export function Polaroid({
+  project,
+  lazy = false,
+  className,
+}: {
+  project: Project
+  /** below the fold, or not shown at all */
+  lazy?: boolean
+  className?: string
+}) {
   return (
     <div
       className={cn('relative isolate p-[3.5%] pb-0', className)}
@@ -17,6 +26,7 @@ export function Polaroid({ project, className }: { project: Project; className?:
           src={project.image.src}
           alt={project.image.alt}
           fetchPriority="low"
+          loading={lazy ? 'lazy' : undefined}
           className="block aspect-[16/10] w-full object-cover"
           style={{ backgroundColor: palette.cloudShade }}
         />

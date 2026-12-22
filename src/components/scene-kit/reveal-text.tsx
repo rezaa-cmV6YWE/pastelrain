@@ -1,7 +1,8 @@
-import { motion, stagger, useReducedMotion, type Variants } from 'motion/react'
+import { motion, stagger, type Variants } from 'motion/react'
 import { useState, type CSSProperties } from 'react'
 
 import { cinematic } from './ease'
+import { useCalm } from './motion-mode'
 
 /*
  * The film-title reveal for a line of text, played (not scrubbed) when
@@ -68,7 +69,7 @@ export function RevealText({
   className?: string
   style?: CSSProperties
 }) {
-  const calm = useReducedMotion() === true
+  const calm = useCalm()
   // set when the reveal starts, cleared once the line has faded out
   const [lingering, setLingering] = useState(false)
 

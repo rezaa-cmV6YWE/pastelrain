@@ -2,10 +2,8 @@ import { cn } from 'cn'
 import {
   animate,
   motion,
-  MotionConfig,
   useMotionValue,
   useMotionValueEvent,
-  useReducedMotion,
   useTransform,
   type MotionStyle,
   type MotionValue,
@@ -13,8 +11,10 @@ import {
 } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useArrived } from '#/components/scene-kit/arrived'
 import { CutBox } from '#/components/scene-kit/cut-box'
 import { useFitHeight } from '#/components/scene-kit/fit'
+import { useCalm } from '#/components/scene-kit/motion-mode'
 import { palette } from '#/components/scene-kit/palette'
 import { usePointerParallax } from '#/components/scene-kit/parallax'
 import { Circle } from '#/components/scene-kit/rough'
@@ -62,22 +62,16 @@ function StationDot({ lamp = false }: { lamp?: boolean }) {
 
 /** Step 2: a sea wall rising over Toolbox, its line drawn in as the train arrives. */
 export function Journey({ step }: { step: MotionValue<number> }) {
-  const calm = useReducedMotion() ?? false
+  const calm = useCalm()
   const arrive = useTransform(step, [1, 2], [0, 1])
   const y = useTransform(arrive, (a) => `calc(${(1 - a) * 100}% + var(--j-top) * ${a})`)
   const roll = useTransform(arrive, (a) => Math.sin(Math.PI * a))
-  const still = useMotionValue(0)
   const shownStyle = useTransform(step, (s) => (s > 1 && s < 3 ? 'visible' : 'hidden'))
   const leave = useTransform(step, [2, 3], [0, 1])
-  const leaveY = useTransform(leave, [0, 1], [0, calm ? 0 : -60])
+  const leaveY = useTransform(leave, [0, 1], [0, -60])
   const leaveOpacity = useTransform(leave, [0, 0.9], [1, 0])
 
-  // off only once it is back below the screen, so the entrance never replays on the way out
-  const [shown, setShown] = useState(false)
-  useMotionValueEvent(step, 'change', (s) => {
-    if (s >= 1.6) setShown(true)
-    else if (s <= 1) setShown(false)
-  })
+  const shown = useArrived(step, 1.6, 1)
 
   const run = useMotionValue(0)
   useEffect(() => {
@@ -99,147 +93,148 @@ export function Journey({ step }: { step: MotionValue<number> }) {
   useFitHeight(area, content)
 
   return (
-    <MotionConfig reducedMotion="user">
-      <motion.section
-        id="journey"
-        aria-labelledby="journey-title"
-        data-lenis-prevent
-        className="fixed top-0 left-0 h-(--view-h) w-full"
-        style={{
-          opacity: calm ? arrive : 1,
+    <motion.section
+      id="journey"
+      aria-labelledby="journey-title"
+      data-lenis-prevent
+      // in the page flow its own backdrop is the band above, behind the skyline
+      className="fixed top-0 left-0 h-(--view-h) w-full calm:relative calm:h-(--screen) calm:overflow-clip calm:bg-(--above)"
+      style={
+        {
+          '--above': palette.seaDeep,
           visibility: shownStyle,
           color: palette.navy,
-        }}
-      >
-        <div className="@container-size absolute inset-x-0 top-0 h-(--screen)">
-          <motion.div
-            className={cn(
-              'absolute inset-x-0 top-0 h-(--view-h) [--j-top:calc(var(--sky-top)+var(--eh)*0.42)] [--jh:calc(var(--eh)*1.18)]',
-              bandSizes,
-            )}
-            style={{ y: calm ? 'var(--j-top)' : y }}
+        } as MotionStyle
+      }
+    >
+      <div className="@container-size absolute inset-x-0 top-0 h-(--screen)">
+        <motion.div
+          className={cn(
+            'absolute inset-x-0 top-0 h-(--view-h) [--j-top:calc(var(--sky-top)+var(--eh)*0.42)] [--jh:calc(var(--eh)*1.18)]',
+            bandSizes,
+          )}
+          style={{ y }}
+        >
+          <div
+            className="absolute inset-x-0 top-[calc(var(--jh)-0.75rem)] -bottom-(--j-top)"
+            style={{ backgroundColor: palette.road }}
+          />
+          <SeaWall pointer={pointer} roll={roll} run={run} />
+          <div
+            ref={area}
+            className="absolute inset-x-0 top-(--jh) flex h-[calc(var(--screen)-var(--j-top)-var(--jh))] flex-col items-center justify-center"
           >
-            <div
-              className="absolute inset-x-0 top-[calc(var(--jh)-0.75rem)] -bottom-(--j-top)"
-              style={{ backgroundColor: palette.road }}
-            />
-            <SeaWall pointer={pointer} roll={calm ? still : roll} run={run} />
-            <div
-              ref={area}
-              className="absolute inset-x-0 top-(--jh) flex h-[calc(var(--screen)-var(--j-top)-var(--jh))] flex-col items-center justify-center"
+            <motion.div
+              ref={content}
+              className="w-[min(880px,calc(100%-3rem))] shrink-0"
+              style={{ y: leaveY, opacity: leaveOpacity }}
+              variants={column}
+              initial="hidden"
+              animate={shown ? 'shown' : 'hidden'}
             >
-              <motion.div
-                ref={content}
-                className="w-[min(880px,calc(100%-3rem))] shrink-0"
-                style={{ y: leaveY, opacity: leaveOpacity }}
-                variants={column}
-                initial="hidden"
-                animate={shown ? 'shown' : 'hidden'}
+              <motion.h2
+                id="journey-title"
+                className="font-title text-[clamp(2.25rem,5vw,4.25rem)] leading-[1.06] font-bold tracking-[-0.01em] text-balance short:text-[2rem]"
+                variants={rise}
               >
-                <motion.h2
-                  id="journey-title"
-                  className="font-title text-[clamp(2.25rem,5vw,4.25rem)] leading-[1.06] font-bold tracking-[-0.01em] text-balance short:text-[2rem]"
-                  variants={rise}
+                Stops along the line.
+              </motion.h2>
+              <motion.p
+                className="mt-3.5 text-base leading-[1.7] md:text-[19px] short:hidden"
+                style={{ color: palette.stripe }}
+                variants={rise}
+              >
+                Two stations so far, and the line runs on.
+              </motion.p>
+              <div className="relative mt-7 md:mt-11 short:mt-4">
+                <motion.span
+                  aria-hidden
+                  className="absolute top-1.5 bottom-12 left-[15px] isolate w-2.5 origin-top scale-y-(--run) md:top-[15px] md:right-[9.75rem] md:bottom-auto md:left-1.5 md:h-2.5 md:w-auto md:origin-left md:scale-x-(--run) md:scale-y-100"
+                  style={{ '--run': run } as MotionStyle}
                 >
-                  Stops along the line.
-                </motion.h2>
-                <motion.p
-                  className="mt-3.5 text-base leading-[1.7] md:text-[19px] short:hidden"
-                  style={{ color: palette.stripe }}
-                  variants={rise}
-                >
-                  Two stations so far, and the line runs on.
-                </motion.p>
-                <div className="relative mt-7 md:mt-11 short:mt-4">
-                  <motion.span
-                    aria-hidden
-                    className="absolute top-1.5 bottom-12 left-[15px] isolate w-2.5 origin-top scale-y-(--run) md:top-[15px] md:right-[9.75rem] md:bottom-auto md:left-1.5 md:h-2.5 md:w-auto md:origin-left md:scale-x-(--run) md:scale-y-100"
-                    style={{ '--run': run } as MotionStyle}
-                  >
-                    <CutBox
-                      fill={palette.stripe}
-                      w={30}
-                      h={400}
-                      shadow={false}
-                      className="md:hidden"
-                    />
-                    <CutBox
-                      fill={palette.stripe}
-                      w={700}
-                      h={30}
-                      shadow={false}
-                      className="max-md:hidden"
-                    />
-                  </motion.span>
-                  <ol className="relative grid gap-5 pl-14 md:grid-cols-[1fr_1fr_9rem] md:gap-7 md:pl-0 short:gap-3">
-                    {experience.map((e, i) => (
-                      <motion.li
-                        key={e.name}
-                        className="relative"
-                        variants={stop}
-                        initial="hidden"
-                        animate={reached > i ? 'shown' : 'hidden'}
-                      >
-                        <motion.span
-                          className="absolute -top-1.5 -left-14 block size-10 md:static"
-                          variants={pop}
-                        >
-                          <StationDot />
-                        </motion.span>
-                        <motion.p
-                          className="text-xs font-bold tracking-[0.18em] uppercase md:mt-4"
-                          style={{ color: palette.stripe }}
-                          variants={rise}
-                        >
-                          {e.dates}
-                        </motion.p>
-                        <motion.div variants={rise}>
-                          <h3 className="mt-1.5 font-title text-[1.375rem] leading-[1.15] font-bold md:text-[1.625rem] short:mt-0.5 short:text-xl">
-                            {e.name}
-                          </h3>
-                          <p
-                            lang="ja"
-                            className="mt-0.5 text-[13px] tracking-[0.2em]"
-                            style={{ color: palette.stripe }}
-                          >
-                            {e.kana}
-                          </p>
-                          <p className="mt-2 text-[15px] font-bold short:mt-1">{e.role}</p>
-                          <p className="mt-1 text-sm leading-[1.6] opacity-85 md:text-[15px] short:hidden">
-                            {e.what}
-                          </p>
-                        </motion.div>
-                      </motion.li>
-                    ))}
+                  <CutBox
+                    fill={palette.stripe}
+                    w={30}
+                    h={400}
+                    shadow={false}
+                    className="md:hidden"
+                  />
+                  <CutBox
+                    fill={palette.stripe}
+                    w={700}
+                    h={30}
+                    shadow={false}
+                    className="max-md:hidden"
+                  />
+                </motion.span>
+                <ol className="relative grid gap-5 pl-14 md:grid-cols-[1fr_1fr_9rem] md:gap-7 md:pl-0 short:gap-3">
+                  {experience.map((e, i) => (
                     <motion.li
-                      className="relative text-xs font-bold tracking-[0.18em] uppercase md:pt-13.5 md:text-right"
-                      style={{ color: palette.stripe }}
+                      key={e.name}
+                      className="relative"
                       variants={stop}
                       initial="hidden"
-                      animate={reached > experience.length ? 'shown' : 'hidden'}
+                      animate={reached > i ? 'shown' : 'hidden'}
                     >
                       <motion.span
-                        aria-hidden
-                        className="absolute -top-7 -left-[2.375rem] h-5 w-1 bg-[repeating-linear-gradient(180deg,currentColor_0_10px,transparent_10px_16px)] md:top-[18px] md:right-10 md:left-auto md:h-1 md:w-[7.25rem] md:bg-[repeating-linear-gradient(90deg,currentColor_0_12px,transparent_12px_20px)]"
-                        variants={fade}
-                      />
-                      <motion.span
-                        className="absolute -top-1.5 -left-14 block size-10 md:top-0 md:right-0 md:left-auto"
+                        className="absolute -top-1.5 -left-14 block size-10 md:static"
                         variants={pop}
                       >
-                        <StationDot lamp />
+                        <StationDot />
                       </motion.span>
-                      <motion.span className="block" variants={rise}>
-                        Next stop
-                      </motion.span>
+                      <motion.p
+                        className="text-xs font-bold tracking-[0.18em] uppercase md:mt-4"
+                        style={{ color: palette.stripe }}
+                        variants={rise}
+                      >
+                        {e.dates}
+                      </motion.p>
+                      <motion.div variants={rise}>
+                        <h3 className="mt-1.5 font-title text-[1.375rem] leading-[1.15] font-bold md:text-[1.625rem] short:mt-0.5 short:text-xl">
+                          {e.name}
+                        </h3>
+                        <p
+                          lang="ja"
+                          className="mt-0.5 text-[13px] tracking-[0.2em]"
+                          style={{ color: palette.stripe }}
+                        >
+                          {e.kana}
+                        </p>
+                        <p className="mt-2 text-[15px] font-bold short:mt-1">{e.role}</p>
+                        <p className="mt-1 text-sm leading-[1.6] opacity-85 md:text-[15px] short:hidden">
+                          {e.what}
+                        </p>
+                      </motion.div>
                     </motion.li>
-                  </ol>
-                </div>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
-      </motion.section>
-    </MotionConfig>
+                  ))}
+                  <motion.li
+                    className="relative text-xs font-bold tracking-[0.18em] uppercase md:pt-13.5 md:text-right"
+                    style={{ color: palette.stripe }}
+                    variants={stop}
+                    initial="hidden"
+                    animate={reached > experience.length ? 'shown' : 'hidden'}
+                  >
+                    <motion.span
+                      aria-hidden
+                      className="absolute -top-7 -left-[2.375rem] h-5 w-1 bg-[repeating-linear-gradient(180deg,currentColor_0_10px,transparent_10px_16px)] md:top-[18px] md:right-10 md:left-auto md:h-1 md:w-[7.25rem] md:bg-[repeating-linear-gradient(90deg,currentColor_0_12px,transparent_12px_20px)]"
+                      variants={fade}
+                    />
+                    <motion.span
+                      className="absolute -top-1.5 -left-14 block size-10 md:top-0 md:right-0 md:left-auto"
+                      variants={pop}
+                    >
+                      <StationDot lamp />
+                    </motion.span>
+                    <motion.span className="block" variants={rise}>
+                      Next stop
+                    </motion.span>
+                  </motion.li>
+                </ol>
+              </div>
+            </motion.div>
+          </div>
+        </motion.div>
+      </div>
+    </motion.section>
   )
 }

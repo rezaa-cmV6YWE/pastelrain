@@ -57,6 +57,7 @@ src/
   components/
     scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the rush, scroll tracks
     crossing-scene/       the opening: the railway crossing and the train
+    motion-toggle.tsx     the Full / Minimal motion switch at the top right
     about/                the first section, under the train window
     toolbox/              the second section: the tools, under the waves
     journey/              the third section: the work history, as a coastal line
