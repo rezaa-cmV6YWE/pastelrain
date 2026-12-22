@@ -58,18 +58,6 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
-    // Umami (`#/analytics`): the tracker and the replay/heatmap recorder, production only
-    scripts: import.meta.env.DEV
-      ? []
-      : [
-          {
-            src: umami.src,
-            defer: true,
-            'data-website-id': umami.websiteId,
-            'data-domains': umami.domains,
-          },
-          { src: umami.recorder, defer: true, 'data-website-id': umami.websiteId },
-        ],
   }),
   shellComponent: RootDocument,
 })
@@ -79,6 +67,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        {/* not in `head`'s scripts: the router runs those again on every navigation */}
+        {!import.meta.env.DEV && (
+          <>
+            <script
+              defer
+              src={umami.src}
+              data-website-id={umami.websiteId}
+              data-domains={umami.domains}
+            />
+            <script defer src={umami.recorder} data-website-id={umami.websiteId} />
+          </>
+        )}
       </head>
       {/* extensions (Grammarly) add attributes to <body> before hydration */}
       <body suppressHydrationWarning>
