@@ -1,6 +1,7 @@
 import { animate, type MotionValue } from 'motion/react'
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { useCalm } from '#/components/scene-kit/motion-mode'
 import { touchIntent, wheelIntent } from '#/components/scene-kit/steps'
 import { whenWheelQuiet } from '#/components/scene-kit/wheel'
 
@@ -12,6 +13,7 @@ const quietMs = 160
 /**
  * Free horizontal scrolling of `pos` while `step` rests on `at`. A fresh gesture out of
  * an end leaves for the next step; one that only reached the end must stop first.
+ * Off in minimal motion, which lists the projects instead.
  */
 export function useStrip({
   root,
@@ -19,7 +21,6 @@ export function useStrip({
   step,
   at,
   pos,
-  calm,
   leave,
 }: {
   root: RefObject<HTMLElement | null>
@@ -27,24 +28,24 @@ export function useStrip({
   step: MotionValue<number>
   at: number
   pos: MotionValue<number>
-  calm: boolean
   /** goes on to the next (1) or previous (-1) step */
   leave: (dir: 1 | -1) => void
 }) {
   const go = useRef((_to: number) => {})
+  const calm = useCalm()
 
   useEffect(() => {
     const el = root.current
-    if (!el) return
+    if (!el || calm) return
     const last = count - 1
     const clamp = (p: number) => Math.min(last, Math.max(0, p))
     const active = () => step.get() === at
     let target = clamp(Math.round(pos.get()))
-    const move = (to: number, settle = false) => {
+    const move = (to: number) => {
       target = clamp(to)
-      animate(pos, target, calm && settle ? { duration: 0.25 } : glide)
+      animate(pos, target, glide)
     }
-    go.current = (to) => move(Math.round(to), true)
+    go.current = (to) => move(Math.round(to))
 
     // the momentum that played the step into Work must not slide the strip
     let armed = active()
@@ -67,7 +68,7 @@ export function useStrip({
       const moved = target - from
       const by =
         Math.abs(moved) < 0.25 ? 0 : Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved)))
-      move(from + by, true)
+      move(from + by)
     }
     const onWheel = (e: WheelEvent) => {
       if (!active() || e.ctrlKey) return
@@ -132,13 +133,13 @@ export function useStrip({
 
     const onKey = (e: KeyboardEvent) => {
       if (!active() || e.altKey || e.metaKey || e.ctrlKey) return
-      const next =
-        ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey)
-      const prev =
-        ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey)
+      // Space on a control presses it
+      const space = e.key === ' ' && !(e.target instanceof Element && e.target.closest('a, button'))
+      const next = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) || (space && !e.shiftKey)
+      const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) || (space && e.shiftKey)
       const now = Math.round(target)
-      if (next && now < last) move(now + 1, true)
-      else if (prev && now > 0) move(now - 1, true)
+      if (next && now < last) move(now + 1)
+      else if (prev && now > 0) move(now - 1)
       else return
       e.preventDefault()
     }
@@ -161,7 +162,7 @@ export function useStrip({
       unsubscribe()
       cancelArm()
     }
-  }, [root, count, step, at, pos, calm, leave])
+  }, [root, count, step, at, pos, leave, calm])
 
   return (i: number) => go.current(i)
 }

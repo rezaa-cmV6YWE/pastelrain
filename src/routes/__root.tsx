@@ -1,11 +1,12 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, ScriptOnce, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { ReactLenis } from 'lenis/react'
 
 import { umami } from '#/analytics'
 
 import ogImage from '../assets/og.jpg?url'
+import { calmScript, MotionMode } from '../components/scene-kit/motion-mode'
 import { palette } from '../components/scene-kit/palette'
 
 import appCss from '../styles.css?url'
@@ -64,7 +65,8 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // `calmScript` sets a class on it before hydration
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* not in `head`'s scripts: the router runs those again on every navigation */}
@@ -82,22 +84,25 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       {/* extensions (Grammarly) add attributes to <body> before hydration */}
       <body suppressHydrationWarning>
-        {/* window-level smooth scrolling; Lenis skips smoothing for prefers-reduced-motion */}
+        <ScriptOnce>{calmScript}</ScriptOnce>
+        {/* window-level smooth scrolling; `MotionMode` turns the wheel's off in minimal motion */}
         <ReactLenis root />
-        {children}
-        {import.meta.env.DEV && (
-          <TanStackDevtools
-            config={{
-              position: 'top-left',
-            }}
-            plugins={[
-              {
-                name: 'Tanstack Router',
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-            ]}
-          />
-        )}
+        <MotionMode>
+          {children}
+          {import.meta.env.DEV && (
+            <TanStackDevtools
+              config={{
+                position: 'top-left',
+              }}
+              plugins={[
+                {
+                  name: 'Tanstack Router',
+                  render: <TanStackRouterDevtoolsPanel />,
+                },
+              ]}
+            />
+          )}
+        </MotionMode>
         <Scripts />
       </body>
     </html>

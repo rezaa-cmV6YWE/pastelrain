@@ -87,6 +87,8 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 No formal standard has been confirmed. From the current code, keep these:
 
 - `prefers-reduced-motion` is honoured: smooth scrolling and the big moves turn off.
+- A Motion switch at the top right of the home page turns the same minimal motion on or off by choice, and a load that can't play the opening smoothly turns it on by itself, saying so once.
+- In minimal motion the home page is an ordinary page: the scenes are stacked and scroll natively, with no transitions between them, and every project is listed.
 - Content drawn into the art has screen-reader text alongside it.
 - Contact hit areas are at least WCAG 2.2's 24px.
 - Keyboard focus reaches every link.

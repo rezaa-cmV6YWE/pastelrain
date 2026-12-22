@@ -9,6 +9,7 @@ import { useEffect, type RefObject } from 'react'
 
 import { glassFade } from './handoff'
 import { holdScroll } from './hold'
+import { isCalm, useCalm } from './motion-mode'
 import { scrollToY } from './scroll'
 import { whenWheelQuiet } from './wheel'
 
@@ -32,8 +33,13 @@ function screenOf(track: HTMLElement) {
   return (track.firstElementChild as HTMLElement | null)?.offsetHeight || window.innerHeight
 }
 
+/** The scroll position of step `i`. */
+export const stepY = (track: HTMLElement, i: number) =>
+  track.getBoundingClientRect().top + window.scrollY + i * screenOf(track)
+
 /**
- * One deliberate gesture plays one step to the next fixed screen; runs only once `handoff` is 1.
+ * One deliberate gesture plays one step to the next fixed screen; runs only once `handoff` is 1, and
+ * never in minimal motion, where the sections scroll natively (`./flow.ts`).
  * The wheel, a finger and the keys are read here and cancelled, so a nudge or a fling's momentum
  * moves nothing; pinches pass. Each section carries `data-lenis-prevent` so Lenis leaves them to
  * this. A section reading its own gestures (Work) cancels them first, and they're skipped here.
@@ -43,7 +49,6 @@ export function useSteps({
   count,
   step,
   handoff,
-  calm,
   between,
 }: {
   track: RefObject<HTMLElement | null>
@@ -53,16 +58,16 @@ export function useSteps({
   /** The sections' position, 0 → `count − 1`; fractional while a step plays. */
   step: MotionValue<number>
   handoff: MotionValue<number>
-  calm: boolean
 }) {
   const lenis = useLenis()
+  const calm = useCalm()
 
   useEffect(() => {
     const el = track.current
-    if (!el) return
-    const top = () => el.getBoundingClientRect().top + window.scrollY
-    const at = (i: number) => top() + i * screenOf(el)
-    const pos = () => (window.scrollY - top()) / screenOf(el)
+    // the store too: the hydration render is always full
+    if (!el || calm || isCalm()) return
+    const at = (i: number) => stepY(el, i)
+    const pos = () => (window.scrollY - at(0)) / screenOf(el)
     const nearest = (p: number) => Math.min(count - 1, Math.max(0, Math.round(p)))
 
     let current = nearest(pos())
@@ -88,7 +93,7 @@ export function useSteps({
       if (!held) release = holdScroll(lenis)
       held = true
       disarm()
-      const flight = animate(step, to, calm ? { duration: 0.4, ease: 'easeOut' } : move)
+      const flight = animate(step, to, move)
       playing = flight
       scrollToY(at(to), lenis)
       void flight.finished.then(() => {
@@ -246,14 +251,17 @@ export function useSteps({
       cancelArm()
       still(false)
       observer.disconnect()
-      playing?.stop()
+      // cleared first: stopping settles `finished`, which would snap the scroll
+      const flight = playing
+      playing = null
+      flight?.stop()
       release()
     }
-  }, [track, count, step, handoff, calm, between, lenis])
+  }, [track, count, step, handoff, between, lenis, calm])
 
   return (i: number) => {
     const el = track.current
     const to = Math.min(count - 1, Math.max(0, i))
-    if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY + to * screenOf(el), lenis)
+    if (el) scrollToY(stepY(el, to), lenis)
   }
 }
