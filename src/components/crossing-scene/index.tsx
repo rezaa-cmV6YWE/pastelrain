@@ -28,6 +28,7 @@ import { Crossing } from './crossing'
 import { Foreground, Ground } from './foreground'
 import { Land } from './land'
 import { Narration } from './narration'
+import { ScrollHint } from './scroll-hint'
 import { Sea } from './sea'
 import { Sky } from './sky'
 import { Title } from './title'
@@ -296,6 +297,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
             >
               <ParallaxLayer pointer={p} depth={6}>
                 <Title show={landed} />
+                <ScrollHint show={landed} />
               </ParallaxLayer>
             </motion.div>
           </motion.div>

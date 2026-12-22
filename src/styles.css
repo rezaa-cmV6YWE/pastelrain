@@ -207,6 +207,18 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
   }
 }
 
+/* the opening's scroll hint: the arrow dips the way to go */
+.pr-nudge {
+  animation: pr-nudge 1.1s ease-in-out infinite alternate;
+  animation-play-state: var(--pr-play, running);
+}
+
+@keyframes pr-nudge {
+  to {
+    transform: translateY(8px);
+  }
+}
+
 /* a platform lamp's failing tube */
 .pr-flicker {
   animation: pr-flicker 5s steps(1, end) infinite;
@@ -428,7 +440,7 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
 }
 
 /* minimal motion (`scene-kit/motion-mode.tsx` sets `pr-calm`): the ambient loops hold still */
-.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint) {
+.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint, .pr-nudge) {
   animation: none;
 }
 
