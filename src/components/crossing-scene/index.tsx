@@ -2,17 +2,23 @@ import { useLenis } from 'lenis/react'
 import {
   animate,
   motion,
-  MotionConfig,
   useMotionValue,
-  useReducedMotion,
   useTransform,
   type MotionStyle,
   type MotionValue,
 } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { CameraMarks, useSceneCamera, usePaperBlur, type Shot } from '#/components/scene-kit/camera'
 import { glareFade } from '#/components/scene-kit/handoff'
+import { holdScroll } from '#/components/scene-kit/hold'
+import {
+  getMotionMode,
+  isCalm,
+  markSlow,
+  probeFrames,
+  useCalm,
+} from '#/components/scene-kit/motion-mode'
 import { palette } from '#/components/scene-kit/palette'
 import { ParallaxLayer, usePointerParallax } from '#/components/scene-kit/parallax'
 import { useTrackProgress } from '#/components/scene-kit/track'
@@ -22,6 +28,7 @@ import { Crossing } from './crossing'
 import { Foreground, Ground } from './foreground'
 import { Land } from './land'
 import { Narration } from './narration'
+import { ScrollHint } from './scroll-hint'
 import { Sea } from './sea'
 import { Sky } from './sky'
 import { Title } from './title'
@@ -37,7 +44,7 @@ import { useWindowRush } from './window-rush'
  * window (`./window-rush`).
  */
 /** The section's height in screens: its scroll distance plus the pinned screen. */
-const trackScreens = 5
+export const trackScreens = 5
 const titleFadeEnd = 0.08
 const trainEnter = 0.2
 const brakeAt = 0.72
@@ -72,6 +79,10 @@ const crossingShot: Shot = {
  * (see `ParallaxLayer`'s `intro`). The title is revealed once it lands.
  */
 const introDescent = { delay: 0.3, duration: 3.2, ease: [0.5, 0, 0.15, 1] as const }
+// the device's frame rate, sampled over this much camera motion once the page has loaded
+const probeWindow = { delay: 500, duration: 1500 }
+// the zoom and the rush redraw everything at every scale: an M2 can drop to 38 fps in them
+const minFps = { descent: 40, zoom: 25 }
 
 export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   const track = useRef<HTMLElement>(null)
@@ -82,11 +93,12 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   // The parallax plane holding the train, which the rush cuts the glass out of.
   const trainPlane = useRef<HTMLDivElement>(null)
   const scrollYProgress = useTrackProgress(track, trackScreens)
-  const zoom = useTransform(scrollYProgress, [zoomStart, 1], [0, 1])
+  const calm = useCalm()
+  // minimal motion: no train, so no zoom onto it
+  const zoom = useTransform(scrollYProgress, [zoomStart, 1], calm ? [0, 0] : [0, 1])
   const camera = useSceneCamera(zoom, rushView, crossingShot)
-  const calm = useReducedMotion() === true
   // The hand-off: at the end of the scroll the camera rushes into the window
-  // and the train scene shows through it (`./window-rush`).
+  // and the About section shows through it (`./window-rush`).
   const rushCamera = useWindowRush({
     view,
     plane: trainPlane,
@@ -94,7 +106,6 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     screens: trackScreens,
     progress: scrollYProgress,
     handoff,
-    calm,
   })
 
   // Pointer/touch parallax stays live for the whole scene. Layer offsets sit
@@ -105,7 +116,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     x: useTransform(() => pointer.x.get() / (camera.z.get() * rushCamera.z.get())),
     y: useTransform(() => pointer.y.get() / (camera.z.get() * rushCamera.z.get())),
   }
-  const titleOpacity = useTransform(scrollYProgress, [0, titleFadeEnd], [1, 0])
+  const titleOpacity = useTransform(scrollYProgress, [0, titleFadeEnd], calm ? [1, 1] : [1, 0])
   const titleDisplay = useTransform(titleOpacity, (o) => (o > 0 ? 'block' : 'none'))
   const trainX = useTransform(
     scrollYProgress,
@@ -114,7 +125,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     { ease: [(t) => t, (t) => 1 - (1 - t) ** 2] },
   )
   const glare = useTransform(handoff, glareFade, [1, 0])
-  // Once the window covers the screen, only the train scene beneath shows;
+  // Once the window covers the screen, only the About section beneath shows;
   // the hidden crossing's CSS animations pause (`--pr-play`).
   const visibility = useTransform(() => (handoff.get() >= 1 ? 'hidden' : 'visible'))
   const play = useTransform(() => (handoff.get() >= 1 ? 'paused' : 'running'))
@@ -125,7 +136,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
   // drawing them saves GPU tile memory while both scenes are on screen.
   const covered = useTransform(handoff, (h): 'visible' | 'hidden' => (h > 0 ? 'hidden' : 'visible'))
   // Meanwhile the view's sky backdrop moves into the train's plane, so the
-  // glass cut out of that plane opens onto the train scene, not the sky. Only
+  // glass cut out of that plane opens onto the About section, not the sky. Only
   // until the rush ends: an explicit `visible` would show through the view
   // hidden at 1.
   const rushing = useTransform(handoff, (h): 'visible' | 'hidden' =>
@@ -141,6 +152,24 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     let live = true
     const descent = animate(intro, 0, calm ? { duration: 0 } : introDescent)
     descent.then(() => live && setLanded(true))
+    // changes as the camera moves: the descent and, for a load slower than that, the zoom and the rush
+    const shotAt = () => zoom.get() + handoff.get() - intro.get()
+    let at = shotAt()
+    const moving = () => {
+      const was = at
+      at = shotAt()
+      return at !== was
+    }
+    // the store, not `calm`, which is always off in the hydration render
+    const stopProbe =
+      getMotionMode().choice === null && !isCalm()
+        ? probeFrames(
+            { ...probeWindow, minFps: () => (zoom.get() > 0 ? minFps.zoom : minFps.descent) },
+            moving,
+            markSlow,
+          )
+        : () => {}
+    const left = handoff.on('change', (h) => h >= 1 && stopProbe())
     // A reload partway down restores the scroll position around mount (scroll
     // is held, but programmatic restoration still lands): cut straight to the
     // resting framing instead of craning down mid-story. It can land before
@@ -152,21 +181,22 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
     return () => {
       live = false
       descent.stop()
+      stopProbe()
+      left()
       cut()
     }
-  }, [intro, calm, scrollYProgress])
+  }, [intro, calm, scrollYProgress, zoom, handoff])
 
   // No user scrolling until the camera has landed. Lenis's stopped state also
   // sets `overflow: clip` on <html>, which blocks touch and keyboard scrolling.
   const lenis = useLenis()
   useEffect(() => {
     if (!lenis || landed) return
-    lenis.stop()
-    return () => lenis.start()
+    return holdScroll(lenis)
   }, [lenis, landed])
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       {/*
        * Tall scroll track. The view is fixed rather than sticky, so it stays
        * put through the hand-off whatever the exact scroll position (a sticky
@@ -174,16 +204,20 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
        * `--view-h` tall, as are every scene's views (`scene-kit/screen.ts`):
        * a phone's toolbar collapses on scrolling down, and a view the height
        * of the viewport with it showing then left a blank strip below it.
+       *
+       * The track lets clicks through to About under its last screen.
+       * In minimal motion it is one plain screen of the page.
        */}
       <section
         ref={track}
+        id="crossing"
         aria-label="Seaside railway crossing"
-        className="relative z-10"
-        style={{ height: `calc(var(--screen) * ${trackScreens})` }}
+        className="pointer-events-none relative z-10 h-[calc(var(--screen)*var(--track))] calm:h-(--screen)"
+        style={{ '--track': trackScreens } as CSSProperties}
       >
         <motion.div
           ref={view}
-          className="fixed top-0 h-(--view-h) w-full overflow-hidden"
+          className="pointer-events-auto fixed top-0 h-(--view-h) w-full overflow-hidden calm:absolute calm:h-full"
           style={
             {
               backgroundColor: backdrop,
@@ -240,7 +274,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
                       style={{ backgroundColor: palette.sky, visibility: rushing }}
                     />
                     <Ground />
-                    <Crossing track={<Train x={trainX} glare={glare} />} />
+                    <Crossing track={calm ? undefined : <Train x={trainX} glare={glare} />} />
                   </motion.div>
                 </ParallaxLayer>
                 <ParallaxLayer pointer={p} intro={intro} depth={40} visibility={covered}>
@@ -249,7 +283,7 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
                 <CameraMarks shot={crossingShot} marks={camera.marks} />
               </div>
               {/* pinned to the sky: zooms away with the scene */}
-              <Narration progress={scrollYProgress} />
+              {!calm && <Narration progress={scrollYProgress} />}
             </motion.div>
             {/*
              * Outside the camera so it stays put and fades rather than zooms.
@@ -263,11 +297,12 @@ export function CrossingScene({ handoff }: { handoff: MotionValue<number> }) {
             >
               <ParallaxLayer pointer={p} depth={6}>
                 <Title show={landed} />
+                <ScrollHint show={landed} />
               </ParallaxLayer>
             </motion.div>
           </motion.div>
         </motion.div>
       </section>
-    </MotionConfig>
+    </>
   )
 }

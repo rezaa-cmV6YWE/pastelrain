@@ -1,21 +1,27 @@
 import { createFileRoute, type MetaDescriptor } from '@tanstack/react-router'
-import { useMotionValue } from 'motion/react'
+import { motionValue, useMotionValue } from 'motion/react'
+import { useRef, type CSSProperties } from 'react'
 
-import { useMilestone } from '#/analytics'
-import { BeachScene } from '#/components/beach-scene'
-import { contacts } from '#/components/beach-scene/contacts'
-import { contactsStart, throughSpan } from '#/components/beach-scene/timeline'
-import { CrossingScene } from '#/components/crossing-scene'
-import { PlatformScene } from '#/components/platform-scene'
+import { useMilestones } from '#/analytics'
+import { About } from '#/components/about'
+import { Contact, pullBack } from '#/components/contact'
+import { CrossingScene, trackScreens } from '#/components/crossing-scene'
+import { Journey } from '#/components/journey'
+import { MotionToggle } from '#/components/motion-toggle'
+import { useFlow } from '#/components/scene-kit/flow'
+import { useCalm } from '#/components/scene-kit/motion-mode'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
 import { useStableScreen } from '#/components/scene-kit/screen'
-import { TrainScene } from '#/components/train-scene'
-import { stops } from '#/components/train-scene/stations'
-import { skills } from '#/components/train-scene/story'
+import { useSteps } from '#/components/scene-kit/steps'
+import { Toolbox } from '#/components/toolbox'
+import { Work } from '#/components/work'
+import { WorkList } from '#/components/work/list'
+import { contacts } from '#/content/contacts'
+import { role } from '#/content/profile'
+import { skills } from '#/content/skills'
 
 import { description, image, site, title } from './__root'
 
-/** Structured data for search engines: the site, this page, and who it is about. */
 const person = `${site}/#person`
 const website = `${site}/#website`
 const profile = {
@@ -46,7 +52,7 @@ const profile = {
       name: 'Rezaa',
       alternateName: 'Reza Ageng Trihandoko',
       url: `${site}/`,
-      jobTitle: stops[0].role,
+      jobTitle: role,
       address: { '@type': 'PostalAddress', addressCountry: 'ID' },
       email: 'mailto:rezaa@pastelrain.com',
       sameAs: contacts.filter((c) => c.href.startsWith('https://')).map((c) => c.href),
@@ -55,40 +61,65 @@ const profile = {
   ],
 }
 
-// react-router types `meta` as <meta> props only, but its HeadContent renders
-// router-core's `script:ld+json` entries as an escaped JSON-LD <script>
+// typed as <meta> props, but HeadContent renders it as a JSON-LD <script>
 const ldJson: MetaDescriptor = { 'script:ld+json': profile }
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [ldJson as React.JSX.IntrinsicElements['meta']] }),
+  head: () => ({
+    meta: [ldJson as React.JSX.IntrinsicElements['meta']],
+    links: [{ rel: 'canonical', href: `${site}/` }],
+  }),
   component: Home,
 })
 
+const sections = 5
+// Work to Contact plays the old beach's pull-back from the sun
+const between = { 4: pullBack }
+// each scene's section in the page flow
+const ids = ['crossing', 'about', 'toolbox', 'journey', 'projects-list', 'contact']
+// minimal motion: each scene stays at rest in the page flow, whatever the scroll
+const rest = Array.from({ length: sections }, (_, i) => motionValue(i))
+
 function Home() {
-  // The crossing → train hand-off's progress (`scene-kit/handoff.ts`): the
-  // crossing plays it, the train scene's glass follows it. `arrival` is the
-  // train → platform hand-off: the train scene plays it. `pullIn` is the
-  // platform rolling into the train's windows (0 → 1), driven by the train
-  // scene's scroll. `shore` is the beach scene's scroll progress (0 → 1); it
-  // drives the platform view's camera, night and beach layers.
   const handoff = useMotionValue(0)
-  const arrival = useMotionValue(0)
-  const pullIn = useMotionValue(0)
-  const shore = useMotionValue(0)
+  const step = useMotionValue(0)
+  const track = useRef<HTMLDivElement>(null)
+  const calm = useCalm()
   useStableScreen()
-  // how far visitors get: inside the train, on the platform, at the beach
-  // (once its planes replace the platform's), at the contacts
-  useMilestone('reach-train', handoff, 1)
-  useMilestone('reach-platform', arrival, 1)
-  useMilestone('reach-beach', shore, throughSpan[1])
-  useMilestone('reach-contacts', shore, contactsStart)
+  useFlow({ ids, track, step, handoff })
+  const goTo = useSteps({ track, count: sections, step, handoff, between })
+  useMilestones(handoff, step)
   return (
-    <main>
+    // Safari's scroll anchoring followed the scenes' transforms and moved the page
+    <main className="[overflow-anchor:none]">
       <SceneDefs />
-      <CrossingScene handoff={handoff} />
-      <TrainScene handoff={handoff} arrival={arrival} pullIn={pullIn} />
-      <PlatformScene pullIn={pullIn} arrival={arrival} shore={shore} />
-      <BeachScene shore={shore} />
+      <MotionToggle />
+      <CrossingScene handoff={calm ? rest[0] : handoff} />
+      {/* the steps' scroll track; the last screen is `--view-h` so it stays reachable */}
+      <div
+        ref={track}
+        aria-hidden
+        className="pointer-events-none mt-[calc(var(--screen)*-1)] calm:hidden"
+      >
+        {Array.from({ length: sections - 1 }, (_, i) => (
+          <div key={i} className="h-(--screen)" />
+        ))}
+        <div className="h-(--view-h)" />
+      </div>
+      <About handoff={calm ? rest[1] : handoff} step={calm ? rest[0] : step} goTo={goTo} />
+      <Toolbox step={calm ? rest[1] : step} />
+      <Journey step={calm ? rest[2] : step} />
+      {/* `/#work` (the project pages' way back): on Work's step, or in the page flow just above it */}
+      <div
+        id="work"
+        aria-hidden
+        className="absolute top-[calc(var(--screen)*var(--at))] calm:static"
+        style={{ '--at': trackScreens - 1 + 3 } as CSSProperties}
+      />
+      {/* CSS shows one of them, so the server's HTML is already as tall as the mode's page */}
+      <Work step={step} goTo={goTo} />
+      <WorkList />
+      <Contact step={calm ? rest[4] : step} />
       <PaperGrain />
     </main>
   )

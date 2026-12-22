@@ -12,7 +12,7 @@ import { useRush } from '#/components/scene-kit/rush'
  * - returns a top-left-origin transform that zooms the view into the window
  *   nearest the screen centre until it covers the screen;
  * - returns `clip`, which cuts the window glass (`[data-glass]`) out of
- *   `plane`, the parallax plane holding the train, so the train scene pinned
+ *   `plane`, the parallax plane holding the train, so the About section pinned
  *   beneath shows through. Every other plane is hidden behind the train while
  *   it plays, so only this one needs the cut. Each hole is its pane's exact
  *   rough outline, so when the glass opens the navy pane gives way to the
@@ -32,7 +32,6 @@ export function useWindowRush({
   screens,
   progress,
   handoff,
-  calm,
 }: {
   view: RefObject<HTMLElement | null>
   plane: RefObject<HTMLElement | null>
@@ -40,7 +39,6 @@ export function useWindowRush({
   screens: number
   progress: MotionValue<number>
   handoff: MotionValue<number>
-  calm: boolean
 }) {
   /** Path data: `plane`'s box with every pane as an evenodd hole. */
   const holes = useMotionValue('')
@@ -102,7 +100,6 @@ export function useWindowRush({
     screens,
     progress,
     value: handoff,
-    calm,
     target,
     onMeasure: measureHoles,
   })

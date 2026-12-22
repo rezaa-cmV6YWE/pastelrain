@@ -1,20 +1,21 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, ScriptOnce, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { ReactLenis } from 'lenis/react'
 
 import { umami } from '#/analytics'
 
 import ogImage from '../assets/og.jpg?url'
+import { calmScript, MotionMode } from '../components/scene-kit/motion-mode'
 import { palette } from '../components/scene-kit/palette'
 
 import appCss from '../styles.css?url'
 
 /** The deployed origin; social cards need absolute URLs. */
 export const site = 'https://pastelrain.com'
-export const title = 'Rezaa · Software developer · Re:'
+export const title = 'Rezaa · Software engineer · Re:'
 export const description =
-  'Rezaa is a software developer in Indonesia building web and mobile apps with React, TypeScript and TanStack. Scroll through it as a train ride along the coast.'
+  'Rezaa is a software engineer in Indonesia building for the web, mobile and servers with TypeScript, React and TanStack.'
 export const image = new URL(ogImage, site).href
 const imageAlt =
   'A paper-cut seaside railway crossing under a summer sky, with the title “Re:” over the clouds.'
@@ -53,51 +54,55 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
-      { rel: 'canonical', href: `${site}/` },
       // `public/`; the .ico is for browsers without SVG icons (sizes keeps others on the SVG)
       { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
-    // Umami (`#/analytics`): the tracker and the replay/heatmap recorder, production only
-    scripts: import.meta.env.DEV
-      ? []
-      : [
-          {
-            src: umami.src,
-            defer: true,
-            'data-website-id': umami.websiteId,
-            'data-domains': umami.domains,
-          },
-          { src: umami.recorder, defer: true, 'data-website-id': umami.websiteId },
-        ],
   }),
   shellComponent: RootDocument,
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // `calmScript` sets a class on it before hydration
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
-      </head>
-      <body>
-        {/* window-level smooth scrolling; Lenis skips smoothing for prefers-reduced-motion */}
-        <ReactLenis root />
-        {children}
-        {import.meta.env.DEV && (
-          <TanStackDevtools
-            config={{
-              position: 'top-left',
-            }}
-            plugins={[
-              {
-                name: 'Tanstack Router',
-                render: <TanStackRouterDevtoolsPanel />,
-              },
-            ]}
-          />
+        {/* not in `head`'s scripts: the router runs those again on every navigation */}
+        {!import.meta.env.DEV && (
+          <>
+            <script
+              defer
+              src={umami.src}
+              data-website-id={umami.websiteId}
+              data-domains={umami.domains}
+            />
+            <script defer src={umami.recorder} data-website-id={umami.websiteId} />
+          </>
         )}
+      </head>
+      {/* extensions (Grammarly) add attributes to <body> before hydration */}
+      <body suppressHydrationWarning>
+        <ScriptOnce>{calmScript}</ScriptOnce>
+        {/* window-level smooth scrolling; `MotionMode` turns the wheel's off in minimal motion */}
+        <ReactLenis root />
+        <MotionMode>
+          {children}
+          {import.meta.env.DEV && (
+            <TanStackDevtools
+              config={{
+                position: 'top-left',
+              }}
+              plugins={[
+                {
+                  name: 'Tanstack Router',
+                  render: <TanStackRouterDevtoolsPanel />,
+                },
+              ]}
+            />
+          )}
+        </MotionMode>
         <Scripts />
       </body>
     </html>
