@@ -4,7 +4,7 @@
 
 # pastelrain
 
-An interactive story you scroll through, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. Live at [pastelrain.com](https://pastelrain.com).
+An interactive story you scroll through, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. Live at [summer.pastelrain.com](https://summer.pastelrain.com), as an archive of [pastelrain.com](https://pastelrain.com).
 
 ## Stack
 

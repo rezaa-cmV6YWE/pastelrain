@@ -10,12 +10,14 @@ import { palette } from '../components/scene-kit/palette'
 
 import appCss from '../styles.css?url'
 
-/** The deployed origin; social cards need absolute URLs. */
+/** The main site. This one is its archive, so the canonical link and JSON-LD point there. */
 export const site = 'https://pastelrain.com'
+/** Where this branch is deployed; social cards need absolute URLs. */
+const host = 'https://summer.pastelrain.com'
 export const title = 'Rezaa · Software developer · Re:'
 export const description =
   'Rezaa is a software developer in Indonesia building web and mobile apps with React, TypeScript and TanStack. Scroll through it as a train ride along the coast.'
-export const image = new URL(ogImage, site).href
+export const image = new URL(ogImage, host).href
 const imageAlt =
   'A paper-cut seaside railway crossing under a summer sky, with the title “Re:” over the clouds.'
 
@@ -35,7 +37,7 @@ export const Route = createRootRoute({
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'pastelrain' },
       { property: 'og:locale', content: 'en_US' },
-      { property: 'og:url', content: `${site}/` },
+      { property: 'og:url', content: `${host}/` },
       { property: 'og:title', content: title },
       { property: 'og:description', content: description },
       { property: 'og:image', content: image },

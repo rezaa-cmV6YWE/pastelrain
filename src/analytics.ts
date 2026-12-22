@@ -14,8 +14,8 @@ import { useEffect } from 'react'
 export const umami = {
   src: 'https://umami.pastelrain.com/script.js',
   recorder: 'https://umami.pastelrain.com/recorder.js',
-  websiteId: '09612007-6d55-4164-b168-7ac323f84160',
-  domains: 'pastelrain.com,www.pastelrain.com',
+  websiteId: 'd846693a-311d-4986-87bd-119a20208400',
+  domains: 'summer.pastelrain.com',
 }
 
 declare global {
