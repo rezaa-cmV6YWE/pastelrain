@@ -1,3 +1,9 @@
+## [1.4.2](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.4.1...v1.4.2) (2026-12-27)
+
+### Bug Fixes
+
+* update the résumé download ([a0d51ba](https://github.com/rezaa-cmV6YWE/pastelrain/commit/a0d51ba614bcbc496b22b177fde7d6b018cb0526))
+
 ## [1.4.1](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.4.0...v1.4.1) (2026-12-24)
 
 ### Bug Fixes
