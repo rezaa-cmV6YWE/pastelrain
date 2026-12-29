@@ -59,7 +59,7 @@ components:
 
 **Creative North Star: "Someone in the Rain"**
 
-The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still film grain, and everything on it is either soft light or falling water.
+The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.
 
 Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.
 
@@ -67,7 +67,7 @@ The project, not-found and error pages still wear the old paper-cut look (`src/c
 
 **Key Characteristics:**
 
-- Dark pastel blue ground with film grain
+- Dark pastel blue ground with paper grain, heavier at the top
 - Pastel rain in five tints
 - One oversized pink mark
 - Small near-white text, set straight on the sky
@@ -128,6 +128,8 @@ A section is one `--screen` tall (the viewport with a phone's toolbar showing) a
 ## Elevation & Depth
 
 No shadows. Depth is the order of the layers, and wet plastic bends what lies behind it.
+
+The sky carries a still, monochrome grain of one CSS pixel, skewed to dark specks. It deviates by 8.6 of 255 levels at the top and thins to 2.6 by 60% of the way down.
 
 ### Named Rules
 

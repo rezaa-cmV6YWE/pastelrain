@@ -24,7 +24,7 @@ const markZ = -1.2
 
 const colourspace = '#include <colorspace_fragment>'
 
-/** A soft vertical fade with a still film grain, which also hides the 8-bit steps of so slow a gradient. */
+/** A soft vertical fade under a still paper grain: dark specks, heavy at the top and thinning out by the middle. */
 function createSky() {
   const sky = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -46,16 +46,21 @@ function createSky() {
         uniform vec3 night, dusk;
         uniform float ratio;
         varying float vY;
+        // no visible repeat, unlike the plastic's hash, which tiles every 50 px
         float hash(vec2 p) {
-          p = fract(p * vec2(123.34, 456.21));
-          p += dot(p, p + 45.32);
-          return fract(p.x * p.y);
+          vec3 q = fract(p.xyx * 0.1031);
+          q += dot(q, q.yzx + 33.33);
+          return fract((q.x + q.y) * q.z);
         }
         void main() {
-          // one CSS px a grain, whatever the screen's density; two hashes make it less harsh than one
-          vec2 at = floor(gl_FragCoord.xy / ratio);
-          float grain = hash(at) + hash(at + 71.7) - 1.0;
-          gl_FragColor = vec4(mix(dusk, night, smoothstep(0.0, 1.0, vY)) * (1.0 + grain * 0.22), 1.0);
+          vec4 sky = sRGBTransferOETF(vec4(mix(dusk, night, smoothstep(0.0, 1.0, vY)), 1.0));
+          // one CSS px a grain, whatever the screen's density; squaring skews it to dark specks
+          float speck = hash(floor(gl_FragCoord.xy / ratio));
+          float grain = (0.333 - speck * speck) / 0.298;
+          // its deviation in 8-bit levels, so it is added to the encoded colour
+          float strength = mix(8.6, 2.6, smoothstep(0.0, 0.6, 1.0 - vY));
+          sky.rgb += grain * strength / 255.0;
+          gl_FragColor = sRGBTransferEOTF(clamp(sky, 0.0, 1.0));
         }`,
     }),
   )
@@ -151,24 +156,38 @@ function frameGeometry() {
     const strut = new THREE.LineCurve3(new THREE.Vector3(0, 0.04, 0), onRib(a, 0.5, 0.006))
     parts.push(new THREE.TubeGeometry(strut, 1, 0.0022, 4))
   }
-  parts.push(new THREE.CylinderGeometry(0.006, 0.006, 0.98, 8).translate(0, rise - 0.46, 0))
+  // the shaft, from the ferrule down into the handle
+  const top = rise + 0.03
+  const shaft = new THREE.CylinderGeometry(0.006, 0.006, top + grip, 8)
+  parts.push(shaft.translate(0, (top - grip) / 2, 0))
   parts.push(new THREE.CylinderGeometry(0.004, 0.011, 0.05, 8).translate(0, rise + 0.03, 0))
   const merged = mergeGeometries(parts)
   for (const part of parts) part.dispose()
   return merged
 }
 
+/** The pink handle: her fist closes on its straight part, and the hook hangs below. */
 function handleGeometry() {
-  const y = rise - 0.92
+  const y = -grip - 0.075
   const hook = [
-    [0, y + 0.12],
+    [0, -grip + 0.06],
     [0, y],
     [0.008, y - 0.03],
     [0.035, y - 0.048],
     [0.062, y - 0.03],
     [0.066, y],
   ].map(([x, h]) => new THREE.Vector3(x, h, 0))
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hook), 32, 0.0125, 10)
+  const thick = 0.0115
+  const parts: THREE.BufferGeometry[] = [
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hook), 40, thick, 16),
+  ]
+  // rounded ends: the tube is open
+  for (const end of [hook[0], hook[hook.length - 1]]) {
+    parts.push(new THREE.SphereGeometry(thick, 16, 12).translate(end.x, end.y, end.z))
+  }
+  const merged = mergeGeometries(parts)
+  for (const part of parts) part.dispose()
+  return merged
 }
 
 /** Clear wet plastic: `behind` (the scene without the canopy) seen through beads and rivulets. */
@@ -396,8 +415,8 @@ export async function createRainScene(
   girl.add(vrm.scene)
   const gaze = new THREE.Object3D()
   if (vrm.lookAt) vrm.lookAt.target = gaze
-  // the hollow of her fist lies between the middle finger's joints
-  const fist = (['Proximal', 'Intermediate', 'Distal'] as const).flatMap(
+  // the hollow of her fist lies between the middle finger's knuckle and its tip
+  const fist = (['Proximal', 'Distal'] as const).flatMap(
     (joint) => vrm.humanoid.getRawBoneNode(`rightMiddle${joint}`) ?? [],
   )
   scene.add(girl, gaze)
@@ -423,6 +442,8 @@ export async function createRainScene(
     new THREE.MeshToonMaterial({ color: pastel.pink }),
   )
   frame.position.y = handle.position.y = grip
+  // the hook points forward, clear of her vest
+  handle.rotation.y = deg(-50)
   umbrella.add(frame, handle)
   scene.add(umbrella)
 

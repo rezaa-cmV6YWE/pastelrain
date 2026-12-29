@@ -220,9 +220,9 @@
   ],
   "narrative": {
     "northStar": "Someone in the Rain",
-    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still film grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
+    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
     "keyCharacteristics": [
-      "Dark pastel blue ground with film grain",
+      "Dark pastel blue ground with paper grain, heavier at the top",
       "Pastel rain in five tints",
       "One oversized pink mark",
       "Small near-white text, set straight on the sky",
