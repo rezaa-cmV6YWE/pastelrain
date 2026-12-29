@@ -6,9 +6,9 @@ import { CutBox } from '#/components/scene-kit/cut-box'
 import { palette } from '#/components/scene-kit/palette'
 import { Rect } from '#/components/scene-kit/rough'
 import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
-import { Polaroid } from '#/components/work/polaroid'
 import type { Project } from '#/content/projects'
 
+import { Polaroid } from './polaroid'
 import type { Readme } from './readme'
 
 const readmeColors = {
@@ -83,11 +83,10 @@ export function ProjectPage({
           <div className="mx-auto w-[min(1200px,calc(100%-3rem))] pt-8">
             <Link
               to="/"
-              hash="work"
               className={`inline-flex h-11 items-center gap-2 text-[15px] font-bold ${focusRing}`}
             >
               <BackArrow />
-              Things I’ve built
+              Back to the start
             </Link>
             <motion.div
               className="mt-8 grid items-center gap-x-[clamp(2rem,6vw,6rem)] gap-y-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"

@@ -20,19 +20,16 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 
 ## Positioning
 
-**Open decision.** The user has not yet picked what sets this portfolio apart from another developer's. The two candidates raised:
-
-- the site itself is the proof: a full-stack developer who sweats the frontend details others skip;
-- breadth: one person who ships a website, a mobile app (Elix) and an API (performai-api) end to end.
+**Craft (the user's decision).** The site itself is the proof: a full-stack developer who sweats the details others skip.
 
 ## Operating Context
 
 - Visitors come through links (résumé, LinkedIn, GitHub, X, Instagram, Discord) on phones and desktops of every grade, including iPhones.
-- **A revamp is under way.** The site was a scroll-driven story: four pinned scenes (railway crossing → train → platform → beach), with the content inside them (a book, station signs, a phone feed). The user is replacing it with a normal website: content you can navigate to, not a story you have to scroll through. The user's reasons:
+- **A complete redesign is under way** (branch `redesign`), section by section: each is concepted, approved by the user and only then built. The paper-cut seaside design before it is kept on the branch `coast`, and the scroll-driven story before that on `summer`. What those taught:
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
-  - the story costs devices too much. The history in `AGENTS.md` shows what it took: GPU tile-memory budgets, Safari filter workarounds, iPhone 15 crashes in the rushes.
-- **Revamp direction (decided):** the crossing scene stays as the opening, unchanged, and its rush through the train window lands on the first section. Below it, one-column sections on full-width colour bands of the coast, each topped by a paper-cut skyline in the crossing's drawing style: About (sky) → Toolbox (deep sea) → Journey (sea wall, railway) → Work → Contact. Work broke the stacking (the user found the bands crowded): it is its own flat stripe-blue scene with the projects as polaroids riding a track past the crossing's signal, shaped with impeccable. The page stays blue-dominant, with red accents: the user found a grass band jarring after the blue opening. No site nav (the user's decision). One page plus a route per project (`/projects/<slug>`). Sections are concepted, approved and built one at a time; built: About, Toolbox, Journey, Work, Contact and the project pages, which show each repo's README. Contact is the old story's night beach, reshaped (the user turned down a navy headland with a lighthouse): it enters as the old beach did, the camera pulling back from the setting sun as night falls (Work sinks away below the sun first), fireworks go off over the sea once it lands, and the contacts sit centred in the sky, the email first, the profiles as icons.
-- **Sections as steps (the user's design):** each section is one screen with its content centred. One scroll, swipe or key press plays a transition to the next instead of scrolling the page; going back plays it in reverse. The next section's sheet rises from below with its skyline rolling in (back layers first) and stops a strip short of the top, so the last band's colour stays above it. Work scrolls sideways inside (free, settling on a project), with the transitions only at its ends.
+  - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
+- **Direction (decided):** pastel, for the name, on dark pastel blue with a film grain, with rain as the motif. Normal scrolling, with one memorable interaction: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. She is pixiv's CC0 VRoid model Sendagaya Shino, recoloured.
+- **Built so far:** the opening. The project, not-found and error pages still have the old look.
 
 ## Capabilities and Constraints
 
@@ -46,15 +43,13 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 - **Fixed URLs:** the résumé stays at `/resume.pdf`. The site's origin is `https://pastelrain.com`, used for the canonical link, social cards and the sitemap.
 - **SEO:** a Person/ProfilePage JSON-LD built from the data files. The job title comes from the latest role, with no employer while he is between jobs. Social card: `src/assets/og.jpg`.
 - **Title:** "Software engineer" (web, mobile and servers), from `role` in `src/content/profile.ts`; the JSON-LD job title uses it too. His last job's title ("Frontend Developer") stays in the work history.
-- **Analytics:** self-hosted Umami, cookieless, production only, with the click and milestone events listed in `AGENTS.md`. The story's milestones were replaced by `reach-about` (the rush landing); new sections add their own.
+- **Analytics:** self-hosted Umami, cookieless, production only, with the events listed in `AGENTS.md`; new sections add their own.
 - **Not-found and error pages** exist (`src/components/halt-scene/`).
 
 ## Brand Commitments
 
 - **Name:** pastelrain. The visible mark is "Re:".
-- **Voice:** first person, poetic, short and to the point; not melancholy, not formal. It says "software engineer". Facts come only from the résumé (`../resume/resume.tex`). For example, About's heading: "Hi, I’m Rezaa. I shape ideas into software that answers." The site's own text is English; Japanese appears as station names and kana.
-- **World (kept):** a Japanese seaside town at the end of summer. The platform is named ゆうなぎ / Yunagi (夕凪, the evening calm at the sea).
-- **Binding visual constraint from the user:** the revamp keeps a paper-cut style and animation. The specifics are for the visual direction to decide.
+- **Voice:** first person, poetic, short and to the point; not melancholy, not formal. It says "software engineer". Facts come only from the résumé (`../resume/resume.tex`). The site's own text is English.
 - **Standing requests from earlier work:**
   - don't draw Rezaa as a figure in the art;
   - in the old platform scene, don't name his last job on the name board's line band. Whether this still applies after the revamp is unconfirmed.
@@ -88,7 +83,7 @@ No formal standard has been confirmed. From the current code, keep these:
 
 - `prefers-reduced-motion` is honoured: smooth scrolling and the big moves turn off.
 - A Motion switch at the top right of the home page turns the same minimal motion on or off by choice, and a load that can't play the opening smoothly turns it on by itself, saying so once.
-- In minimal motion the home page is an ordinary page: the scenes are stacked and scroll natively, with no transitions between them, and every project is listed.
+- In minimal motion the opening is one still picture, with her looking at the visitor.
 - Content drawn into the art has screen-reader text alongside it.
 - Contact hit areas are at least WCAG 2.2's 24px.
 - Keyboard focus reaches every link.

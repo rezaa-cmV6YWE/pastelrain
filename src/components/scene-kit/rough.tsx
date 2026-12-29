@@ -1,19 +1,16 @@
-import { createContext, use, type ReactNode, type SVGProps } from 'react'
+import type { SVGProps } from 'react'
 
 /**
  * Paper-cut edges baked into the geometry. `Rect`, `Circle` and `Path` draw
  * their shape as a `<path>` whose outline is sampled every few units and
- * nudged by smooth 2D noise: the wobble the `#pr-cut` displacement filter
- * gives the HTML text, at the same strength. A filter re-runs over every pixel
- * whenever its layer repaints or is drawn at a new zoom, which made the
- * crossing's zoom and the rush into the train window stutter; a path costs
- * nothing extra to redraw.
+ * nudged by smooth 2D noise. An SVG displacement filter would re-run over
+ * every pixel whenever its layer repaints; a path costs nothing extra to
+ * redraw.
  *
- * The noise depends on position (in the frame of the nearest `Shift`, else the
- * SVG's own units), so shapes that touch wobble together, and identical input
- * gives an identical outline (a clip path matches the shape it cuts). It uses
- * only integer hashing and plain arithmetic, so the server and the browser
- * write the same path data. Outlines are cached by input: use these for art
+ * The noise depends on position (in the SVG's own units), so shapes that touch
+ * wobble together, and identical input gives an identical outline (a clip path
+ * matches the shape it cuts). It uses only integer hashing and plain
+ * arithmetic, so the server and the browser write the same path data. Outlines are cached by input: use these for art
  * whose geometry is fixed, not for shapes re-rendered with new geometry every
  * frame (move a group around them instead).
  */
@@ -22,7 +19,7 @@ import { createContext, use, type ReactNode, type SVGProps } from 'react'
 const step = 7
 /** How far, in units, the sampled outline may stray from a curve before the noise. */
 const tolerance = 0.15
-/** Peak-to-peak wobble and noise frequency, as the filter's `scale` and `baseFrequency`. */
+/** Peak-to-peak wobble and noise frequency. */
 const amplitude = 4
 const frequency = 0.035
 
@@ -276,7 +273,7 @@ function format(tenths: number) {
 }
 
 /** `d` with every outline sampled and wobbled; coordinates relative, to a tenth. */
-function roughen(d: string, [ox, oy]: Point) {
+function roughen(d: string) {
   let data = ''
   // numbers follow a command letter directly, a minus sign, or a space
   const put = (tenths: number, afterCommand: boolean) => {
@@ -296,8 +293,8 @@ function roughen(d: string, [ox, oy]: Point) {
     let py = 0
     let lineCommand = false
     points.forEach(([x, y], i) => {
-      const tx = Math.round((x + wobble(x + ox, y + oy, 1)) * 10)
-      const ty = Math.round((y + wobble(x + ox, y + oy, 3)) * 10)
+      const tx = Math.round((x + wobble(x, y, 1)) * 10)
+      const ty = Math.round((y + wobble(x, y, 3)) * 10)
       if (i === 0) {
         data += 'M'
         put(tx, true)
@@ -316,61 +313,15 @@ function roughen(d: string, [ox, oy]: Point) {
   return data
 }
 
-/**
- * The vertices of an outline these shapes drew (a `Rect`, `Circle` or `Path`
- * element's `d`), per subpath, in the shape's own units: for cutting exactly
- * that shape out of something else (the rush's window holes). Accumulated in
- * tenths, as written, so the last vertex lands where the outline does.
- */
-export function roughVertices(d: string): Point[][] {
-  const subpaths: Point[][] = []
-  let x = 0
-  let y = 0
-  for (const [, command, args] of d.matchAll(/([Mlz])([^Mlz]*)/g)) {
-    const tenths = (args.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map((v) =>
-      Math.round(Number(v) * 10),
-    )
-    if (command === 'M') {
-      ;[x, y] = tenths
-      subpaths.push([[x / 10, y / 10]])
-    } else if (command === 'l') {
-      const points = subpaths[subpaths.length - 1]
-      for (let i = 0; i + 1 < tenths.length; i += 2) {
-        x += tenths[i]
-        y += tenths[i + 1]
-        points.push([x / 10, y / 10])
-      }
-    }
-  }
-  return subpaths
-}
-
 const outlines = new Map<string, string>()
 
-const Origin = createContext<Point>([0, 0])
-
-function useRough(d: string) {
-  const origin = use(Origin)
-  const key = `${origin[0]},${origin[1]} ${d}`
-  let rough = outlines.get(key)
+function roughOf(d: string) {
+  let rough = outlines.get(d)
   if (rough === undefined) {
-    rough = roughen(d, origin)
-    outlines.set(key, rough)
+    rough = roughen(d)
+    outlines.set(d, rough)
   }
   return rough
-}
-
-/**
- * A `translate` group whose rough shapes keep the wobble of where they land,
- * so two copies of the same art (the train's cars) don't share their edges.
- */
-export function Shift({ x = 0, y = 0, children }: { x?: number; y?: number; children: ReactNode }) {
-  const [ox, oy] = use(Origin)
-  return (
-    <Origin value={[ox + x, oy + y]}>
-      <g transform={`translate(${x} ${y})`}>{children}</g>
-    </Origin>
-  )
 }
 
 /** Presentation props, passed to the drawn `<path>`. */
@@ -381,7 +332,7 @@ type Paint = Omit<
 type Length = number | string
 
 export function Path({ d, ...paint }: Paint & { d: string }) {
-  return <path {...paint} d={useRough(d)} />
+  return <path {...paint} d={roughOf(d)} />
 }
 
 export function Rect({
@@ -401,7 +352,7 @@ export function Rect({
         `H${left + r}A${r} ${r} 0 0 1 ${left} ${top + h - r}` +
         `V${top + r}A${r} ${r} 0 0 1 ${left + r} ${top}Z`
       : `M${left} ${top}H${left + w}V${top + h}H${left}Z`
-  return <path {...paint} d={useRough(d)} />
+  return <path {...paint} d={roughOf(d)} />
 }
 
 export function Circle({ cx, cy, r, ...paint }: Paint & { cx: Length; cy: Length; r: Length }) {
@@ -409,5 +360,5 @@ export function Circle({ cx, cy, r, ...paint }: Paint & { cx: Length; cy: Length
   const d =
     `M${x - radius} ${y}A${radius} ${radius} 0 1 0 ${x + radius} ${y}` +
     `A${radius} ${radius} 0 1 0 ${x - radius} ${y}Z`
-  return <path {...paint} d={useRough(d)} />
+  return <path {...paint} d={roughOf(d)} />
 }

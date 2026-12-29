@@ -14,12 +14,8 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* a container query: a media query's height moves with the phone's toolbar */
-@custom-variant short (@container (max-height: 44rem));
-/* the shortest: a small phone with its toolbar showing, a phone on its side */
-@custom-variant tiny (@container (max-height: 38rem));
-/* minimal motion (`scene-kit/motion-mode.tsx`): the home page is plain flow */
-@custom-variant calm (.pr-calm &);
+/* a tall screen; `tallAspect` in `rain-scene/scene.ts` matches it */
+@custom-variant tall (@container (max-aspect-ratio: 9/10));
 
 @layer base {
   h1,
@@ -42,6 +38,11 @@ body,
   min-height: 100%;
 }
 
+/* `pastel.night`, so overscroll isn't white */
+html {
+  background: #2c3a66;
+}
+
 body {
   margin: 0;
 }
@@ -57,113 +58,32 @@ body {
   --view-h: 100lvh;
 }
 
-/*
- * Scrolling is held (`lenis.stop()`) during the opening camera move and the
- * rush into the train window. Lenis holds it with `overflow: clip`, which
- * removes a classic (always-shown) scrollbar and widens the page mid-motion.
- * With a mouse, hold it with `overflow: hidden` in a reserved gutter instead,
- * so the width never changes; touch devices keep Lenis's `clip`.
- */
-@media (pointer: fine) {
-  html {
-    scrollbar-gutter: stable;
-  }
-
-  html.lenis:not(.lenis-autoToggle).lenis-stopped {
-    overflow: hidden;
-  }
-}
-
-/*
- * While the sections own the page (`useSteps`), the root doesn't scroll natively: on an iPhone a
- * fling out of the crossing kept scrolling the page for seconds after the rush, past the snaps
- * back. Programmatic scrolling and pinch-zoom still work. It out-ranks Lenis's `clip` during a step.
- */
-html.pr-still,
-html.lenis.pr-still:not(.lenis-autoToggle) {
-  overflow: hidden;
-}
-
-/*
- * The paper's drop shadow. Its blur is `--pr-paper-blur` (2px), which a view
- * sets to 0 while its camera zooms (`usePaperBlur` in
- * `scene-kit/camera.tsx`): a zooming layer is redrawn at every new scale,
- * and the blur made each redraw cost more than a frame.
- */
+/* the paper art's drop shadow */
 .pr-paper {
-  filter: drop-shadow(-3px 4px var(--pr-paper-blur, 2px) rgb(13 40 80 / 0.28));
-}
-
-/* HTML text cut from paper: the scene's rough-edge filter plus its shadow */
-.pr-cut-text {
-  filter: url(#pr-cut) drop-shadow(-3px 4px 2px rgb(13 40 80 / 0.28));
+  filter: drop-shadow(-3px 4px 2px rgb(13 40 80 / 0.28));
 }
 
 /*
- * Safari (WebKit) draws these filters in software, again whenever the
- * filtered art repaints, and a zooming camera repaints it every frame at its
- * new scale: the crossing's zoom ran at 3–6 fps in WebKit (iPhone viewport,
- * M2) and the rushes at 2–3 fps. A lone drop-shadow on an element with its
- * own layer is drawn by Core Animation instead, so in WebKit the paper art
- * gets layers, and the cut text keeps only its shadow: the `#pr-cut` displacement is
- * software-only. Text gets no layer: it measured no faster with one.
- * Scoped to WebKit (`-apple-system-body` is WebKit-only): in Chromium a
- * will-change layer zoomed stays drawn at its largest scale (see
- * `ParallaxLayer`).
+ * Safari (WebKit) draws a filter in software unless it is a lone drop-shadow
+ * on an element with its own layer (`-apple-system-body` is WebKit-only).
  */
 @supports (font: -apple-system-body) {
   .pr-paper {
     will-change: transform;
   }
-
-  .pr-cut-text {
-    filter: drop-shadow(-3px 4px 2px rgb(13 40 80 / 0.28));
-  }
 }
 
-/*
- * iOS (every browser there is WebKit): no paper shadows at all. Either way
- * of drawing them costs memory iOS doesn't have: the layers above doubled
- * the layer memory (the reverse rush out of the train window peaked at
- * ~1.2 GB of layers against ~0.45 GB without, in WebKit at iPhone size),
- * and in software the shadows of the art zoomed into the rush needed huge
- * buffers. Both crashed the page on an iPhone 15 ("A problem repeatedly
- * occurred") during the rush.
- */
+/* iOS: neither way of drawing the shadow fits its memory; both crashed an iPhone 15. */
 @supports (-webkit-touch-callout: none) {
   .pr-paper {
     will-change: auto;
-  }
-
-  .pr-paper,
-  .pr-cut-text {
     filter: none;
-  }
-}
-
-/*
- * Scene animations. Each scene's view sets `--pr-play` to `paused` while it
- * is hidden, so an off-screen scene does no animation work.
- */
-.pr-drift {
-  animation: pr-drift var(--drift-duration, 90s) ease-in-out infinite alternate;
-  animation-delay: var(--drift-delay, 0s);
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-drift {
-  from {
-    transform: translateX(calc(var(--drift) * -1));
-  }
-  to {
-    transform: translateX(var(--drift));
   }
 }
 
 .pr-glint {
   animation: pr-glint var(--glint-duration, 4s) ease-in-out infinite;
   animation-delay: var(--glint-delay, 0s);
-  animation-play-state: var(--pr-play, running);
   opacity: 0;
 }
 
@@ -177,52 +97,9 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
   }
 }
 
-.pr-lamp-a,
-.pr-lamp-b {
-  animation: pr-blink 1s steps(1, end) infinite;
-  animation-play-state: var(--pr-play, running);
-}
-
-.pr-lamp-b {
-  animation-delay: -0.5s;
-}
-
-@keyframes pr-blink {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-/* the motion switch's pinwheel; it is only drawn turning while motion is on */
-.pr-spin {
-  animation: pr-spin 9s linear infinite;
-}
-
-@keyframes pr-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-/* the opening's scroll hint: the arrow dips the way to go */
-.pr-nudge {
-  animation: pr-nudge 1.1s ease-in-out infinite alternate;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-nudge {
-  to {
-    transform: translateY(8px);
-  }
-}
-
 /* a platform lamp's failing tube */
 .pr-flicker {
   animation: pr-flicker 5s steps(1, end) infinite;
-  animation-play-state: var(--pr-play, running);
 }
 
 @keyframes pr-flicker {
@@ -241,109 +118,6 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
   }
   69% {
     opacity: 1;
-  }
-}
-
-/* Contact's foam, washing up the beach and back */
-.pr-wash {
-  animation: pr-wash 5s ease-in-out infinite alternate;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-wash {
-  from {
-    transform: translateX(-18px);
-    opacity: 0.45;
-  }
-  to {
-    transform: translateX(18px);
-    opacity: 0.8;
-  }
-}
-
-/* fireworks: a rocket rises to the burst, the burst opens and droops as it fades */
-.pr-rocket,
-.pr-burst,
-.pr-flash {
-  animation-duration: var(--burst-duration, 4.8s);
-  animation-delay: var(--burst-delay, 0s);
-  animation-iteration-count: infinite;
-  animation-fill-mode: backwards;
-  animation-play-state: var(--pr-play, running);
-}
-
-.pr-rocket {
-  animation-name: pr-rocket;
-}
-
-@keyframes pr-rocket {
-  0% {
-    transform: translateY(var(--rise));
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-  }
-  2% {
-    opacity: 1;
-  }
-  18% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  20%,
-  100% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-}
-
-.pr-burst {
-  animation-name: pr-burst;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes pr-burst {
-  0%,
-  18% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-  19% {
-    transform: scale(0.2);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  55% {
-    transform: scale(1.03) translateY(4px);
-    opacity: 1;
-  }
-  80%,
-  100% {
-    transform: scale(1.08) translateY(14px);
-    opacity: 0;
-  }
-}
-
-.pr-flash {
-  animation-name: pr-flash;
-  opacity: 0;
-}
-
-@keyframes pr-flash {
-  0%,
-  18% {
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.55;
-  }
-  60%,
-  100% {
-    opacity: 0;
   }
 }
 
@@ -440,21 +214,6 @@ html.lenis.pr-still:not(.lenis-autoToggle) {
 }
 
 /* minimal motion (`scene-kit/motion-mode.tsx` sets `pr-calm`): the ambient loops hold still */
-.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint, .pr-nudge) {
+.pr-calm :is(.pr-flicker, .pr-glint) {
   animation: none;
-}
-
-/* the fireworks hold still, open */
-.pr-calm .pr-rocket {
-  display: none;
-}
-
-.pr-calm .pr-burst {
-  animation: none;
-  opacity: 1;
-}
-
-.pr-calm .pr-flash {
-  animation: none;
-  opacity: 0.3;
 }

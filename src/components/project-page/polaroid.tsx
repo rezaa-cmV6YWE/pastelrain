@@ -1,32 +1,17 @@
-import { cn } from 'cn'
-
 import { CutBox } from '#/components/scene-kit/cut-box'
 import { palette } from '#/components/scene-kit/palette'
 import type { Project } from '#/content/projects'
 
 /** A cut-paper polaroid: the screenshot, then the title and kind · year on its caption. */
-export function Polaroid({
-  project,
-  lazy = false,
-  className,
-}: {
-  project: Project
-  /** below the fold, or not shown at all */
-  lazy?: boolean
-  className?: string
-}) {
+export function Polaroid({ project }: { project: Project }) {
   return (
-    <div
-      className={cn('relative isolate p-[3.5%] pb-0', className)}
-      style={{ color: palette.navy }}
-    >
+    <div className="relative isolate p-[3.5%] pb-0" style={{ color: palette.navy }}>
       <CutBox fill={palette.cloud} w={620} h={470} />
       {project.image && (
         <img
           src={project.image.src}
           alt={project.image.alt}
           fetchPriority="low"
-          loading={lazy ? 'lazy' : undefined}
           className="block aspect-[16/10] w-full object-cover"
           style={{ backgroundColor: palette.cloudShade }}
         />

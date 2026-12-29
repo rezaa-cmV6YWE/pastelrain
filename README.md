@@ -1,36 +1,25 @@
-![The title "Re:" in a summer sky over a paper-cut seaside railway crossing](src/assets/og.jpg)
-
-<p align="center"><em>Noon by the sea. The road is empty,<br>and the summer is almost over.</em></p>
+![An anime girl under a clear umbrella in pastel rain, looking back over her shoulder beside the word "Re:"](src/assets/og.jpg)
 
 # pastelrain
 
-The portfolio of Rezaa, a software engineer, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. It opens on a railway crossing: scroll, and a train pulls in and the camera rushes through its window onto the site. Live at [pastelrain.com](https://pastelrain.com).
+The portfolio of Rezaa, a software engineer. A girl stands in pastel rain under a clear umbrella; wait a moment, and she looks back. Live at [pastelrain.com](https://pastelrain.com).
 
-## The ride
+This design is being built section by section. So far it has the opening, and a page per project at `/projects/<slug>`, filled from its GitHub README.
 
-1. **The crossing:** the opening. The signals flash, a local train stops, and the camera goes in through its window.
-2. **About:** a short hello in the sky behind the glass, with the résumé.
-3. **Toolbox:** the languages and tools, as paper chips under the waves.
-4. **Journey:** the work history, as stops on a coastal line.
-5. **Work:** the projects, as polaroids and the cars of a train. Each has a page at `/projects/<slug>`, filled from its GitHub README.
-6. **Contact:** the last stop, a beach at night with fireworks.
-
-From About on, each section is one screen, and one scroll, swipe or key press plays the transition to the next. Work scrolls sideways through its projects first.
-
-The pinwheel at the top right switches between two motion modes. Full is the ride above. Minimal is an ordinary page that scrolls, with no ride through the window and no transitions. Minimal is the default if the system asks for reduced motion, and on devices too slow for the opening.
+The umbrella at the top right turns motion off and on. Off is one still picture; it is the default if the system asks for reduced motion, and on devices too slow for the scene.
 
 ## Other versions
 
 - [rezaa.me](https://rezaa.me): the personal site from 2023–2024
 - [re.pastelrain.com](https://re.pastelrain.com): [pastelrain-lite](https://github.com/rezaa-cmV6YWE/pastelrain-lite), the portfolio before this one
 - [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `summer` branch
+- the `coast` branch: the paper-cut seaside town after it
 
 ## Stack
 
 - [TanStack Start](https://tanstack.com/start) (React 19, SSR) on Cloudflare Workers
-- [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
+- [three.js](https://threejs.org) and [three-vrm](https://github.com/pixiv/three-vrm) for the opening, [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
 - Tailwind CSS v4
-- Scene art is hand-written SVG, with the rough paper edges baked into its geometry. The only images are project screenshots and the social card.
 - [Umami](https://umami.is), self-hosted, for analytics, session replays and heatmaps, cookieless and only in production
 
 ## Getting started
@@ -65,6 +54,8 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm build
 
 Measure performance with a production build (`pnpm build && pnpm preview`).
 
+`python3 scripts/build-shino.py` (needs Pillow and numpy) rebuilds the girl's model from its source.
+
 ## Project layout
 
 ```
@@ -72,17 +63,12 @@ src/
   routes/                 __root.tsx (document shell), index.tsx (the page), projects.$slug.tsx (a project)
   content/                the data files (below)
   components/
-    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the steps, motion modes
-    crossing-scene/       the opening: the railway crossing and the train
-    motion-toggle.tsx     the Full / Minimal motion switch at the top right
-    about/                the first section, under the train window
-    toolbox/              the second section: the tools, under the waves
-    journey/              the third section: the work history, as a coastal line
-    work/                 the fourth section: the projects, as polaroids and the cars of a train
-    contact/              the last section: the contacts and the other versions, on a beach at night
+    rain-scene/           the opening: the girl, her umbrella, the rain, and the pastel palette
+    motion-toggle.tsx     the motion switch at the top right
     project-page/         /projects/<slug>: a project and its GitHub README
     halt-scene/           the not-found and error pages
-  analytics.ts            Umami: its scripts, events and scroll milestones
+    scene-kit/            motion modes, stable screen heights, and the old look's palette and paper shapes
+  analytics.ts            Umami: its scripts and events
   styles.css              Tailwind entry, theme, scene animations
 ```
 
@@ -96,7 +82,11 @@ Content lives in plain data files:
 - Other versions of the site: `src/content/versions.ts`
 - Résumé: `public/resume.pdf` (served at `/resume.pdf`; replace the file to update it)
 
-Read `AGENTS.md` before changing the scenes. It covers the architecture and the limits the scenes work within: GPU memory, Safari's filters and the toolbars on phones.
+Read `AGENTS.md` before changing the scene. It covers the architecture and the limits it works within: GPU memory, shader compiling and the toolbars on phones.
+
+## Credits
+
+The girl is [Sendagaya Shino](https://vroid.pixiv.help/hc/en-us/articles/360013482714) by pixiv's VRoid Project, released under CC0, recoloured here.
 
 ## Commits and releases
 

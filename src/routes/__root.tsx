@@ -18,7 +18,7 @@ export const description =
   'Rezaa is a software engineer in Indonesia building for the web, mobile and servers with TypeScript, React and TanStack.'
 export const image = new URL(ogImage, site).href
 const imageAlt =
-  'A paper-cut seaside railway crossing under a summer sky, with the title “Re:” over the clouds.'
+  'An anime girl under a clear umbrella in pastel rain, looking back over her shoulder beside the word “Re:”.'
 
 export const Route = createRootRoute({
   // `_notFound` (router-core's only flag for it): no route matched, so the
