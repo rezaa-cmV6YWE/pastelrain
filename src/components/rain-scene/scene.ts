@@ -24,8 +24,186 @@ const markZ = -1.2
 
 const colourspace = '#include <colorspace_fragment>'
 
-/** A soft vertical fade under a still paper grain: dark specks, heavy at the top and thinning out by the middle. */
-function createSky() {
+/** Smooth random patches in 0 to 1, `p` in patches. */
+const patches = /* glsl */ `
+  float corner(vec2 p) {
+    vec3 q = fract(p.xyx * 0.1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float patches(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(corner(i), corner(i + vec2(1.0, 0.0)), f.x),
+      mix(corner(i + vec2(0.0, 1.0)), corner(i + 1.0), f.x),
+      f.y
+    );
+  }`
+
+/** The shadow she and the umbrella cast, light from the upper left: how dark it is at this pixel. */
+const castShadow = /* glsl */ `
+  uniform sampler2D shade;
+  uniform vec2 resolution;
+  float castShadow(float drop) {
+    vec2 from = gl_FragCoord.xy / resolution + vec2(-0.3 * resolution.y / resolution.x, 1.0) * drop;
+    // red is her and the frame, green the clear plastic
+    vec2 s = texture2D(shade, from).rg;
+    return min(1.0, s.r + s.g * 0.3);
+  }`
+
+/** A fragment shader over a whole target, with `vUv`. */
+function createPass<U extends Record<string, THREE.IUniform>>(uniforms: U, fragmentShader: string) {
+  const material = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }`,
+    fragmentShader,
+  })
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+  quad.frustumCulled = false
+  const camera = new THREE.Camera()
+  return {
+    uniforms,
+    render(renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) {
+      renderer.setRenderTarget(target)
+      renderer.render(quad, camera)
+    },
+    dispose() {
+      quad.geometry.dispose()
+      material.dispose()
+    },
+  }
+}
+
+/** Her outline and the umbrella's, small and blurred, for `castShadow`. */
+function createShade() {
+  const options = { depthBuffer: false }
+  const targets = [
+    new THREE.WebGLRenderTarget(1, 1, options),
+    new THREE.WebGLRenderTarget(1, 1, options),
+  ] as const
+  const body = new THREE.MeshBasicMaterial({ color: '#f00', side: THREE.DoubleSide })
+  const clear = new THREE.MeshBasicMaterial({
+    color: '#0f0',
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthTest: false,
+  })
+  const blur = createPass(
+    { map: { value: targets[0].texture }, along: { value: new THREE.Vector2() } },
+    /* glsl */ `
+      uniform sampler2D map;
+      uniform vec2 along;
+      varying vec2 vUv;
+      void main() {
+        vec4 sum = vec4(0.0);
+        float total = 0.0;
+        for (int i = -9; i <= 9; i++) {
+          float weight = exp(-float(i * i) / 32.0);
+          sum += texture2D(map, vUv + along * float(i)) * weight;
+          total += weight;
+        }
+        gl_FragColor = sum / total;
+      }`,
+  )
+  const size = new THREE.Vector2()
+
+  return {
+    texture: targets[0].texture,
+    setSize(w: number, h: number) {
+      const scale = 256 / Math.max(w, h)
+      size.set(Math.round(w * scale), Math.round(h * scale))
+      for (const target of targets) target.setSize(size.x, size.y)
+    },
+    /** `backdrop` is left out: it takes the shadow, it doesn't cast one. */
+    render(
+      renderer: THREE.WebGLRenderer,
+      camera: THREE.Camera,
+      scene: THREE.Scene,
+      backdrop: readonly THREE.Object3D[],
+      canopy: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+    ) {
+      renderer.setRenderTarget(targets[0])
+      for (const o of backdrop) o.visible = false
+      scene.overrideMaterial = body
+      renderer.render(scene, camera)
+      scene.overrideMaterial = null
+      for (const o of backdrop) o.visible = true
+
+      const { material } = canopy
+      canopy.material = clear
+      renderer.autoClear = false
+      renderer.render(canopy, camera)
+      renderer.autoClear = true
+      canopy.material = material
+
+      for (const [from, to, x, y] of [
+        [targets[0], targets[1], 1 / size.x, 0],
+        [targets[1], targets[0], 0, 1 / size.y],
+      ] as const) {
+        blur.uniforms.map.value = from.texture
+        blur.uniforms.along.value.set(x, y)
+        blur.render(renderer, to)
+      }
+    },
+    dispose() {
+      for (const o of [...targets, body, clear, blur]) o.dispose()
+    },
+  }
+}
+
+/** The mark's letters at three depths of focus (red sharp, green, blue) and their shadow (alpha), blurred once per layout. */
+function createLetters() {
+  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  const pass = createPass(
+    { map: { value: null as THREE.Texture | null }, size: { value: new THREE.Vector2() } },
+    /* glsl */ `
+      uniform sampler2D map;
+      uniform vec2 size;
+      varying vec2 vUv;
+      // the letters' coverage, out of focus by r texels
+      float letters(float r) {
+        float sum = 0.0;
+        for (int i = 0; i < 40; i++) {
+          float a = float(i) * 2.39996;
+          vec2 o = vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 40.0) * r;
+          sum += textureLod(map, vUv + o / size, log2(max(1.0, r * 0.3))).a;
+        }
+        return sum / 40.0;
+      }
+      void main() {
+        gl_FragColor = vec4(texture2D(map, vUv).a, letters(size.y * 0.009), letters(size.y * 0.021), letters(size.y * 0.035));
+      }`,
+  )
+  return {
+    texture: target.texture,
+    draw(renderer: THREE.WebGLRenderer, image: HTMLCanvasElement) {
+      const map = new THREE.CanvasTexture(image)
+      target.setSize(image.width, image.height)
+      pass.uniforms.size.value.set(image.width, image.height)
+      pass.uniforms.map.value = map
+      pass.render(renderer, target)
+      renderer.setRenderTarget(null)
+      map.dispose()
+    },
+    dispose() {
+      target.dispose()
+      pass.dispose()
+    },
+  }
+}
+
+type Shared = { shade: THREE.IUniform; resolution: THREE.IUniform; time: THREE.IUniform }
+
+/** A soft vertical fade with drifting shadows, under a still paper grain: dark specks, heavy at the top and thinning out by the middle. */
+function createSky(shared: Shared) {
   const sky = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
@@ -35,6 +213,7 @@ function createSky() {
         night: { value: new THREE.Color(pastel.night) },
         dusk: { value: new THREE.Color(pastel.dusk) },
         ratio: { value: 1 },
+        ...shared,
       },
       vertexShader: /* glsl */ `
         varying float vY;
@@ -44,18 +223,19 @@ function createSky() {
         }`,
       fragmentShader: /* glsl */ `
         uniform vec3 night, dusk;
-        uniform float ratio;
+        uniform float ratio, time;
         varying float vY;
-        // no visible repeat, unlike the plastic's hash, which tiles every 50 px
-        float hash(vec2 p) {
-          vec3 q = fract(p.xyx * 0.1031);
-          q += dot(q, q.yzx + 33.33);
-          return fract((q.x + q.y) * q.z);
-        }
+        ${patches}
+        ${castShadow}
         void main() {
           vec4 sky = sRGBTransferOETF(vec4(mix(dusk, night, smoothstep(0.0, 1.0, vY)), 1.0));
+          vec2 at = gl_FragCoord.xy / resolution.y;
+          float cloud = patches(at * 1.7 + vec2(time * 0.02, 3.0));
+          cloud = mix(cloud, patches(at * 3.9 - vec2(time * 0.03, 0.0)), 0.35);
+          sky.rgb *= 1.05 - 0.27 * smoothstep(0.25, 0.8, cloud);
+          sky.rgb *= 1.0 - vec3(0.62, 0.58, 0.46) * castShadow(0.055);
           // one CSS px a grain, whatever the screen's density; squaring skews it to dark specks
-          float speck = hash(floor(gl_FragCoord.xy / ratio));
+          float speck = corner(floor(gl_FragCoord.xy / ratio));
           float grain = (0.333 - speck * speck) / 0.298;
           // its deviation in 8-bit levels, so it is added to the encoded colour
           float strength = mix(8.6, 2.6, smoothstep(0.0, 0.6, 1.0 - vY));
@@ -95,6 +275,53 @@ function createScreen(target: THREE.WebGLRenderTarget) {
   screen.frustumCulled = false
   screen.renderOrder = -10
   return screen
+}
+
+/** The mark, floating off the sky: it casts a soft shadow, takes hers, and patches of it drift out of focus. */
+function createMark(letters: THREE.Texture, shared: Shared) {
+  const mark = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        letters: { value: letters },
+        /** width over height */
+        aspect: { value: 1 },
+        pink: { value: new THREE.Color(pastel.pink) },
+        night: { value: new THREE.Color(pastel.night) },
+        ...shared,
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D letters;
+        uniform vec3 pink, night;
+        uniform float aspect, time;
+        varying vec2 vUv;
+        ${patches}
+        ${castShadow}
+
+        void main() {
+          vec2 at = vUv * vec2(aspect, 1.0);
+          float focus = patches(at * 2.6 + vec2(time * 0.09, 7.0 - time * 0.05));
+          float blur = smoothstep(0.55, 0.9, focus) * 2.0;
+          vec4 depths = texture2D(letters, vUv);
+          float ink = mix(mix(depths.r, depths.g, min(blur, 1.0)), depths.b, max(blur - 1.0, 0.0));
+          float shadow = texture2D(letters, vUv + vec2(-0.012 / aspect, 0.028)).a * 0.5;
+          vec3 colour = pink * (1.0 - vec3(0.62, 0.62, 0.4) * castShadow(0.03));
+          float alpha = ink + (1.0 - ink) * shadow;
+          gl_FragColor = vec4(mix(night * 0.35, colour, ink / max(alpha, 0.001)), alpha);
+          ${colourspace}
+        }`,
+    }),
+  )
+  mark.renderOrder = -5
+  return mark
 }
 
 /* The umbrella, in metres, apex up: eight clear panels between white ribs. */
@@ -190,8 +417,12 @@ function handleGeometry() {
   return merged
 }
 
-/** Clear wet plastic: `behind` (the scene without the canopy) seen through beads and rivulets. */
-function plasticMaterial(behind: THREE.Texture) {
+/** Clear wet plastic: `behind` (the scene without the canopy) seen through beads, rivulets and patches of mist. */
+function plasticMaterial(
+  behind: THREE.Texture,
+  misty: THREE.Texture,
+  { resolution, time }: Shared,
+) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     transparent: true,
@@ -199,11 +430,14 @@ function plasticMaterial(behind: THREE.Texture) {
     depthWrite: false,
     uniforms: {
       behind: { value: behind },
-      resolution: { value: new THREE.Vector2() },
-      time: { value: 0 },
+      misty: { value: misty },
+      resolution,
+      time,
       cloud: { value: new THREE.Color(pastel.cloud) },
       pink: { value: new THREE.Color(pastel.pink) },
       mint: { value: new THREE.Color(pastel.mint) },
+      lilac: { value: new THREE.Color(pastel.lilac) },
+      sky: { value: new THREE.Color(pastel.sky) },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -217,12 +451,13 @@ function plasticMaterial(behind: THREE.Texture) {
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: /* glsl */ `
-      uniform sampler2D behind;
+      uniform sampler2D behind, misty;
       uniform vec2 resolution;
       uniform float time;
-      uniform vec3 cloud, pink, mint;
+      uniform vec3 cloud, pink, mint, lilac, sky;
       varying vec2 vUv;
       varying vec3 vNormalV, vView, vLocal;
+      ${patches}
 
       float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -270,10 +505,15 @@ function plasticMaterial(behind: THREE.Texture) {
 
         vec2 bend = big.xy * big.z * 0.018 + small.xy * small.z * 0.007 + n.xy * 0.006;
         bend.x += run.x * run.y * 0.012;
-        vec3 c = texture2D(behind, gl_FragCoord.xy / resolution - bend).rgb;
+        vec2 at = gl_FragCoord.xy / resolution - bend;
+        // beads wipe the mist off, rivulets only thin it
+        float mist = smoothstep(0.45, 0.85, patches(vLocal.xz * 7.0 + 4.0));
+        mist *= 1.0 - max(max(big.z, small.z), run.y * 0.35);
+        vec3 c = mix(texture2D(behind, at).rgb, texture2D(misty, at).rgb, min(1.0, mist * 1.6));
+        c = mix(c, mix(lilac, sky, 0.5), mist * 0.13);
 
         vec3 film = mix(pink, mint, 0.5 + 0.5 * sin(fresnel * 9.0 + vUv.x * 0.8));
-        c = mix(mix(c, cloud, 0.07), film, fresnel * 0.55);
+        c = mix(mix(c, lilac, 0.07), film, fresnel * 0.55);
         float sheen = pow(max(0.0, dot(reflect(-v, n), vec3(-0.447, 0.745, 0.496))), 18.0);
         float seam = smoothstep(0.035, 0.0, min(fract(vUv.x), 1.0 - fract(vUv.x)) * vUv.y);
         c += cloud * (glint(big) * 0.6 + glint(small) * 0.4 + sheen * 0.3 + seam * 0.12);
@@ -284,8 +524,8 @@ function plasticMaterial(behind: THREE.Texture) {
   })
 }
 
-/** Pastel streaks, placed and dropped in the vertex shader; none fall under the canopy. */
-function createRain(count: number) {
+/** Pastel streaks, placed and dropped in the vertex shader, out of focus near the camera; none fall under the canopy. */
+function createRain(count: number, time: THREE.IUniform) {
   const quad = new THREE.PlaneGeometry(1, 1)
   const geometry = new THREE.InstancedBufferGeometry()
   geometry.index = quad.index
@@ -300,7 +540,7 @@ function createRain(count: number) {
     transparent: true,
     depthWrite: false,
     uniforms: {
-      time: { value: 0 },
+      time,
       colours: { value: [pink, lilac, mint, butter, sky].map((c) => new THREE.Color(c)) },
       canopy: { value: new THREE.Vector3() },
       canopyUp: { value: new THREE.Vector3() },
@@ -311,13 +551,16 @@ function createRain(count: number) {
       uniform vec3 colours[5], canopy, canopyUp;
       varying vec2 vAt;
       varying vec4 vColour;
+      varying float vBlur;
       void main() {
         float speed = mix(3.4, 5.2, seed.w);
         float y = mix(3.6, -0.4, fract(seed.y + time * speed / 4.0));
-        vec3 drop = vec3(mix(-3.2, 3.2, seed.x) + (y - 1.6) * 0.07, y, mix(-2.6, 1.6, seed.z));
-        vec3 along = normalize(vec3(0.07, 1.0, 0.0)) * position.y * mix(0.1, 0.24, seed.w);
+        vec3 drop = vec3(mix(-3.2, 3.2, seed.x) + (y - 1.6) * 0.07, y, mix(-2.6, 1.9, seed.z));
+        // the nearest are the most out of focus, and a few others at random
+        vBlur = smoothstep(0.6, 1.7, drop.z) + 0.5 * step(0.93, fract(seed.x * 91.7));
+        vec3 along = normalize(vec3(0.07, 1.0, 0.0)) * position.y * (mix(0.1, 0.24, seed.w) + 0.05 * vBlur);
         vec4 view = viewMatrix * vec4(drop + along, 1.0);
-        view.x += position.x * mix(0.0035, 0.006, seed.w);
+        view.x += position.x * mix(0.0035, 0.006, seed.w) * (1.0 + 5.0 * vBlur);
         gl_Position = projectionMatrix * view;
         vAt = position.xy;
 
@@ -325,13 +568,16 @@ function createRain(count: number) {
         float over = dot(from, canopyUp);
         float dry = step(over, 0.04) * step(length(from - canopyUp * over), ${radius + 0.08});
         vColour.rgb = colours[int(floor(fract(seed.x * 37.7 + seed.y * 11.3) * 5.0))];
-        vColour.a = (1.0 - dry) * mix(0.75, 0.3, smoothstep(2.0, 6.5, -view.z));
+        vColour.a = (1.0 - dry) * mix(0.75, 0.3, smoothstep(2.0, 6.5, -view.z)) / (1.0 + 2.0 * vBlur);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vAt;
       varying vec4 vColour;
+      varying float vBlur;
       void main() {
         float a = smoothstep(0.5, 0.1, abs(vAt.x)) * smoothstep(-0.5, -0.3, vAt.y) * smoothstep(0.5, -0.2, vAt.y);
+        vec2 soft = 1.0 - smoothstep(0.0, 0.5, abs(vAt));
+        a = mix(a, soft.x * soft.y, min(1.0, vBlur));
         gl_FragColor = vec4(vColour.rgb, vColour.a * a);
         ${colourspace}
       }`,
@@ -354,7 +600,7 @@ function drawMark(el: HTMLElement, pad: number, ratio: number) {
   ctx.scale(ratio, ratio)
   ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
   ctx.fillStyle = pastel.pink
-  const text = el.textContent
+  const text = el.innerText
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText(text)
   const baseline = pad + (box.height - ascent - descent) / 2 + ascent
   // letter by letter: Safari's canvas has no dependable letterSpacing (kerning is off in the HTML)
@@ -397,18 +643,17 @@ export async function createRainScene(
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 20)
   const key = new THREE.DirectionalLight('#fff1f6', 2)
   key.position.set(-1.5, 2.2, 2.5)
-  const sky = createSky()
+  const shade = createShade()
+  const shared = {
+    shade: { value: shade.texture },
+    resolution: { value: new THREE.Vector2() },
+    time: { value: 0 },
+  }
+  const sky = createSky(shared)
   scene.add(new THREE.AmbientLight('#aebbe8', 1.5), key, sky)
 
-  const markTexture = new THREE.CanvasTexture(document.createElement('canvas'))
-  markTexture.colorSpace = THREE.SRGBColorSpace
-  markTexture.generateMipmaps = false
-  markTexture.minFilter = THREE.LinearFilter
-  const markPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: markTexture, transparent: true, depthWrite: false }),
-  )
-  markPlane.renderOrder = -5
+  const letters = createLetters()
+  const markPlane = createMark(letters.texture, shared)
   scene.add(markPlane)
 
   const girl = new THREE.Group()
@@ -429,9 +674,32 @@ export async function createRainScene(
     colorSpace: THREE.SRGBColorSpace,
     depthTexture: new THREE.DepthTexture(1, 1),
   })
-  const plastic = plasticMaterial(behind.texture)
-  const canopy = new THREE.Mesh(canopyGeometry(), plastic)
-  const rain = createRain(1100)
+  // a small blurred copy, for the mist on the plastic
+  const misty = new THREE.WebGLRenderTarget(1, 1, {
+    colorSpace: THREE.SRGBColorSpace,
+    depthBuffer: false,
+  })
+  const mist = createPass(
+    { map: { value: behind.texture }, aspect: { value: 1 } },
+    /* glsl */ `
+      uniform sampler2D map;
+      uniform float aspect;
+      varying vec2 vUv;
+      void main() {
+        vec3 sum = vec3(0.0);
+        for (int i = 0; i < 24; i++) {
+          float a = float(i) * 2.39996;
+          vec2 o = vec2(cos(a) / aspect, sin(a)) * sqrt((float(i) + 0.5) / 24.0) * 0.013;
+          sum += texture2D(map, vUv + o).rgb;
+        }
+        gl_FragColor = vec4(sum / 24.0, 1.0);
+      }`,
+  )
+  const canopy = new THREE.Mesh(
+    canopyGeometry(),
+    plasticMaterial(behind.texture, misty.texture, shared),
+  )
+  const rain = createRain(1100, shared.time)
   wet.add(createScreen(behind), canopy, rain)
 
   // it turns about her fist
@@ -502,8 +770,7 @@ export async function createRainScene(
       umbrella.position.addScaledVector(bone.getWorldPosition(joint), 1 / fist.length)
     }
     umbrella.updateMatrixWorld()
-    plastic.uniforms.time.value = time
-    rain.material.uniforms.time.value = time
+    shared.time.value = time
     const up = rain.material.uniforms.canopyUp.value
       .set(0, 1, 0)
       .applyQuaternion(umbrella.quaternion)
@@ -513,8 +780,10 @@ export async function createRainScene(
   }
 
   function render() {
+    shade.render(renderer, camera, scene, [sky, markPlane], canopy)
     renderer.setRenderTarget(behind)
     renderer.render(scene, camera)
+    mist.render(renderer, misty)
     renderer.setRenderTarget(null)
     renderer.render(wet, camera)
   }
@@ -526,8 +795,11 @@ export async function createRainScene(
     sky.material.uniforms.ratio.value = Math.max(1, ratio)
     renderer.setPixelRatio(ratio)
     renderer.setSize(w, h, false)
-    renderer.getDrawingBufferSize(plastic.uniforms.resolution.value)
+    renderer.getDrawingBufferSize(shared.resolution.value)
     behind.setSize(canvas.width, canvas.height)
+    shade.setSize(w, h)
+    misty.setSize(Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4))
+    mist.uniforms.aspect.value = w / h
     camera.aspect = w / h
     camera.position.set(0, tall ? 1.3 : 1.42, tall ? 3.1 : 2.75)
     // she stands right of the middle, or low on a tall screen, clear of the mark
@@ -536,11 +808,11 @@ export async function createRainScene(
 
     const view = canvas.getBoundingClientRect()
     const box = mark.getBoundingClientRect()
+    // room for the letters' shadow and blur
     const pad = box.height * 0.12
-    // a new size needs a new GPU texture
-    markTexture.dispose()
-    markTexture.image = drawMark(mark, pad, ratio)
-    markTexture.needsUpdate = true
+    const image = drawMark(mark, pad, ratio)
+    letters.draw(renderer, image)
+    markPlane.material.uniforms.aspect.value = image.width / image.height
     const unit = (2 * (camera.position.z - markZ) * Math.tan(deg(camera.fov / 2))) / h
     markPlane.scale.set((box.width + pad * 2) * unit, (box.height + pad * 2) * unit, 1)
     markPlane.position.set(
@@ -645,7 +917,7 @@ export async function createRainScene(
       observer.disconnect()
       VRMUtils.deepDispose(scene)
       VRMUtils.deepDispose(wet)
-      behind.dispose()
+      for (const o of [letters, shade, mist, misty, behind]) o.dispose()
       renderer.dispose()
     },
   }

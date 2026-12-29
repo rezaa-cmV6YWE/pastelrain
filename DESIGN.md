@@ -127,13 +127,19 @@ A section is one `--screen` tall (the viewport with a phone's toolbar showing) a
 
 ## Elevation & Depth
 
-No shadows. Depth is the order of the layers, and wet plastic bends what lies behind it.
+The page reads as things floating a little way off a sheet of paper. Three devices give the depth, all soft and none with a hard edge:
+
+- **Cast shadow:** the girl, the umbrella and the mark drop a wide, blurred, blue-black shadow down and to the right, as if lit from the upper left. The clear plastic casts a third as much.
+- **Drifting focus:** patches of the mark go out of focus and come back, slowly and at random, never all of it at once. Patches of mist do the same to what is seen through the plastic.
+- **Near and far:** the raindrops nearest the camera are large, faint and out of focus.
+
+Faint, slow shadows also drift over the sky. Controls and text stay flat and sharp.
 
 The sky carries a still, monochrome grain of one CSS pixel, skewed to dark specks. It deviates by 8.6 of 255 levels at the top and thins to 2.6 by 60% of the way down.
 
 ### Named Rules
 
-**The Weather Rule.** Depth comes from what is in front of what: sky, mark, girl, wet plastic, rain. Surfaces have no box shadows.
+**The Weather Rule.** Depth comes from soft cast shadow and from focus, as it would through rain. Controls and text have neither.
 
 ## Shapes
 
@@ -165,8 +171,8 @@ A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns 
 
 ### Don't:
 
-- **Don't** use the old paper-cut palette, rough edges or paper grain in new sections.
+- **Don't** use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.
 - **Don't** put grain on text, the mark or the girl; it belongs to the sky.
-- **Don't** add glow, neon or blurred glass; light here is soft and wet things refract.
+- **Don't** add glow, neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
 - **Don't** add a site nav; the user decided against one.
 - **Don't** draw Rezaa as a figure in the art.
