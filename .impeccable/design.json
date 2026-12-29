@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T07:32:57Z",
+  "title": "Design System: pastelrain",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#2c3a66",
+        "tonalRamp": [
+          "oklch(15% 0.044 269)",
+          "oklch(27% 0.054 269)",
+          "oklch(39% 0.065 269)",
+          "oklch(50% 0.074 269)",
+          "oklch(62% 0.072 269)",
+          "oklch(73% 0.063 269)",
+          "oklch(84% 0.053 269)",
+          "oklch(95% 0.044 269)"
+        ]
+      },
+      "dusk": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "#4b5f98",
+        "tonalRamp": [
+          "oklch(15% 0.053 268)",
+          "oklch(27% 0.066 268)",
+          "oklch(39% 0.078 268)",
+          "oklch(50% 0.090 268)",
+          "oklch(62% 0.087 268)",
+          "oklch(73% 0.076 268)",
+          "oklch(84% 0.065 268)",
+          "oklch(95% 0.053 268)"
+        ]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "Cloud",
+        "canonical": "#f4f6ff",
+        "tonalRamp": [
+          "oklch(15% 0.007 276)",
+          "oklch(27% 0.008 276)",
+          "oklch(39% 0.010 276)",
+          "oklch(50% 0.012 276)",
+          "oklch(62% 0.011 276)",
+          "oklch(73% 0.010 276)",
+          "oklch(84% 0.008 276)",
+          "oklch(95% 0.007 276)"
+        ]
+      },
+      "pink": {
+        "role": "primary",
+        "displayName": "Pink",
+        "canonical": "#f6cfe0",
+        "tonalRamp": [
+          "oklch(15% 0.027 350)",
+          "oklch(27% 0.034 350)",
+          "oklch(39% 0.040 350)",
+          "oklch(50% 0.046 350)",
+          "oklch(62% 0.045 350)",
+          "oklch(73% 0.039 350)",
+          "oklch(84% 0.033 350)",
+          "oklch(95% 0.027 350)"
+        ]
+      },
+      "lilac": {
+        "role": "secondary",
+        "displayName": "Lilac",
+        "canonical": "#d5cdf6",
+        "tonalRamp": [
+          "oklch(15% 0.032 294)",
+          "oklch(27% 0.039 294)",
+          "oklch(39% 0.047 294)",
+          "oklch(50% 0.054 294)",
+          "oklch(62% 0.052 294)",
+          "oklch(73% 0.046 294)",
+          "oklch(84% 0.039 294)",
+          "oklch(95% 0.032 294)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "canonical": "#c9efe2",
+        "tonalRamp": [
+          "oklch(15% 0.024 173)",
+          "oklch(27% 0.030 173)",
+          "oklch(39% 0.036 173)",
+          "oklch(50% 0.041 173)",
+          "oklch(62% 0.040 173)",
+          "oklch(73% 0.035 173)",
+          "oklch(84% 0.029 173)",
+          "oklch(95% 0.024 173)"
+        ]
+      },
+      "butter": {
+        "role": "secondary",
+        "displayName": "Butter",
+        "canonical": "#fbecc4",
+        "tonalRamp": [
+          "oklch(15% 0.030 90)",
+          "oklch(27% 0.038 90)",
+          "oklch(39% 0.045 90)",
+          "oklch(50% 0.051 90)",
+          "oklch(62% 0.050 90)",
+          "oklch(73% 0.044 90)",
+          "oklch(84% 0.037 90)",
+          "oklch(95% 0.030 90)"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Sky",
+        "canonical": "#c4dcfa",
+        "tonalRamp": [
+          "oklch(15% 0.027 254)",
+          "oklch(27% 0.034 254)",
+          "oklch(39% 0.040 254)",
+          "oklch(50% 0.046 254)",
+          "oklch(62% 0.045 254)",
+          "oklch(73% 0.039 254)",
+          "oklch(84% 0.033 254)",
+          "oklch(95% 0.027 254)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The mark “Re:” only."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The line of introduction."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "The one-off notice."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The tooltip."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "turn",
+        "value": "cubic-bezier(0.6, 0, 0.2, 1)",
+        "purpose": "She looks at the visitor (1.9s) and back to the rain (2.4s)."
+      },
+      {
+        "name": "scene-in",
+        "value": "opacity 700ms",
+        "purpose": "The scene fades in over the finished HTML."
+      },
+      {
+        "name": "tooltip-in",
+        "value": "opacity 150ms",
+        "purpose": "The switch's tooltip."
+      },
+      {
+        "name": "notice-in",
+        "value": "opacity and 6px drop, 300ms",
+        "purpose": "The one-off notice."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tall",
+        "value": "@container (max-aspect-ratio: 9/10)"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Motion switch, on",
+      "kind": "button",
+      "refersTo": "motion-switch",
+      "description": "Turns motion off; the open umbrella means it is on.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"Motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.5V4M3 13a9 9 0 0 1 18 0c-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0ZM12 13v6a2 2 0 0 0 4 0\"/></svg></button>",
+      "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Motion switch, off",
+      "kind": "button",
+      "refersTo": "motion-switch",
+      "description": "Turns motion on; the furled umbrella means it is off.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"false\" aria-label=\"Motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v2M12 4 9 16h6ZM12 16v3.5a2 2 0 0 0 4 0\"/></svg></button>",
+      "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tooltip",
+      "kind": "custom",
+      "refersTo": "tooltip",
+      "description": "The switch's state, on hover or focus.",
+      "html": "<span class=\"ds-tooltip\">Motion: on</span>",
+      "css": ".ds-tooltip { display: inline-block; padding: 6px 12px; border-radius: 8px; background: #2c3a66; color: #f4f6ff; font: 700 13px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Shown once when a slow device turned motion down.",
+      "html": "<p class=\"ds-notice\">Animations turned down: this device was struggling to play them smoothly. Press the umbrella to bring them back.</p>",
+      "css": ".ds-notice { width: 304px; margin: 0; padding: 12px 16px; border-radius: 8px; background: #2c3a66; color: #f4f6ff; font: 400 14px/1.375 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "The mark and the line",
+      "kind": "custom",
+      "description": "The opening's text on its sky, as it stands before the scene loads.",
+      "html": "<div class=\"ds-opening\"><strong class=\"ds-mark\">Re:</strong><p class=\"ds-line\">I’m Rezaa, a software engineer.</p></div>",
+      "css": ".ds-opening { padding: 24px 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-mark { display: block; color: #f6cfe0; font: 600 160px/1 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; font-kerning: none; } .ds-line { margin: 24px 0 0; color: #f4f6ff; font: 500 18px/1.4 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Someone in the Rain",
+    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still film grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
+    "keyCharacteristics": [
+      "Dark pastel blue ground with film grain",
+      "Pastel rain in five tints",
+      "One oversized pink mark",
+      "Small near-white text, set straight on the sky",
+      "Thin drawn line icons",
+      "Complete in HTML before any 3D loads"
+    ],
+    "rules": [
+      {
+        "name": "The Rain Carries The Colour Rule",
+        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud; the mark is the only text in Pink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Milky Rule",
+        "body": "No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Giant Rule",
+        "body": "A screen has at most one oversized element. In the opening it is “Re:”; everything else stays at reading size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weather Rule",
+        "body": "Depth comes from what is in front of what: sky, mark, girl, wet plastic, rain. Surfaces have no box shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take colours from `src/components/rain-scene/pastel.ts`; it is the only source.",
+      "Do keep text in Cloud on the Night to Dusk ground (10.2:1 at the top, 5.7:1 at the bottom).",
+      "Do make every section readable in plain HTML before its scene loads, and if it never does.",
+      "Do give every animated scene one still frame for minimal motion, through `useCalm`.",
+      "Do size a section from its own container (`cqw`, `cqh`) and `--screen`, never from viewport units."
+    ],
+    "donts": [
+      "Don't use the old paper-cut palette, rough edges or paper grain in new sections.",
+      "Don't put grain on text, the mark or the girl; it belongs to the sky.",
+      "Don't add glow, neon or blurred glass; light here is soft and wet things refract.",
+      "Don't add a site nav; the user decided against one.",
+      "Don't draw Rezaa as a figure in the art."
+    ]
+  }
+}

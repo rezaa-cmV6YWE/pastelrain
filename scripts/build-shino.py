@@ -5,7 +5,6 @@ Source and licence (CC0): https://vroid.pixiv.help/hc/en-us/articles/36001348271
 Keeps mesh, texture and node indices valid for the VRM 0.x extension, which gltf-transform drops.
 """
 
-import copy
 import hashlib
 import io
 import json
@@ -49,6 +48,7 @@ RECOLOUR = {
     'Matcap_RimHair': lambda p: tint(p, (246, 207, 224)),
 }
 HAIR = {'_Color': [0.17, 0.21, 0.38, 1], '_ShadeColor': [0.2, 0.2, 0.42, 1]}
+HALF_STRAND = np.radians(6)
 
 
 def texture_refs(node):
@@ -101,34 +101,74 @@ def build(raw):
         out.extend(data)
         return len(new_views) - 1
 
-    joined = {}
+    # accessors made here rather than read from the source: index → array
+    made = {}
 
-    def read_indices(i):
+    def read(i):
+        """An accessor's values, one row each."""
+        if i in made:
+            return made[i]
         a = accessors[i]
+        kind = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[a['componentType']]
+        width = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+        size = np.dtype(kind).itemsize * width
+        stride = views[a['bufferView']].get('byteStride') or size
         start = a.get('byteOffset', 0)
-        kind = {5121: 'u1', 5123: '<u2', 5125: '<u4'}[a['componentType']]
-        return np.frombuffer(view(a['bufferView']), kind, a['count'], start)
+        data = view(a['bufferView'])
+        packed = b''.join(data[start + k * stride : start + k * stride + size] for k in range(a['count']))
+        return np.frombuffer(packed, kind).reshape(-1, width)
 
-    def add_accessor(i):
-        if i in joined and i not in seen:
-            new_accessors.append({**accessors[i], 'bufferView': add_view(joined[i], target=34963)})
-            seen[i] = len(new_accessors) - 1
+    def make(like, values):
+        """A new accessor holding `values`, typed as `like`."""
+        a = {**like, 'count': len(values)}
+        a.pop('byteOffset', None)
+        if 'min' in a:
+            a.update(min=values.min(0).tolist(), max=values.max(0).tolist())
+        accessors.append(a)
+        made[len(accessors) - 1] = values
+        return len(accessors) - 1
+
+    def add_accessor(i, target=None):
         if i not in seen:
-            accessor = copy.deepcopy(accessors[i])
-            source = views[accessor['bufferView']]
-            size = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}[accessor['componentType']]
-            size *= {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[accessor['type']]
-            stride = source.get('byteStride') or size
-            start = accessor.pop('byteOffset', 0)
-            data = view(accessor['bufferView'])
-            packed = b''.join(
-                data[start + k * stride : start + k * stride + size] for k in range(accessor['count'])
-            )
-            extra = {'target': source['target']} if 'target' in source else {}
-            accessor['bufferView'] = add_view(packed, **extra)
+            accessor = {k: v for k, v in accessors[i].items() if k != 'byteOffset'}
+            extra = {'target': target} if target else {}
+            accessor['bufferView'] = add_view(read(i).tobytes(), **extra)
             new_accessors.append(accessor)
             seen[i] = len(new_accessors) - 1
         return seen[i]
+
+    def fill_back_hair(mesh):
+        """The back strands part towards their tips and bared the vest in stripes: a copy of them,
+        turned half a strand about the head and just inside, closes the gaps."""
+        attributes = {k: i for k, i in mesh['primitives'][0]['attributes'].items() if k != 'TANGENT'}
+        position = read(attributes['POSITION'])
+
+        def at_the_back(p):
+            points = position[read(p['indices']).ravel()]
+            x, y, z = points[points[:, 1].argmin()]
+            return y < 1.2 and z > 0.1
+
+        strands = [p for p in mesh['primitives'] if at_the_back(p)]
+        copied = np.unique(np.concatenate([read(p['indices']).ravel() for p in strands]))
+        moved = np.zeros(len(position), '<u4')
+        moved[copied] = len(position) + np.arange(len(copied))
+        cos, sin = np.cos(HALF_STRAND), np.sin(HALF_STRAND)
+        turn = np.array([[cos, 0, -sin], [0, 1, 0], [sin, 0, cos]])
+        grown = {}
+        for name, i in attributes.items():
+            extra = read(i)[copied]
+            if name == 'POSITION':
+                extra = extra @ turn * [0.97, 1, 0.97]
+            elif name == 'NORMAL':
+                extra = extra @ turn
+            values = np.concatenate([read(i), extra.astype(read(i).dtype)])
+            grown[name] = make(accessors[i], values)
+        for p in strands:
+            indices = moved[read(p['indices'])]
+            like = {'componentType': 5125, 'type': 'SCALAR'}
+            mesh['primitives'].append({**p, 'indices': make(like, indices)})
+        for p in mesh['primitives']:
+            p['attributes'] = grown
 
     def merged(primitives):
         """One primitive per material: they share their attributes, so only the indices join."""
@@ -136,20 +176,20 @@ def build(raw):
         for p in primitives:
             by_material.setdefault((p['material'], json.dumps(p['attributes'], sort_keys=True)), []).append(p)
         for same in by_material.values():
-            indices = np.concatenate([read_indices(p['indices']) for p in same]).astype('<u4')
-            accessors.append(
-                {'bufferView': None, 'componentType': 5125, 'count': len(indices), 'type': 'SCALAR'}
-            )
-            joined[len(accessors) - 1] = indices.tobytes()
-            yield {**same[0], 'indices': len(accessors) - 1}
+            indices = np.concatenate([read(p['indices']) for p in same]).astype('<u4')
+            yield {**same[0], 'indices': make({'componentType': 5125, 'type': 'SCALAR'}, indices)}
 
     for mesh in gltf['meshes']:
         mesh.pop('extras', None)
+        if mesh['name'].startswith('Hair'):
+            fill_back_hair(mesh)
         mesh['primitives'] = list(merged(mesh['primitives']))
         for p in mesh['primitives']:
             p.pop('extras', None)
-            p['indices'] = add_accessor(p['indices'])
-            p['attributes'] = {k: add_accessor(i) for k, i in p['attributes'].items() if k != 'TANGENT'}
+            p['indices'] = add_accessor(p['indices'], target=34963)
+            p['attributes'] = {
+                k: add_accessor(i, target=34962) for k, i in p['attributes'].items() if k != 'TANGENT'
+            }
             if 'targets' in p:
                 p['targets'] = [{'POSITION': add_accessor(p['targets'][i]['POSITION'])} for i in morphs]
                 mesh['weights'] = [0] * len(morphs)

@@ -1,0 +1,170 @@
+---
+name: pastelrain
+description: Dark pastel blue, pastel rain, and one huge pink mark.
+colors:
+  night: '#2c3a66'
+  dusk: '#4b5f98'
+  cloud: '#f4f6ff'
+  pink: '#f6cfe0'
+  lilac: '#d5cdf6'
+  mint: '#c9efe2'
+  butter: '#fbecc4'
+  sky: '#c4dcfa'
+typography:
+  display:
+    fontFamily: 'Shippori Mincho, ui-serif, Georgia, serif'
+    fontSize: 'min(36cqw, 72cqh)'
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: '-0.025em'
+  body:
+    fontFamily: 'Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif'
+    fontSize: 'clamp(1.125rem, 1.8cqw, 1.75rem)'
+    fontWeight: 500
+    lineHeight: 1.4
+  note:
+    fontFamily: 'Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif'
+    fontSize: '14px'
+    fontWeight: 400
+    lineHeight: 1.375
+  label:
+    fontFamily: 'Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif'
+    fontSize: '13px'
+    fontWeight: 700
+rounded:
+  bubble: '8px'
+  control: '9999px'
+components:
+  motion-switch:
+    textColor: '{colors.cloud}'
+    rounded: '{rounded.control}'
+    size: '44px'
+  tooltip:
+    backgroundColor: '{colors.night}'
+    textColor: '{colors.cloud}'
+    typography: '{typography.label}'
+    rounded: '{rounded.bubble}'
+    padding: '6px 12px'
+  notice:
+    backgroundColor: '{colors.night}'
+    textColor: '{colors.cloud}'
+    typography: '{typography.note}'
+    rounded: '{rounded.bubble}'
+    padding: '12px 16px'
+---
+
+# Design System: pastelrain
+
+## Overview
+
+**Creative North Star: "Someone in the Rain"**
+
+The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still film grain, and everything on it is either soft light or falling water.
+
+Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.
+
+The project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.
+
+**Key Characteristics:**
+
+- Dark pastel blue ground with film grain
+- Pastel rain in five tints
+- One oversized pink mark
+- Small near-white text, set straight on the sky
+- Thin drawn line icons
+- Complete in HTML before any 3D loads
+
+## Colors
+
+Milky pastels over a dark pastel blue.
+
+### Primary
+
+- **Pink** (#f6cfe0): the mark “Re:” and the umbrella's handle.
+
+### Secondary
+
+- **Lilac** (#d5cdf6), **Mint** (#c9efe2), **Butter** (#fbecc4) and **Sky** (#c4dcfa): with Pink, the five tints of the rain. Pink and Mint are also the film on the wet plastic.
+
+### Neutral
+
+- **Night** (#2c3a66): the top of the sky, the page behind it, and the ground of tooltips and notes.
+- **Dusk** (#4b5f98): the bottom of the sky.
+- **Cloud** (#f4f6ff): text, icons and focus rings, and the light on wet plastic.
+
+### Named Rules
+
+**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud; the mark is the only text in Pink.
+
+**The Milky Rule.** No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.
+
+## Typography
+
+**Display Font:** Shippori Mincho (Georgia as fallback). **Body Font:** Zen Kaku Gothic New (system sans as fallback).
+
+A sharp Mincho for the mark against a soft, round-shouldered gothic for everything read.
+
+### Hierarchy
+
+- **Display** (600, `min(36cqw, 72cqh)`, 1, -0.025em; 56cqw on tall screens): the mark only, with kerning off so the scene can redraw it exactly.
+- **Body** (500, `clamp(1.125rem, 1.8cqw, 1.75rem)`, 1.4; 1.0625rem on tall screens): the line of introduction.
+- **Note** (400, 14px, 1.375): the one-off notice.
+- **Label** (700, 13px): the tooltip.
+
+Headings between Display and Body have not been needed yet. The first section that needs one sets it.
+
+### Named Rules
+
+**The One Giant Rule.** A screen has at most one oversized element. In the opening it is “Re:”; everything else stays at reading size.
+
+## Layout
+
+A section is one `--screen` tall (the viewport with a phone's toolbar showing) and is its own size container. Its text is placed and sized in `cqw` and `cqh`.
+
+- **Wide:** the mark at 5.5cqw from the left and 12cqh from the top; the line at 8cqh from the bottom, on the mark's optical left edge (7.2cqw); the girl right of the middle.
+- **Tall** (container aspect ratio up to 9/10, the `tall:` variant): the line first, then the mark (7cqw, 8cqh), then the girl below it.
+- **Controls:** 8px from the top right corner, 16px from 768px up.
+
+## Elevation & Depth
+
+No shadows. Depth is the order of the layers, and wet plastic bends what lies behind it.
+
+### Named Rules
+
+**The Weather Rule.** Depth comes from what is in front of what: sky, mark, girl, wet plastic, rain. Surfaces have no box shadows.
+
+## Shapes
+
+Things are round or falling: a circular control, gently rounded bubbles (8px), streaks with soft ends. Icons are one 1.8 stroke with round caps and joins, in a 24-unit box. There are no borders and no dividers.
+
+## Components
+
+### Motion switch
+
+A thin drawn umbrella: open while motion is on, furled while it is off. No ground, a 44px round hit area, in Cloud. Keyboard focus draws a 2px Cloud ring with a 2px Night outline outside it. Hover or focus shows its tooltip.
+
+### Tooltip and notice
+
+Night bubbles with Cloud text, 8px below the switch and aligned to its right edge. The tooltip fades in (150ms). The notice drops in from 6px above (300ms), stays for 8 seconds and shows once.
+
+### The rain scene (signature)
+
+A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. It fades in over the finished HTML (700ms). Off, it is one still frame.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** take colours from `src/components/rain-scene/pastel.ts`; it is the only source.
+- **Do** keep text in Cloud on the Night to Dusk ground (10.2:1 at the top, 5.7:1 at the bottom).
+- **Do** make every section readable in plain HTML before its scene loads, and if it never does.
+- **Do** give every animated scene one still frame for minimal motion, through `useCalm`.
+- **Do** size a section from its own container (`cqw`, `cqh`) and `--screen`, never from viewport units.
+
+### Don't:
+
+- **Don't** use the old paper-cut palette, rough edges or paper grain in new sections.
+- **Don't** put grain on text, the mark or the girl; it belongs to the sky.
+- **Don't** add glow, neon or blurred glass; light here is soft and wet things refract.
+- **Don't** add a site nav; the user decided against one.
+- **Don't** draw Rezaa as a figure in the art.

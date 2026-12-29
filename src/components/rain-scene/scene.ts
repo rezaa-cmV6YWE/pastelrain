@@ -97,7 +97,7 @@ const ribs = 8
 const radius = 0.5
 const rise = 0.25
 /** from the canopy's rim plane down to the hand */
-const grip = 0.45
+const grip = 0.43
 const height = (r: number) => rise * (1 - r ** 2.1)
 
 function canopyGeometry() {
@@ -396,7 +396,10 @@ export async function createRainScene(
   girl.add(vrm.scene)
   const gaze = new THREE.Object3D()
   if (vrm.lookAt) vrm.lookAt.target = gaze
-  const hand = vrm.humanoid.getRawBoneNode('rightMiddleProximal')
+  // the hollow of her fist lies between the middle finger's joints
+  const fist = (['Proximal', 'Intermediate', 'Distal'] as const).flatMap(
+    (joint) => vrm.humanoid.getRawBoneNode(`rightMiddle${joint}`) ?? [],
+  )
   scene.add(girl, gaze)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
@@ -412,7 +415,7 @@ export async function createRainScene(
   const rain = createRain(1100)
   wet.add(createScreen(behind), canopy, rain)
 
-  // it turns about the hand
+  // it turns about her fist
   const umbrella = new THREE.Group()
   const frame = new THREE.Mesh(frameGeometry(), new THREE.MeshToonMaterial({ color: '#f4f3ff' }))
   const handle = new THREE.Mesh(
@@ -433,7 +436,6 @@ export async function createRainScene(
   pose('rightThumbProximal', 0, -20, 0)
   pose('leftUpperArm', 0, 0, 74)
   pose('leftLowerArm', 0, 8, 0)
-  pose('rightHand', 0, 0, 10)
 
   /** 0: her back to us, under the canopy; 1: the umbrella lifted, looking over her shoulder */
   let turn = 0
@@ -441,6 +443,7 @@ export async function createRainScene(
   let blinkAt = 3
   const pointer = new THREE.Vector2()
   const follow = new THREE.Vector2()
+  const joint = new THREE.Vector3()
 
   function advance(dt: number) {
     time += dt
@@ -454,6 +457,8 @@ export async function createRainScene(
     pose('head', to(-6, -3) + follow.y * 4 * turn, to(0, 38) + follow.x * 7 * turn, to(0, -7))
     pose('rightUpperArm', to(14, 20) + breath * 0.4, 10, -66)
     pose('rightLowerArm', 0, to(112, 116), 0)
+    // keeps the fist's axis along the shaft
+    pose('rightHand', to(0, 15), to(0, -30), 10)
     umbrella.rotation.set(
       deg(to(42, 14) + breath * 0.8),
       0,
@@ -471,7 +476,10 @@ export async function createRainScene(
     vrm.update(dt)
 
     scene.updateMatrixWorld()
-    hand?.getWorldPosition(umbrella.position)
+    umbrella.position.set(0, 0, 0)
+    for (const bone of fist) {
+      umbrella.position.addScaledVector(bone.getWorldPosition(joint), 1 / fist.length)
+    }
     umbrella.updateMatrixWorld()
     plastic.uniforms.time.value = time
     rain.material.uniforms.time.value = time
@@ -500,9 +508,9 @@ export async function createRainScene(
     renderer.getDrawingBufferSize(plastic.uniforms.resolution.value)
     behind.setSize(canvas.width, canvas.height)
     camera.aspect = w / h
-    camera.position.set(0, tall ? 1.3 : 1.36, tall ? 3.1 : 2.5)
+    camera.position.set(0, tall ? 1.3 : 1.42, tall ? 3.1 : 2.75)
     // she stands right of the middle, or low on a tall screen, clear of the mark
-    const shift = { x: tall ? 0 : -w * 0.2, y: tall ? -h * 0.17 : 0 }
+    const shift = { x: tall ? 0 : -w * 0.2, y: tall ? -h * 0.25 : 0 }
     camera.setViewOffset(w, h, shift.x, shift.y, w, h)
 
     const view = canvas.getBoundingClientRect()
