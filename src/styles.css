@@ -17,6 +17,79 @@
 /* a tall screen; `tallAspect` in `rain-scene/scene.ts` matches it */
 @custom-variant tall (@container (max-aspect-ratio: 9/10));
 
+.pr-rain-splash {
+  transition:
+    translate 650ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s linear 650ms;
+}
+
+.pr-rain-splash[data-loading] {
+  animation: pr-splash-expire 12s step-end forwards;
+}
+
+.pr-rain-splash:not([data-loading]) {
+  translate: 0 -100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes pr-splash-expire {
+  to {
+    visibility: hidden;
+  }
+}
+
+.pr-rain-splash[data-loading] .pr-splash-rain {
+  animation: pr-splash-rain 1.6s ease-in-out infinite;
+}
+
+@keyframes pr-splash-rain {
+  0% {
+    opacity: 0.22;
+    translate: 0 -2px;
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.22;
+    translate: 0 5px;
+  }
+}
+
+.pr-calm .pr-rain-splash {
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s linear 180ms;
+}
+
+.pr-calm .pr-rain-splash:not([data-loading]) {
+  translate: none;
+  opacity: 0;
+}
+
+.pr-calm .pr-rain-splash .pr-splash-rain {
+  animation: none;
+}
+
+.pr-drizzle {
+  animation: pr-drizzle-fall 4.8s linear infinite;
+}
+
+@keyframes pr-drizzle-fall {
+  to {
+    transform: translateY(200px);
+  }
+}
+
+@media (scripting: none) {
+  .pr-rain-splash {
+    display: none;
+  }
+}
+
 @layer base {
   h1,
   h2,

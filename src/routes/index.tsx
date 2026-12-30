@@ -1,6 +1,5 @@
 import { createFileRoute, type MetaDescriptor } from '@tanstack/react-router'
 
-import { MotionToggle } from '#/components/motion-toggle'
 import { RainOpening } from '#/components/rain-scene'
 import { pastel } from '#/components/rain-scene/pastel'
 import { useStableScreen } from '#/components/scene-kit/screen'
@@ -68,7 +67,6 @@ function Home() {
   useStableScreen()
   return (
     <main>
-      <MotionToggle />
       <RainOpening />
     </main>
   )

@@ -151,9 +151,14 @@
         "purpose": "She looks at the visitor (1.9s) and back to the rain (2.4s)."
       },
       {
+        "name": "splash-out",
+        "value": "vertical lift 650ms, opacity 180ms in minimal motion",
+        "purpose": "The blue curtain reveals the rain or the HTML introduction."
+      },
+      {
         "name": "scene-in",
         "value": "opacity 700ms",
-        "purpose": "The scene fades in over the finished HTML."
+        "purpose": "The live scene fades in over a rendered still."
       },
       {
         "name": "tooltip-in",
@@ -179,19 +184,19 @@
   },
   "components": [
     {
-      "name": "Motion switch, on",
+      "name": "Motion switch, full",
       "kind": "button",
       "refersTo": "motion-switch",
-      "description": "Turns motion off; the open umbrella means it is on.",
-      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"Motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.5V4M3 13a9 9 0 0 1 18 0c-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0ZM12 13v6a2 2 0 0 0 4 0\"/></svg></button>",
+      "description": "The open umbrella shows full motion. Press it for reduced motion.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"Full motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.5V4M3 13a9 9 0 0 1 18 0c-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0ZM12 13v6a2 2 0 0 0 4 0\"/></svg></button>",
       "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
     },
     {
-      "name": "Motion switch, off",
+      "name": "Motion switch, reduced",
       "kind": "button",
       "refersTo": "motion-switch",
-      "description": "Turns motion on; the furled umbrella means it is off.",
-      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"false\" aria-label=\"Motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v2M12 4 9 16h6ZM12 16v3.5a2 2 0 0 0 4 0\"/></svg></button>",
+      "description": "The furled umbrella shows reduced motion. Press it for full motion.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"false\" aria-label=\"Full motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v2M12 4 9 16h6ZM12 16v3.5a2 2 0 0 0 4 0\"/></svg></button>",
       "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
     },
     {
@@ -199,7 +204,7 @@
       "kind": "custom",
       "refersTo": "tooltip",
       "description": "The switch's state, on hover or focus.",
-      "html": "<span class=\"ds-tooltip\">Motion: on</span>",
+      "html": "<span class=\"ds-tooltip\">Motion: full</span>",
       "css": ".ds-tooltip { display: inline-block; padding: 6px 12px; border-radius: 8px; background: #2c3a66; color: #f4f6ff; font: 700 13px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
     },
     {
@@ -220,7 +225,7 @@
   ],
   "narrative": {
     "northStar": "Someone in the Rain",
-    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
+    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
     "keyCharacteristics": [
       "Dark pastel blue ground with paper grain, heavier at the top",
       "Pastel rain in five tints",
@@ -255,7 +260,7 @@
       "Do take colours from `src/components/rain-scene/pastel.ts`; it is the only source.",
       "Do keep text in Cloud on the Night to Dusk ground (10.2:1 at the top, 5.7:1 at the bottom).",
       "Do make every section readable in plain HTML before its scene loads, and if it never does.",
-      "Do give every animated scene one still frame for minimal motion, through `useCalm`.",
+      "Do keep the character and camera still in reduced motion, through `useCalm`.",
       "Do size a section from its own container (`cqw`, `cqh`) and `--screen`, never from viewport units."
     ],
     "donts": [

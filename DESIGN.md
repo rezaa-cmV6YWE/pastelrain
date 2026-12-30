@@ -61,7 +61,7 @@ components:
 
 The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.
 
-Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather, and it holds still for anyone who asks.
+Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.
 
 The project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.
 
@@ -149,15 +149,19 @@ Things are round or falling: a circular control, gently rounded bubbles (8px), s
 
 ### Motion switch
 
-A thin drawn umbrella: open while motion is on, furled while it is off. No ground, a 44px round hit area, in Cloud. Keyboard focus draws a 2px Cloud ring with a 2px Night outline outside it. Hover or focus shows its tooltip.
+A thin drawn umbrella: open in full motion, furled in reduced motion. No ground, a 44px round hit area, in Cloud. Keyboard focus draws a 2px Cloud ring with a 2px Night outline outside it. Hover or focus shows its tooltip.
 
 ### Tooltip and notice
 
 Night bubbles with Cloud text, 8px below the switch and aligned to its right edge. The tooltip fades in (150ms). The notice drops in from 6px above (300ms), stays for 8 seconds and shows once.
 
+### Rain splash
+
+A full-screen blue curtain with the pink “Re:” and three falling strokes beside “Loading the rain…”. It lifts after the first frame is ready, or after eight seconds if the scene is slow. “Continue to site” skips the wait. Minimal motion keeps the strokes still and replaces the lift (650ms) with a fade (180ms).
+
 ### The rain scene (signature)
 
-A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. It fades in over the finished HTML (700ms). Off, it is one still frame.
+A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. The live scene fades in over a rendered still (700ms). The still stays if WebGL fails. Reduced motion uses that same image and only moves a sparse 2D drizzle.
 
 ## Do's and Don'ts
 
@@ -166,7 +170,7 @@ A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns 
 - **Do** take colours from `src/components/rain-scene/pastel.ts`; it is the only source.
 - **Do** keep text in Cloud on the Night to Dusk ground (10.2:1 at the top, 5.7:1 at the bottom).
 - **Do** make every section readable in plain HTML before its scene loads, and if it never does.
-- **Do** give every animated scene one still frame for minimal motion, through `useCalm`.
+- **Do** keep the character and camera still in reduced motion, through `useCalm`.
 - **Do** size a section from its own container (`cqw`, `cqh`) and `--screen`, never from viewport units.
 
 ### Don't:

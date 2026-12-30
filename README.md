@@ -6,7 +6,7 @@ The portfolio of Rezaa, a software engineer. A girl stands in pastel rain under 
 
 This design is being built section by section. So far it has the opening, and a page per project at `/projects/<slug>`, filled from its GitHub README.
 
-The umbrella at the top right turns motion off and on. Off is one still picture; it is the default if the system asks for reduced motion, and on devices too slow for the scene.
+The opening starts behind a loading curtain. It lifts when the scene is ready; if WebGL fails, loading takes more than eight seconds, or you choose “Continue to site”, the rendered still is there with the introduction. The umbrella at the top right switches between full and reduced motion. Reduced motion uses the still with a gentle drizzle, without downloading the 3D model.
 
 ## Other versions
 

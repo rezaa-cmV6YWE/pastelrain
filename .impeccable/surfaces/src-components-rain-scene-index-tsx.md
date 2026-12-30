@@ -12,7 +12,7 @@ related_targets: ['src/components/rain-scene/scene.ts', 'src/components/motion-t
 - **Audience:** hiring managers and engineers, often on a phone, giving the site a short look.
 - **Job:** make them remember "Re:" and believe he sweats the details.
 - **Proof:** the scene itself: a live 3D character, refracting wet plastic, and a page that is complete before any of it loads.
-- **Constraints:** normal scrolling; text readable without WebGL; one still picture in minimal motion; light enough for a mid-range phone.
+- **Constraints:** normal scrolling; text readable without WebGL; a rendered still with gentle 2D drizzle in reduced motion; light enough for a mid-range phone.
 - **Open:** the sections below it, and where the résumé and contacts go.
 
 ## Direction contract

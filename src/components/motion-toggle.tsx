@@ -21,7 +21,7 @@ function noteOf({ choice, system, slow }: MotionModeState) {
   return null
 }
 
-/** Open while motion is on, furled while it is off. */
+/** Open in full motion, furled in reduced motion. */
 function Umbrella({ open }: { open: boolean }) {
   return (
     <svg
@@ -65,7 +65,7 @@ export function MotionToggle() {
       <button
         type="button"
         role="switch"
-        aria-label="Motion"
+        aria-label="Full motion"
         aria-checked={full}
         aria-describedby={note ? 'motion-note' : undefined}
         onClick={() => chooseMotion(full ? 'minimal' : 'full')}
@@ -86,7 +86,7 @@ export function MotionToggle() {
           )}
           style={bubbleColours}
         >
-          Motion: {full ? 'on' : 'off'}
+          Motion: {full ? 'full' : 'reduced'}
         </span>
       )}
       {note && (

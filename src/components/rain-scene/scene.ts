@@ -9,12 +9,6 @@ import { handleRadius, poseEllen } from './ellen'
 import { shadeEllen } from './ellen-toon'
 import { pastel } from './pastel'
 
-export type Rain = {
-  /** minimal motion: one still frame, looking at the visitor */
-  setCalm: (calm: boolean) => void
-  dispose: () => void
-}
-
 const deg = THREE.MathUtils.degToRad
 const lerp = THREE.MathUtils.lerp
 /** matches the `tall` variant in `src/styles.css` */
@@ -640,17 +634,20 @@ function disposeMeshes(...roots: THREE.Object3D[]) {
   for (const image of images) image.close()
 }
 
-/** Loads everything; nothing moves until the first `setCalm`. Null if `left` aborts it on the way. */
+/** Starts the opening once the first frame is ready and returns its cleanup. */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
   mark: HTMLElement,
   left: AbortSignal,
-): Promise<Rain | null> {
+): Promise<(() => void) | null> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 
   const markStyle = getComputedStyle(mark)
   const [gltf] = await Promise.all([
-    new GLTFLoader().loadAsync(ellenModel),
+    fetch(ellenModel, { signal: left }).then(async (response) => {
+      if (!response.ok) throw new Error(`The rain model did not load (${response.status})`)
+      return new GLTFLoader().parseAsync(await response.arrayBuffer(), '')
+    }),
     document.fonts.load(`${markStyle.fontWeight} 100px ${markStyle.fontFamily}`, 'Re:'),
   ]).catch((error: unknown) => {
     renderer.dispose()
@@ -749,6 +746,7 @@ export async function createRainScene(
   let blinkAt = 3
   const pointer = new THREE.Vector2()
   const follow = new THREE.Vector2()
+  const input = canvas.parentElement!
   const to = (away: number, looking: number) => lerp(away, looking, turn)
 
   function advance(dt: number) {
@@ -757,7 +755,7 @@ export async function createRainScene(
     const breath = Math.sin(time * 1.5)
     if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
     const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
-    ellen.update(turn, time, dt, follow, lids, still)
+    ellen.update(turn, time, dt, follow, lids, false)
     ellen.orientFace(toon.light, toon.faceLight)
     umbrella.rotation.set(
       deg(to(42, 4) + breath * 0.8),
@@ -795,7 +793,6 @@ export async function createRainScene(
     shade.setSize(w, h)
     misty.setSize(Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4))
     mist.uniforms.aspect.value = w / h
-    camera.aspect = w / h
     camera.position.set(0, tall ? 1.3 : 1.42, tall ? 3.1 : 2.75)
     // she stands right of the middle, or low on a tall screen, clear of the mark
     const shift = { x: tall ? 0 : -w * 0.2, y: tall ? -h * 0.25 : 0 }
@@ -817,7 +814,6 @@ export async function createRainScene(
     )
   }
 
-  let still = false
   let raf = 0
   let last = 0
   let looking = false
@@ -847,70 +843,62 @@ export async function createRainScene(
     pointer.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2)
     if (greeted) notice()
   }
+  function centerPointer() {
+    pointer.set(0, 0)
+  }
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
     advance(Math.min((now - last) / 1000, 0.05))
     last = now
     render()
   }
-  function stop() {
-    cancelAnimationFrame(raf)
-    window.clearTimeout(timer)
-    move?.stop()
-    window.removeEventListener('pointermove', onPointer)
-    window.removeEventListener('pointerdown', onPointer)
-  }
-
-  layout()
-  // compiled up front, off the main thread: her shaders froze the first frame for seconds
-  renderer.setRenderTarget(behind)
-  const compiled = renderer.compileAsync(scene, camera)
-  renderer.setRenderTarget(null)
-  await Promise.all([compiled, renderer.compileAsync(wet, camera)])
-  // the first frame uploads every texture: spend that before the canvas fades in
-  advance(0)
-  render()
-
   const observer = new ResizeObserver(() => {
     layout()
-    if (still) advance(0)
     render()
   })
 
-  return {
-    setCalm(calm) {
-      stop()
-      still = calm
-      if (calm) {
-        turn = 1
-        looking = greeted = true
-        pointer.set(0, 0)
-        follow.set(0, 0)
-        blinkAt = Number.POSITIVE_INFINITY
-        advance(2)
-        render()
-      } else {
-        blinkAt = time + 3
-        window.addEventListener('pointermove', onPointer, { passive: true })
-        window.addEventListener('pointerdown', onPointer, { passive: true })
-        if (greeted) notice()
-        else {
-          timer = window.setTimeout(() => {
-            greeted = true
-            notice()
-          }, 2400)
-        }
-        last = performance.now()
-        raf = requestAnimationFrame(tick)
-      }
-      observer.observe(canvas)
-    },
-    dispose() {
-      stop()
-      observer.disconnect()
-      disposeMeshes(scene, wet)
-      for (const o of [letters, shade, mist, misty, behind]) o.dispose()
-      renderer.dispose()
-    },
+  function dispose() {
+    cancelAnimationFrame(raf)
+    window.clearTimeout(timer)
+    move?.stop()
+    input.removeEventListener('pointermove', onPointer)
+    input.removeEventListener('pointerdown', onPointer)
+    input.removeEventListener('pointerleave', centerPointer)
+    window.removeEventListener('blur', centerPointer)
+    observer.disconnect()
+    disposeMeshes(scene, wet)
+    for (const o of [letters, shade, mist, misty, behind]) o.dispose()
+    renderer.dispose()
   }
+
+  try {
+    layout()
+    // Compile and upload before fading in, so the first visible frame doesn't freeze.
+    renderer.setRenderTarget(behind)
+    const compiled = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await Promise.all([compiled, renderer.compileAsync(wet, camera)])
+    if (left.aborted) {
+      dispose()
+      return null
+    }
+    advance(0)
+    render()
+  } catch (error) {
+    dispose()
+    throw error
+  }
+
+  input.addEventListener('pointermove', onPointer, { passive: true })
+  input.addEventListener('pointerdown', onPointer, { passive: true })
+  input.addEventListener('pointerleave', centerPointer)
+  window.addEventListener('blur', centerPointer)
+  timer = window.setTimeout(() => {
+    greeted = true
+    notice()
+  }, 2400)
+  last = performance.now()
+  raf = requestAnimationFrame(tick)
+  observer.observe(canvas)
+  return dispose
 }
