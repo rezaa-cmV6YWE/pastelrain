@@ -157,11 +157,11 @@ Night bubbles with Cloud text, 8px below the switch and aligned to its right edg
 
 ### Rain splash
 
-A full-screen blue curtain with the pink “Re:” and three falling strokes beside “Loading the rain…”. It lifts after the first frame is ready, or after eight seconds if the scene is slow. “Continue to site” skips the wait. Minimal motion keeps the strokes still and replaces the lift (650ms) with a fade (180ms).
+A window on a rainy day (`src/components/rain-scene/glass.tsx`), with the pink “Re:” and three falling strokes beside “Loading the rain…”. The view behind it, a tiny copy of the scene's first frame, starts under a 40px blur and a Night tint and clears to 10px as the scene loads; specks and a few fat drops rest on the glass and some run down it. A soft Night patch behind the loading line and the link keeps them above 4.5:1 once her pale sleeves show. When the scene is ready, the last of the blur, the tint and the drops go (740ms) while the pink mark travels and grows into the hero title. After twelve seconds, on failure, or on “Continue to site”, it reveals the rendered still instead. Reduced motion has no running drops, and replaces the clearing and title travel with a short fade (180ms).
 
 ### The rain scene (signature)
 
-A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. The live scene fades in over a rendered still (700ms). The still stays if WebGL fails. Reduced motion uses that same image and only moves a sparse 2D drizzle.
+A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. The canvas takes over the moving title at its landing point; its shadows and drifting focus return over 350ms. The still stays after a failed or skipped load until full motion is enabled. Reduced motion uses that same image and only moves a sparse 2D drizzle.
 
 ## Do's and Don'ts
 

@@ -1,38 +1,85 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import glimpseLandscape from '#/assets/rain-glimpse-landscape.webp'
+import glimpsePortrait from '#/assets/rain-glimpse-portrait.webp'
 import landscape from '#/assets/rain-landscape.webp'
 import portrait from '#/assets/rain-portrait.webp'
 import { MotionToggle } from '#/components/motion-toggle'
 import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
 import { role } from '#/content/profile'
 
+import { Glass } from './glass'
 import { LiveRain } from './live'
 import { pastel } from './pastel'
 
 const job = role.toLowerCase()
 const ground = `linear-gradient(${pastel.night}, ${pastel.dusk})`
-const splashLimit = 8000
+const splashLimit = 12_000
+const titleTravel = 740
 
 /** The opening: a girl under a clear umbrella in pastel rain, in front of the mark. */
 export function RainOpening() {
   const poster = useRef<HTMLImageElement>(null)
   const mark = useRef<HTMLSpanElement>(null)
+  const splash = useRef<HTMLDivElement>(null)
+  const splashMark = useRef<HTMLSpanElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const continueButton = useRef<HTMLButtonElement>(null)
-  const [loading, setLoading] = useState(true)
+  const [phase, setPhase] = useState<'loading' | 'revealing' | 'open'>('loading')
+  const [deferred, setDeferred] = useState(false)
   const calm = useCalm()
+
+  const clearGlass = useCallback((part: number) => {
+    splash.current?.style.setProperty('--fog', `${1 - part}`)
+  }, [])
 
   const reveal = useCallback(() => {
     if (document.activeElement === continueButton.current)
       heading.current?.focus({ preventScroll: true })
-    setLoading(false)
+    const next = isCalm() ? 'open' : 'revealing'
+    setPhase((current) => (current === 'loading' ? next : current))
   }, [])
 
+  const useStill = useCallback(() => {
+    setDeferred(true)
+    reveal()
+  }, [reveal])
+
   useEffect(() => {
-    if (!loading) return
-    const deadline = window.setTimeout(reveal, splashLimit)
+    if (phase !== 'loading') return
+    const deadline = window.setTimeout(useStill, splashLimit)
     return () => window.clearTimeout(deadline)
-  }, [loading, reveal])
+  }, [phase, useStill])
+
+  useLayoutEffect(() => {
+    if (phase !== 'revealing') return
+    const finish = () => setPhase('open')
+    if (calm || !splashMark.current || !mark.current) {
+      finish()
+      return
+    }
+
+    const from = splashMark.current.getBoundingClientRect()
+    const to = mark.current.getBoundingClientRect()
+    const flight = splashMark.current.animate(
+      [
+        { transform: 'none' },
+        {
+          transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width})`,
+        },
+      ],
+      { duration: titleTravel, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' },
+    )
+    // A stalled animation timeline must not leave the splash on screen.
+    const deadline = window.setTimeout(finish, titleTravel + 80)
+    void flight.finished.then(finish, () => {})
+    window.addEventListener('resize', finish, { once: true })
+    return () => {
+      window.clearTimeout(deadline)
+      window.removeEventListener('resize', finish)
+      flight.cancel()
+    }
+  }, [phase, calm])
 
   useEffect(() => {
     if (calm && poster.current?.complete) reveal()
@@ -45,20 +92,15 @@ export function RainOpening() {
   return (
     <>
       <div
-        className="pr-rain-splash fixed inset-0 z-40 grid place-items-center"
-        data-loading={loading ? '' : undefined}
-        inert={!loading}
-        style={{ background: ground, color: pastel.cloud }}
+        ref={splash}
+        className="pr-rain-splash fixed inset-0 z-40"
+        data-phase={phase}
+        inert={phase !== 'loading'}
+        style={{ color: pastel.cloud }}
       >
-        <div className="flex flex-col items-center gap-5">
-          <span
-            aria-hidden
-            className="font-title text-7xl leading-none font-semibold sm:text-8xl"
-            style={{ color: pastel.pink }}
-          >
-            Re:
-          </span>
-          <div className="flex items-center gap-2.5">
+        <Glass />
+        <div className="pr-splash-note absolute inset-0 grid justify-items-center">
+          <div className="absolute top-1/2 mt-9 flex items-center gap-2.5 sm:mt-12">
             <svg aria-hidden width="18" height="20" viewBox="0 0 18 20" fill="none">
               <g className="pr-splash-rain" strokeWidth="1.25" strokeLinecap="round">
                 <path d="m5.5 2-2 8" stroke={pastel.sky} />
@@ -68,18 +110,30 @@ export function RainOpening() {
             </svg>
             <output className="text-sm font-medium">Loading the rain…</output>
           </div>
+          <button
+            ref={continueButton}
+            type="button"
+            onClick={useStill}
+            className="absolute bottom-6 min-h-11 cursor-pointer rounded-full px-4 text-sm underline decoration-current/45 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Continue to site
+          </button>
         </div>
-        <button
-          ref={continueButton}
-          type="button"
-          onClick={reveal}
-          className="absolute bottom-6 min-h-11 cursor-pointer rounded-full px-4 text-sm underline decoration-current/45 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 grid -translate-y-4 place-items-center"
         >
-          Continue to site
-        </button>
+          <span
+            ref={splashMark}
+            className="pr-splash-mark origin-top-left font-title text-7xl leading-none font-semibold tracking-tight whitespace-nowrap [font-kerning:none] sm:text-8xl"
+            style={{ color: pastel.pink }}
+          >
+            Re:
+          </span>
+        </div>
       </div>
-      <div hidden={loading}>
-        <MotionToggle />
+      <div hidden={phase !== 'open'}>
+        <MotionToggle deferred={deferred} resume={() => setDeferred(false)} />
       </div>
       <section
         className="@container-size relative isolate h-(--screen) overflow-hidden"
@@ -98,7 +152,13 @@ export function RainOpening() {
             onError={onPosterSettled}
           />
         </picture>
-        {calm && !loading && <Drizzle />}
+        {phase !== 'open' && (
+          <picture className="pr-rain-glimpse" hidden={deferred}>
+            <source media="(max-aspect-ratio: 9/10)" srcSet={glimpsePortrait} />
+            <img src={glimpseLandscape} alt="" className="absolute inset-0 size-full" />
+          </picture>
+        )}
+        {calm && phase === 'open' && <Drizzle />}
         <h1
           ref={heading}
           tabIndex={-1}
@@ -106,11 +166,19 @@ export function RainOpening() {
           style={{ color: pastel.pink }}
         >
           <span className="sr-only">{`Re: Rezaa, ${job}`}</span>
-          <span ref={mark} aria-hidden>
+          <span ref={mark} aria-hidden className="pr-rain-mark inline-block">
             Re:
           </span>
         </h1>
-        {!calm && <LiveRain mark={mark} reveal={reveal} />}
+        {!calm && !deferred && (
+          <LiveRain
+            mark={mark}
+            landed={phase === 'open'}
+            progress={clearGlass}
+            reveal={reveal}
+            fail={useStill}
+          />
+        )}
         <p
           className="absolute bottom-[8cqh] left-[7.2cqw] z-20 m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
           style={{ color: pastel.cloud }}

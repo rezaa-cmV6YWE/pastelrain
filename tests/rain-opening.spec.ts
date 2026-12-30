@@ -27,7 +27,8 @@ test.describe('phone layout before hydration', () => {
   test('keeps the intro near the title without hiding either', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText(splash)).toBeHidden()
-    await expect(page.locator('main picture img')).toHaveJSProperty('naturalWidth', 600)
+    const pictures = page.locator('main picture img').filter({ visible: true })
+    await expect(pictures).toHaveJSProperty('naturalWidth', 600)
     const heading = page.getByRole('heading', { level: 1, name: accessibleTitle })
     const paragraph = page.getByText(intro, { exact: true })
     await expect(heading).toBeInViewport()
@@ -51,7 +52,8 @@ test('keeps the opening readable when the model download fails', async ({ page }
   await expect(page.locator('main picture img')).toHaveJSProperty('naturalWidth', 1440)
   await expect(page.getByRole('heading', { level: 1, name: accessibleTitle })).toBeVisible()
   await expect(page.getByText(intro, { exact: true })).toBeVisible()
-  await expect(page.locator('main canvas')).toHaveCSS('opacity', '0')
+  await expect(page.locator('main canvas')).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: 'Full motion' })).not.toBeChecked()
 })
 
 test('lets keyboard users leave the splash while the model is still loading', async ({ page }) => {
@@ -64,9 +66,12 @@ test('lets keyboard users leave the splash while the model is still loading', as
     const proceed = page.getByRole('button', { name: 'Continue to site' })
     await expect(status).toBeVisible()
     await expect(page.getByRole('switch', { name: 'Full motion' })).toBeHidden()
+    const canceled = page.waitForEvent('requestfailed', isModelFetch)
     await proceed.press('Enter')
 
+    await canceled
     await expect(page.getByText(splash)).toBeHidden()
+    await expect(page.locator('main canvas')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: accessibleTitle })).toBeFocused()
     await expect(page.getByText(intro, { exact: true })).toBeVisible()
   } finally {
@@ -83,12 +88,91 @@ test('reveals the intro after the loading deadline without a model response', as
     await requested
     await expect(page.getByText(splash)).toBeVisible()
 
-    await page.clock.fastForward(8000)
+    const canceled = page.waitForEvent('requestfailed', isModelFetch)
+    await page.clock.fastForward(12_000)
+    await canceled
     await expect(page.getByText(splash)).toBeHidden()
+    await expect(page.locator('main canvas')).toHaveCount(0)
     await expect(page.getByText(intro, { exact: true })).toBeVisible()
   } finally {
     release()
   }
+})
+
+test('clears the glass as the model arrives, without a content length', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
+  // Playwright can only answer whole, so the page's own fetch hands over half a model and waits.
+  await page.addInitScript(() => {
+    const { fetch } = window
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (!url.includes('ellen-scene')) return fetch(input, init)
+      const half = new ReadableStream({
+        start: (controller) => controller.enqueue(new Uint8Array(2_400_000)),
+      })
+      return new Response(half)
+    }
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const blur = () =>
+    page
+      .locator('.pr-rain-glass')
+      .evaluate((glass) => Number.parseFloat(getComputedStyle(glass).backdropFilter.slice(5)))
+  const fogged = await blur()
+  await expect.poll(blur).toBeLessThan(fogged)
+  await expect.poll(blur).toBeGreaterThan(10)
+  await expect(page.getByText(splash)).toBeVisible()
+})
+
+test('flies the title over an opaque live frame, which then keeps it', async ({ page }) => {
+  test.setTimeout(45_000)
+  await page.setViewportSize({ width: 480, height: 300 })
+  await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
+  const frames: { opacity: string; moves: boolean }[] = []
+  await page.exposeFunction('recordRainReveal', (frame: (typeof frames)[number]) =>
+    frames.push(frame),
+  )
+  await page.addInitScript(() => {
+    document.addEventListener('transitionrun', (event) => {
+      if (!(event.target instanceof Element) || event.propertyName !== 'backdrop-filter') return
+      if (!event.target.matches('[data-phase="revealing"] .pr-rain-glass')) return
+      const canvas = document.querySelector('main canvas')
+      if (!canvas) return
+      const mark = document.querySelector('.pr-splash-mark')
+      const flight = mark?.getAnimations()[0]?.effect as KeyframeEffect | null
+      const frame = {
+        opacity: getComputedStyle(canvas).opacity,
+        moves: !!flight?.getKeyframes().at(-1)?.transform,
+      }
+      if ('recordRainReveal' in window && typeof window.recordRainReveal === 'function')
+        window.recordRainReveal(frame)
+    })
+  })
+
+  await page.goto('/')
+  // the last loading step's blur can start in the same frame as the reveal's
+  await expect.poll(() => frames.at(-1), { timeout: 20_000 }).toEqual({ opacity: '1', moves: true })
+  expect(frames.every((frame) => frame.opacity === '1' && frame.moves)).toBe(true)
+  await expect(page.getByText(splash)).toBeHidden({ timeout: 12_000 })
+
+  // The canvas covers the HTML title, so only a painted one shows: pink is red over blue sky.
+  await page.waitForTimeout(500)
+  const box = (await page.locator('h1 > span[aria-hidden]').boundingBox())!
+  const shot = await page.screenshot({ clip: box })
+  const pink = await page.evaluate(
+    async (png) => {
+      const image = await createImageBitmap(await (await fetch(png)).blob())
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, image.width, image.height)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] > 215 && data[i] > data[i + 2] + 8) count++
+      return count / (data.length / 4)
+    },
+    `data:image/png;base64,${shot.toString('base64')}`,
+  )
+  expect(pink).toBeGreaterThan(0.08)
 })
 
 test('uses moving drizzle over the still in reduced mode and loads 3D only in full mode', async ({

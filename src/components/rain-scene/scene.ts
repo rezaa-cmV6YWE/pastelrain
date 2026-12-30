@@ -9,6 +9,11 @@ import { handleRadius, poseEllen } from './ellen'
 import { shadeEllen } from './ellen-toon'
 import { pastel } from './pastel'
 
+export type RainScene = {
+  revealTitle: () => void
+  dispose: () => void
+}
+
 const deg = THREE.MathUtils.degToRad
 const lerp = THREE.MathUtils.lerp
 /** matches the `tall` variant in `src/styles.css` */
@@ -282,6 +287,7 @@ function createMark(letters: THREE.Texture, shared: Shared) {
       depthWrite: false,
       uniforms: {
         letters: { value: letters },
+        weather: { value: -1 },
         /** width over height */
         aspect: { value: 1 },
         pink: { value: new THREE.Color(pastel.pink) },
@@ -297,19 +303,20 @@ function createMark(letters: THREE.Texture, shared: Shared) {
       fragmentShader: /* glsl */ `
         uniform sampler2D letters;
         uniform vec3 pink, night;
-        uniform float aspect, time;
+        uniform float aspect, time, weather;
         varying vec2 vUv;
         ${patches}
         ${castShadow}
 
         void main() {
+          if (weather < 0.0) discard;
           vec2 at = vUv * vec2(aspect, 1.0);
           float focus = patches(at * 2.6 + vec2(time * 0.09, 7.0 - time * 0.05));
-          float blur = smoothstep(0.55, 0.9, focus) * 2.0;
+          float blur = smoothstep(0.55, 0.9, focus) * 2.0 * weather;
           vec4 depths = texture2D(letters, vUv);
           float ink = mix(mix(depths.r, depths.g, min(blur, 1.0)), depths.b, max(blur - 1.0, 0.0));
-          float shadow = texture2D(letters, vUv + vec2(-0.012 / aspect, 0.028)).a * 0.5;
-          vec3 colour = pink * (1.0 - vec3(0.62, 0.62, 0.4) * castShadow(0.03));
+          float shadow = texture2D(letters, vUv + vec2(-0.012 / aspect, 0.028)).a * 0.5 * weather;
+          vec3 colour = pink * (1.0 - vec3(0.62, 0.62, 0.4) * castShadow(0.03) * weather);
           float alpha = ink + (1.0 - ink) * shadow;
           gl_FragColor = vec4(mix(night * 0.35, colour, ink / max(alpha, 0.001)), alpha);
           ${colourspace}
@@ -634,20 +641,40 @@ function disposeMeshes(...roots: THREE.Object3D[]) {
   for (const image of images) image.close()
 }
 
-/** Starts the opening once the first frame is ready and returns its cleanup. */
+/** The model's size, from `vite.config.ts`: a compressed or chunked response has no usable length. */
+declare const ELLEN_BYTES: number
+
+async function downloadEllen(signal: AbortSignal, progress: (part: number) => void) {
+  const response = await fetch(ellenModel, { signal })
+  if (!response.ok) throw new Error(`The rain model did not load (${response.status})`)
+  if (!response.body) return response.arrayBuffer()
+  let received = 0
+  const counted = response.body.pipeThrough(
+    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform(chunk, controller) {
+        received += chunk.byteLength
+        progress(received / ELLEN_BYTES)
+        controller.enqueue(chunk)
+      },
+    }),
+  )
+  return new Response(counted).arrayBuffer()
+}
+
+/** Prepares the first frame, reporting `progress` from 0 to 1; the scene starts moving after the title lands. */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
   mark: HTMLElement,
   left: AbortSignal,
-): Promise<(() => void) | null> {
+  progress: (part: number) => void,
+): Promise<RainScene | null> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 
   const markStyle = getComputedStyle(mark)
   const [gltf] = await Promise.all([
-    fetch(ellenModel, { signal: left }).then(async (response) => {
-      if (!response.ok) throw new Error(`The rain model did not load (${response.status})`)
-      return new GLTFLoader().parseAsync(await response.arrayBuffer(), '')
-    }),
+    downloadEllen(left, (part) => progress(part * 0.75)).then((model) =>
+      new GLTFLoader().parseAsync(model, ''),
+    ),
     document.fonts.load(`${markStyle.fontWeight} 100px ${markStyle.fontFamily}`, 'Re:'),
   ]).catch((error: unknown) => {
     renderer.dispose()
@@ -669,6 +696,7 @@ export async function createRainScene(
     renderer.dispose()
     return null
   }
+  progress(0.85)
   const ellen = poseEllen(model, gltf.animations[0])
   model.traverse((o) => {
     o.frustumCulled = false
@@ -689,6 +717,7 @@ export async function createRainScene(
 
   const letters = createLetters()
   const markPlane = createMark(letters.texture, shared)
+  const markWeather = markPlane.material.uniforms.weather
   scene.add(markPlane)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
@@ -751,6 +780,8 @@ export async function createRainScene(
 
   function advance(dt: number) {
     time += dt
+    if (markWeather.value >= 0 && markWeather.value < 1)
+      markWeather.value = Math.min(1, markWeather.value + dt / 0.35)
     follow.lerp(pointer, 1 - Math.exp(-dt * 5))
     const breath = Math.sin(time * 1.5)
     if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
@@ -848,7 +879,8 @@ export async function createRainScene(
   }
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
-    advance(Math.min((now - last) / 1000, 0.05))
+    // a frame's timestamp can be earlier than the moment it was requested
+    advance(THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05))
     last = now
     render()
   }
@@ -884,21 +916,30 @@ export async function createRainScene(
     }
     advance(0)
     render()
+    progress(1)
   } catch (error) {
     dispose()
     throw error
   }
 
-  input.addEventListener('pointermove', onPointer, { passive: true })
-  input.addEventListener('pointerdown', onPointer, { passive: true })
-  input.addEventListener('pointerleave', centerPointer)
-  window.addEventListener('blur', centerPointer)
-  timer = window.setTimeout(() => {
-    greeted = true
-    notice()
-  }, 2400)
-  last = performance.now()
-  raf = requestAnimationFrame(tick)
   observer.observe(canvas)
-  return dispose
+  return {
+    revealTitle() {
+      if (markWeather.value >= 0) return
+      // Paint the sharp mark before the DOM title leaves the frame.
+      markWeather.value = 0
+      render()
+      input.addEventListener('pointermove', onPointer, { passive: true })
+      input.addEventListener('pointerdown', onPointer, { passive: true })
+      input.addEventListener('pointerleave', centerPointer)
+      window.addEventListener('blur', centerPointer)
+      timer = window.setTimeout(() => {
+        greeted = true
+        notice()
+      }, 2400)
+      last = performance.now()
+      raf = requestAnimationFrame(tick)
+    },
+    dispose,
+  }
 }

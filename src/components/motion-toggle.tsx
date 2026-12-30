@@ -49,9 +49,9 @@ const bubble = 'pointer-events-none absolute top-full right-0 mt-2 rounded-lg'
 const bubbleColours = { backgroundColor: pastel.night, color: pastel.cloud }
 
 /** Top right of the home page: full or minimal motion, with a one-off note when the device was too slow. */
-export function MotionToggle() {
+export function MotionToggle({ deferred, resume }: { deferred: boolean; resume: () => void }) {
   const mode = useMotionMode()
-  const full = !calmOf(mode)
+  const full = !deferred && !calmOf(mode)
   const note = noteOf(mode)
 
   useEffect(() => {
@@ -68,7 +68,10 @@ export function MotionToggle() {
         aria-label="Full motion"
         aria-checked={full}
         aria-describedby={note ? 'motion-note' : undefined}
-        onClick={() => chooseMotion(full ? 'minimal' : 'full')}
+        onClick={() => {
+          if (!full) resume()
+          chooseMotion(full ? 'minimal' : 'full')
+        }}
         data-umami-event="motion"
         data-umami-event-mode={full ? 'minimal' : 'full'}
         // two rings: one of them shows on any scene

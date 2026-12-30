@@ -152,13 +152,13 @@
       },
       {
         "name": "splash-out",
-        "value": "vertical lift 650ms, opacity 180ms in minimal motion",
-        "purpose": "The blue curtain reveals the rain or the HTML introduction."
+        "value": "blur 40px to 10px with loading, then to 0 in 740ms; opacity 180ms in minimal motion",
+        "purpose": "The fogged window clears onto the rain or the HTML introduction."
       },
       {
-        "name": "scene-in",
-        "value": "opacity 700ms",
-        "purpose": "The live scene fades in over a rendered still."
+        "name": "splash-title",
+        "value": "position and scale 740ms",
+        "purpose": "The splash title becomes the opening title as the glass clears."
       },
       {
         "name": "tooltip-in",

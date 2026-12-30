@@ -17,20 +17,133 @@
 /* a tall screen; `tallAspect` in `rain-scene/scene.ts` matches it */
 @custom-variant tall (@container (max-aspect-ratio: 9/10));
 
-.pr-rain-splash {
+/* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads */
+.pr-rain-glass {
+  backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
+  background-color: color-mix(in srgb, var(--night) calc(34% + 18% * var(--fog, 1)), transparent);
   transition:
-    translate 650ms cubic-bezier(0.76, 0, 0.24, 1),
-    visibility 0s linear 650ms;
+    backdrop-filter 500ms ease-out,
+    background-color 500ms ease-out;
 }
 
-.pr-rain-splash[data-loading] {
-  animation: pr-splash-expire 12s step-end forwards;
+.pr-rain-glass > * {
+  transition: opacity 600ms ease-in-out;
 }
 
-.pr-rain-splash:not([data-loading]) {
-  translate: 0 -100%;
-  visibility: hidden;
+.pr-rain-splash[data-phase='revealing'] .pr-rain-glass {
+  backdrop-filter: blur(0);
+  background-color: transparent;
+  transition-duration: 740ms;
+  transition-timing-function: ease-in-out;
+}
+
+.pr-rain-splash[data-phase='revealing'] .pr-rain-glass > * {
+  opacity: 0;
+}
+
+/* keeps the loading text readable once her pale sleeves show behind it */
+.pr-glass-shade {
+  background:
+    radial-gradient(
+      16rem 9rem at 50% calc(50% + 1.5rem),
+      color-mix(in srgb, var(--night) 68%, transparent) 35%,
+      transparent
+    ),
+    radial-gradient(
+      15rem 9rem at 50% 100%,
+      color-mix(in srgb, var(--night) 72%, transparent) 40%,
+      transparent
+    );
+}
+
+/* a drop at the foot of its own wet trail */
+.pr-glass-run {
+  animation: pr-glass-run 8s linear infinite;
+}
+
+.pr-glass-run::before {
+  content: '';
+  position: absolute;
+  inset: auto 25% 6px;
+  height: 22%;
+  border-radius: 99px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bead) 26%, transparent));
+}
+
+.pr-glass-run::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 1 / 1.35;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--night) 70%, transparent),
+    color-mix(in srgb, var(--bead) 80%, transparent)
+  );
+}
+
+/* it clings, slips, and clings again */
+@keyframes pr-glass-run {
+  0% {
+    transform: translateY(-100%);
+  }
+  18% {
+    transform: translateY(-74%);
+  }
+  30% {
+    transform: translateY(-70%);
+  }
+  46% {
+    transform: translateY(-38%);
+  }
+  60% {
+    transform: translateY(-33%);
+  }
+  100% {
+    transform: translateY(25%);
+  }
+}
+
+.pr-splash-note {
+  transition: opacity 120ms ease-out;
+}
+
+.pr-rain-splash[data-phase='revealing'] .pr-splash-note {
+  opacity: 0;
+}
+
+.pr-rain-glimpse {
+  animation: pr-splash-expire 16s step-end forwards;
+  transition: opacity 200ms ease-out;
+}
+
+.pr-rain-glimpse[hidden] {
+  display: block;
+  opacity: 0;
+}
+
+/* the splash's mark stands in for the title's; as long as the splash can stay */
+.pr-rain-splash:not([data-phase='open']) ~ section .pr-rain-mark {
+  animation: pr-mark-wait 16s step-end;
+}
+
+@keyframes pr-mark-wait {
+  from {
+    opacity: 0;
+  }
+}
+
+.pr-rain-splash[data-phase='loading'] {
+  animation: pr-splash-expire 16s step-end forwards;
+}
+
+.pr-rain-splash:not([data-phase='loading']) {
   pointer-events: none;
+}
+
+.pr-rain-splash[data-phase='open'] {
+  visibility: hidden;
 }
 
 @keyframes pr-splash-expire {
@@ -39,7 +152,7 @@
   }
 }
 
-.pr-rain-splash[data-loading] .pr-splash-rain {
+.pr-rain-splash[data-phase='loading'] .pr-splash-rain {
   animation: pr-splash-rain 1.6s ease-in-out infinite;
 }
 
@@ -60,18 +173,24 @@
 }
 
 .pr-calm .pr-rain-splash {
-  transition:
-    opacity 180ms ease-out,
-    visibility 0s linear 180ms;
+  transition: visibility 0s linear 180ms;
 }
 
-.pr-calm .pr-rain-splash:not([data-loading]) {
-  translate: none;
+/* each part on its own: a faded parent cuts the glass off from the page it blurs */
+.pr-calm .pr-rain-splash > * {
+  transition: opacity 180ms ease-out;
+}
+
+.pr-calm .pr-rain-splash[data-phase='open'] > * {
   opacity: 0;
 }
 
 .pr-calm .pr-rain-splash .pr-splash-rain {
   animation: none;
+}
+
+.pr-calm :is(.pr-rain-glimpse, .pr-glass-run) {
+  display: none;
 }
 
 .pr-drizzle {
@@ -85,8 +204,13 @@
 }
 
 @media (scripting: none) {
-  .pr-rain-splash {
+  .pr-rain-splash,
+  .pr-rain-glimpse {
     display: none;
+  }
+
+  .pr-rain-splash ~ section .pr-rain-mark {
+    animation: none !important;
   }
 }
 
