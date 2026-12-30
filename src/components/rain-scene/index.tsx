@@ -65,7 +65,7 @@ export function RainOpening() {
         )}
       />
       <p
-        className="absolute bottom-[8cqh] left-[7.2cqw] m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,3.2cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
+        className="absolute bottom-[8cqh] left-[7.2cqw] m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
         style={{ color: pastel.cloud }}
       >
         {`I’m Rezaa, a ${job}.`}
