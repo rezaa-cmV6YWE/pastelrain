@@ -1,11 +1,13 @@
-import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm'
 import { animate } from 'motion/react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
+import ellenModel from '#/assets/ellen-scene.glb?url'
+
+import { handleRadius, poseEllen } from './ellen'
+import { shadeEllen } from './ellen-toon'
 import { pastel } from './pastel'
-import shino from './shino.glb?url'
 
 export type Rain = {
   /** minimal motion: one still frame, looking at the visitor */
@@ -396,21 +398,19 @@ function frameGeometry() {
 /** The pink handle: her fist closes on its straight part, and the hook hangs below. */
 function handleGeometry() {
   const y = -grip - 0.075
-  const hook = [
-    [0, -grip + 0.06],
-    [0, y],
-    [0.008, y - 0.03],
-    [0.035, y - 0.048],
-    [0.062, y - 0.03],
-    [0.066, y],
-  ].map(([x, h]) => new THREE.Vector3(x, h, 0))
-  const thick = 0.0115
-  const parts: THREE.BufferGeometry[] = [
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hook), 40, thick, 16),
-  ]
+  const point = (x: number, dy = 0) => new THREE.Vector3(x, y + dy, 0)
+  const top = new THREE.Vector3(0, -grip + 0.06, 0)
+  const bend = point(0)
+  const bottom = point(0.035, -0.048)
+  const tip = point(0.066)
+  const hook = new THREE.CurvePath<THREE.Vector3>()
+  hook.add(new THREE.LineCurve3(top, bend))
+  hook.add(new THREE.CubicBezierCurve3(bend, point(0, -0.025), point(0.016, -0.048), bottom))
+  hook.add(new THREE.CubicBezierCurve3(bottom, point(0.054, -0.048), point(tip.x, -0.022), tip))
+  const parts: THREE.BufferGeometry[] = [new THREE.TubeGeometry(hook, 40, handleRadius, 16)]
   // rounded ends: the tube is open
-  for (const end of [hook[0], hook[hook.length - 1]]) {
-    parts.push(new THREE.SphereGeometry(thick, 16, 12).translate(end.x, end.y, end.z))
+  for (const end of [top, tip]) {
+    parts.push(new THREE.SphereGeometry(handleRadius, 16, 12).translate(end.x, end.y, end.z))
   }
   const merged = mergeGeometries(parts)
   for (const part of parts) part.dispose()
@@ -612,6 +612,34 @@ function drawMark(el: HTMLElement, pad: number, ratio: number) {
   return canvas
 }
 
+function disposeMeshes(...roots: THREE.Object3D[]) {
+  const resources = new Set<{ dispose(): void }>()
+  const images = new Set<ImageBitmap>()
+
+  for (const root of roots) {
+    root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return
+      resources.add(object.geometry)
+      if (object instanceof THREE.SkinnedMesh) resources.add(object.skeleton)
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      for (const material of materials) {
+        if (resources.has(material)) continue
+        resources.add(material)
+        for (const value of Object.values(material)) {
+          if (!(value instanceof THREE.Texture)) continue
+          resources.add(value)
+          if (typeof ImageBitmap !== 'undefined' && value.image instanceof ImageBitmap) {
+            images.add(value.image)
+          }
+        }
+      }
+    })
+  }
+
+  for (const resource of resources) resource.dispose()
+  for (const image of images) image.close()
+}
+
 /** Loads everything; nothing moves until the first `setCalm`. Null if `left` aborts it on the way. */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
@@ -620,22 +648,32 @@ export async function createRainScene(
 ): Promise<Rain | null> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
 
-  const loader = new GLTFLoader()
-  loader.register((parser) => new VRMLoaderPlugin(parser))
   const markStyle = getComputedStyle(mark)
   const [gltf] = await Promise.all([
-    loader.loadAsync(shino),
+    new GLTFLoader().loadAsync(ellenModel),
     document.fonts.load(`${markStyle.fontWeight} 100px ${markStyle.fontFamily}`, 'Re:'),
-  ])
+  ]).catch((error: unknown) => {
+    renderer.dispose()
+    throw error
+  })
+  const model = gltf.scene
   if (left.aborted) {
-    VRMUtils.deepDispose(gltf.scene)
+    disposeMeshes(model)
     renderer.dispose()
     return null
   }
-  const vrm: VRM = gltf.userData.vrm
-  VRMUtils.combineSkeletons(vrm.scene)
-  VRMUtils.rotateVRM0(vrm)
-  vrm.scene.traverse((o) => {
+  const toon = await shadeEllen(gltf).catch((error: unknown) => {
+    disposeMeshes(model)
+    renderer.dispose()
+    throw error
+  })
+  if (left.aborted) {
+    disposeMeshes(model)
+    renderer.dispose()
+    return null
+  }
+  const ellen = poseEllen(model, gltf.animations[0])
+  model.traverse((o) => {
     o.frustumCulled = false
   })
 
@@ -650,21 +688,11 @@ export async function createRainScene(
     time: { value: 0 },
   }
   const sky = createSky(shared)
-  scene.add(new THREE.AmbientLight('#aebbe8', 1.5), key, sky)
+  scene.add(new THREE.AmbientLight('#aebbe8', 1.5), key, sky, model)
 
   const letters = createLetters()
   const markPlane = createMark(letters.texture, shared)
   scene.add(markPlane)
-
-  const girl = new THREE.Group()
-  girl.add(vrm.scene)
-  const gaze = new THREE.Object3D()
-  if (vrm.lookAt) vrm.lookAt.target = gaze
-  // the hollow of her fist lies between the middle finger's knuckle and its tip
-  const fist = (['Proximal', 'Distal'] as const).flatMap(
-    (joint) => vrm.humanoid.getRawBoneNode(`rightMiddle${joint}`) ?? [],
-  )
-  scene.add(girl, gaze)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
   const wet = new THREE.Scene()
@@ -715,65 +743,32 @@ export async function createRainScene(
   umbrella.add(frame, handle)
   scene.add(umbrella)
 
-  const pose = (name: VRMHumanBoneName, x: number, y: number, z: number) =>
-    vrm.humanoid.getNormalizedBoneNode(name)?.rotation.set(deg(x), deg(y), deg(z))
-  for (const f of ['Index', 'Middle', 'Ring', 'Little'] as const) {
-    pose(`right${f}Proximal`, 0, 0, -62)
-    pose(`right${f}Intermediate`, 0, 0, -78)
-    pose(`right${f}Distal`, 0, 0, -40)
-  }
-  pose('rightThumbProximal', 0, -20, 0)
-  pose('leftUpperArm', 0, 0, 74)
-  pose('leftLowerArm', 0, 8, 0)
-
   /** 0: her back to us, under the canopy; 1: the umbrella lifted, looking over her shoulder */
   let turn = 0
   let time = 0
   let blinkAt = 3
   const pointer = new THREE.Vector2()
   const follow = new THREE.Vector2()
-  const joint = new THREE.Vector3()
+  const to = (away: number, looking: number) => lerp(away, looking, turn)
 
   function advance(dt: number) {
     time += dt
     follow.lerp(pointer, 1 - Math.exp(-dt * 5))
-    const to = (away: number, looking: number) => lerp(away, looking, turn)
     const breath = Math.sin(time * 1.5)
-    girl.rotation.y = deg(to(198, 220))
-    pose('spine', 0, to(0, 10), 0)
-    pose('chest', breath * 0.6, to(0, 14), 0)
-    pose('neck', to(-4, 0), to(0, 34), 0)
-    pose('head', to(-6, -3) + follow.y * 4 * turn, to(0, 38) + follow.x * 7 * turn, to(0, -7))
-    pose('rightUpperArm', to(14, 20) + breath * 0.4, 10, -66)
-    pose('rightLowerArm', 0, to(112, 116), 0)
-    // keeps the fist's axis along the shaft
-    pose('rightHand', to(0, 15), to(0, -30), 10)
+    if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
+    const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
+    ellen.update(turn, time, dt, follow, lids, still)
+    ellen.orientFace(toon.light, toon.faceLight)
     umbrella.rotation.set(
-      deg(to(42, 14) + breath * 0.8),
+      deg(to(42, 4) + breath * 0.8),
       0,
       deg(to(4, -8) + Math.sin(time * 0.9) * 1.2),
     )
-    gaze.position.set(
-      camera.position.x + follow.x * 1.2,
-      camera.position.y + follow.y * 0.7,
-      camera.position.z,
-    )
-    if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
-    const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
-    vrm.expressionManager?.setValue('blink', lids)
-    vrm.expressionManager?.setValue('relaxed', turn * 0.5 * (1 - lids))
-    vrm.update(dt)
-
-    scene.updateMatrixWorld()
-    umbrella.position.set(0, 0, 0)
-    for (const bone of fist) {
-      umbrella.position.addScaledVector(bone.getWorldPosition(joint), 1 / fist.length)
-    }
-    umbrella.updateMatrixWorld()
     shared.time.value = time
     const up = rain.material.uniforms.canopyUp.value
       .set(0, 1, 0)
       .applyQuaternion(umbrella.quaternion)
+    ellen.attachUmbrella(umbrella.position, up)
     canopy.quaternion.copy(umbrella.quaternion)
     canopy.position.copy(umbrella.position).addScaledVector(up, grip)
     rain.material.uniforms.canopy.value.copy(canopy.position)
@@ -854,7 +849,6 @@ export async function createRainScene(
   }
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
-    // a background tab comes back with one long frame; the hair's springs can't take it
     advance(Math.min((now - last) / 1000, 0.05))
     last = now
     render()
@@ -893,8 +887,7 @@ export async function createRainScene(
         pointer.set(0, 0)
         follow.set(0, 0)
         blinkAt = Number.POSITIVE_INFINITY
-        // let the hair settle into the pose
-        for (let i = 0; i < 120; i++) advance(1 / 60)
+        advance(2)
         render()
       } else {
         blinkAt = time + 3
@@ -915,8 +908,7 @@ export async function createRainScene(
     dispose() {
       stop()
       observer.disconnect()
-      VRMUtils.deepDispose(scene)
-      VRMUtils.deepDispose(wet)
+      disposeMeshes(scene, wet)
       for (const o of [letters, shade, mist, misty, behind]) o.dispose()
       renderer.dispose()
     },

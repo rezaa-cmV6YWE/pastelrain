@@ -18,7 +18,7 @@ The umbrella at the top right turns motion off and on. Off is one still picture;
 ## Stack
 
 - [TanStack Start](https://tanstack.com/start) (React 19, SSR) on Cloudflare Workers
-- [three.js](https://threejs.org) and [three-vrm](https://github.com/pixiv/three-vrm) for the opening, [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
+- [three.js](https://threejs.org) for the opening, [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
 - Tailwind CSS v4
 - [Umami](https://umami.is), self-hosted, for analytics, session replays and heatmaps, cookieless and only in production
 
@@ -54,7 +54,7 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm build
 
 Measure performance with a production build (`pnpm build && pnpm preview`).
 
-`python3 scripts/build-shino.py` (needs Pillow and numpy) rebuilds the girl's model from its source.
+`node scripts/build-ellen.mjs` rebuilds the opening's `ellen-scene.glb` from `ellen.glb`, `ellen-toon.glb`, `ellen-anim.glb`, and `ellen-anim-more.glb` in `src/assets/`. It packs only the toon maps, hand poses, and story-idle joints the scene uses.
 
 ## Project layout
 
@@ -86,7 +86,7 @@ Read `AGENTS.md` before changing the scene. It covers the architecture and the l
 
 ## Credits
 
-The girl is [Sendagaya Shino](https://vroid.pixiv.help/hc/en-us/articles/360013482714) by pixiv's VRoid Project, released under CC0, recoloured here.
+The opening features Ellen Joe from _Zenless Zone Zero_. Model source: [Skowt](https://skowt.cc/a/C7sbRpSCm). © All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.
 
 ## Commits and releases
 
