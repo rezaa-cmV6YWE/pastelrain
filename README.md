@@ -41,15 +41,18 @@ pnpm dev        # http://localhost:3000
 | `pnpm run deploy`        | Build and `wrangler deploy`       |
 | `pnpm generate-routes`   | Regenerate `src/routeTree.gen.ts` |
 | `pnpm exec tsc --noEmit` | Typecheck                         |
+| `pnpm test`              | Test the rain opening in Chromium |
 | `pnpm lint`              | Lint with oxlint                  |
 | `pnpm lint:fix`          | Lint and apply fixes              |
 | `pnpm format`            | Format with oxfmt                 |
 | `pnpm format:check`      | Check formatting                  |
 
+Install Chromium once with `pnpm exec playwright install chromium`, then run `pnpm test`. The tests start their own local server.
+
 Run this before you push:
 
 ```bash
-pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm build
+pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
 
 Measure performance with a production build (`pnpm build && pnpm preview`).

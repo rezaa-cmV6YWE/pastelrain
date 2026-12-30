@@ -11,6 +11,7 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+/test-results/
 
 # Impeccable: keep the shared live config, ignore local and runtime state
 .impeccable/config.local.json

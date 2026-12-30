@@ -141,13 +141,12 @@ pnpm format:check        # oxfmt --check
 
 ## Testing & QA
 
-- There is no test framework, there are no test files, there is no coverage setup, and there is no CI (no `.github/`).
+- `pnpm test` runs the rain opening's Playwright tests, covering phone layout, motion, the model fallback, and umbrella grip. Install Chromium once with `pnpm exec playwright install chromium`. The runner starts its own dev server.
 - Before finishing a change, run:
   ```bash
-  pnpm exec tsc --noEmit && pnpm exec oxlint && pnpm format:check && pnpm build
+  pnpm exec tsc --noEmit && pnpm exec oxlint && pnpm format:check && pnpm test && pnpm build
   ```
 - For UI changes, run `pnpm dev` and check http://localhost:3000.
-- If you add tests, Vitest fits the Vite toolchain. Add a `test` script and update this section.
 
 <!-- intent-skills:start -->
 
