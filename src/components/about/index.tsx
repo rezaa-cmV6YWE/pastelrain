@@ -3,7 +3,7 @@ import { contacts, resume } from '#/content/contacts'
 
 const email = contacts.find((contact) => contact.label === 'Email')!
 const action =
-  'group -mx-2 flex min-h-11 items-center gap-2 rounded-[3px] px-2 outline-(--cloud) transition-colors duration-200 hover:text-(--tint) active:text-(--tint) focus-visible:outline-2 focus-visible:-outline-offset-4'
+  'group flex min-h-11 items-center gap-2 rounded-[3px] px-1.5 outline-(--cloud) transition-colors duration-200 hover:text-(--tint) active:text-(--tint) focus-visible:outline-2 focus-visible:-outline-offset-4'
 
 /** Who he is, on a small slip of fogged glass beside her, across the word behind it (`.pr-rain-word`). */
 export function About() {
@@ -28,42 +28,45 @@ export function About() {
           I make for myself runs from the phone in your hand to the server behind it. Elix, my
           thesis, turns your days into an RPG.
         </p>
-        <div className="pr-slip-foot mx-(--pad) flex items-center justify-between pt-1 pb-[calc(var(--rim)+0.25rem)] text-[0.9375rem] font-bold">
-          <a
-            href={email.href}
-            data-umami-event="contact"
-            data-umami-event-contact={email.label}
-            className={action}
-            style={{ '--tint': pastel.pink } as React.CSSProperties}
-          >
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              fillRule="evenodd"
-              className="size-[1.2em] transition-transform duration-200 group-hover:-rotate-6"
+        <div className="pr-slip-foot mx-(--pad) pt-1 pb-[calc(var(--rim)+0.25rem)] text-[0.9375rem] font-bold">
+          {/* out by the links' own padding, so their text keeps the edges */}
+          <div className="-mx-1.5 flex flex-wrap justify-between">
+            <a
+              href={email.href}
+              data-umami-event="contact"
+              data-umami-event-contact={email.label}
+              className={action}
+              style={{ '--tint': pastel.pink } as React.CSSProperties}
             >
-              <path d={email.icon} />
-            </svg>
-            Say hello
-          </a>
-          <a
-            href={resume.href}
-            download={resume.filename}
-            data-umami-event="resume"
-            className={action}
-            style={{ '--tint': pastel.mint } as React.CSSProperties}
-          >
-            Download résumé
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="size-[1.2em] transition-transform duration-200 group-hover:translate-y-0.5"
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                fillRule="evenodd"
+                className="size-[1.2em] transition-transform duration-200 group-hover:-rotate-6"
+              >
+                <path d={email.icon} />
+              </svg>
+              Say hello
+            </a>
+            <a
+              href={resume.href}
+              download={resume.filename}
+              data-umami-event="resume"
+              className={action}
+              style={{ '--tint': pastel.mint } as React.CSSProperties}
             >
-              <path d={resume.icon} />
-            </svg>
-          </a>
+              Download résumé
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="size-[1.2em] transition-transform duration-200 group-hover:translate-y-0.5"
+              >
+                <path d={resume.icon} />
+              </svg>
+            </a>
+          </div>
         </div>
       </div>
     </section>

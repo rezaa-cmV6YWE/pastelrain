@@ -166,7 +166,7 @@
   border: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
   border-radius: 2px;
   backdrop-filter: blur(18px);
-  background-color: color-mix(in srgb, var(--night) 66%, transparent);
+  background-color: color-mix(in srgb, var(--night) 70%, transparent);
 }
 
 .pr-slip-foot {
@@ -176,7 +176,7 @@
 /* her white apron is behind the text here */
 @media (max-aspect-ratio: 9/10) {
   .pr-slip-fog {
-    background-color: color-mix(in srgb, var(--night) 77%, transparent);
+    background-color: color-mix(in srgb, var(--night) 82%, transparent);
   }
 }
 

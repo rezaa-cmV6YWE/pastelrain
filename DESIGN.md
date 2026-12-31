@@ -66,7 +66,7 @@ components:
   action:
     textColor: '{colors.cloud}'
     height: '44px'
-    padding: '0 8px'
+    padding: '0 6px'
 ---
 
 # Design System: pastelrain
@@ -178,13 +178,13 @@ A window on a rainy day (`src/components/rain-scene/glass.tsx`), with the pink �
 
 ### About's slip
 
-A small slip of glass (`.pr-slip`): the heading, a paragraph and a row of two actions. It is fogged (an 18px blur under a 66% Night tint) except for a 7px polished rim, through which the scene shows almost sharp, a little brighter and richer. A dashed line in half-strength Cloud follows the fog's edge, and another sits above the actions. It is lit from the upper left, with a sheen across it, and drops a soft shadow down and to the right. Upright the tint is 77%, over her white apron. Its text measures at least 4.6:1.
+A small slip of glass (`.pr-slip`): the heading, a paragraph and a row of two actions. It is fogged (an 18px blur under a 70% Night tint) except for a 7px polished rim, through which the scene shows almost sharp, a little brighter and richer. A dashed line in half-strength Cloud follows the fog's edge, and another sits above the actions. It is lit from the upper left, with a sheen across it, and drops a soft shadow down and to the right. Upright the tint is 82%, over her white apron. Its text measures at least 4.8:1, hover colours included.
 
 Glass needs something behind it. Upright that is her apron. Wide, it is a word: 横顔 (yokogao, “side face”, how a person's profile is titled in Japanese), set vertically in the display font in Pink, half dimmed, crossed by the glass's right edge: bare on one side of it and fogged on the other, which is what makes the glass read as glass. Upright it stands small beside her head, half tucked behind it. It is decoration, hidden from screen readers. Soft lights gather around it (`src/components/rain-scene/lights.ts`), like street lamps through wet air: a few wide washes and a dozen small discs in the rain's five tints, drifting slowly. They are added to the sky, and they fall on the word too, so the two read as one; painted over the sky, the pastels turned grey. Upright they are half as strong.
 
 ### Button and link
 
-About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
+About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. Under 320px wide they stack. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
 
 ### The rain scene (signature)
 

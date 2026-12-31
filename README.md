@@ -41,7 +41,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm run deploy`        | Build and `wrangler deploy`       |
 | `pnpm generate-routes`   | Regenerate `src/routeTree.gen.ts` |
 | `pnpm exec tsc --noEmit` | Typecheck                         |
-| `pnpm test`              | Test the rain opening in Chromium |
+| `pnpm test`              | Test the home page in Chromium    |
 | `pnpm lint`              | Lint with oxlint                  |
 | `pnpm lint:fix`          | Lint and apply fixes              |
 | `pnpm format`            | Format with oxfmt                 |

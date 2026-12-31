@@ -144,7 +144,7 @@ pnpm format:check        # oxfmt --check
 
 ## Testing & QA
 
-- `pnpm test` runs the rain opening's Playwright tests, covering phone layout, motion, the turn into About, the model fallback, and umbrella grip. They render WebGL in software: on a busy machine the 3D ones can time out. Install Chromium once with `pnpm exec playwright install chromium`. The runner starts its own dev server.
+- `pnpm test` runs the home page's Playwright tests: the opening (phone layout, motion, the turn into About, the model fallback, the umbrella grip) and About (`tests/about.spec.ts`: fit and text contrast at six sizes, its links, the keyboard, a swipe there and back, its event). The contrast is measured on the rendered page, hover colours included; if it fails, raise the tint of `.pr-slip-fog`. They render WebGL in software: on a busy machine the 3D ones can time out. Install Chromium once with `pnpm exec playwright install chromium`. The runner starts its own dev server.
 - Before finishing a change, run:
   ```bash
   pnpm exec tsc --noEmit && pnpm exec oxlint && pnpm format:check && pnpm test && pnpm build
