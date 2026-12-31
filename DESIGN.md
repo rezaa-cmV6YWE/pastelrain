@@ -22,6 +22,17 @@ typography:
     fontSize: 'clamp(1.125rem, 1.8cqw, 1.75rem)'
     fontWeight: 500
     lineHeight: 1.4
+  heading:
+    fontFamily: 'Shippori Mincho, ui-serif, Georgia, serif'
+    fontSize: 'clamp(1.625rem, 2cqw, 2.125rem)'
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: '-0.025em'
+  prose:
+    fontFamily: 'Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif'
+    fontSize: 'clamp(0.9375rem, 1.05cqw, 1.125rem)'
+    fontWeight: 500
+    lineHeight: 1.6
   note:
     fontFamily: 'Zen Kaku Gothic New, ui-sans-serif, system-ui, sans-serif'
     fontSize: '14px'
@@ -33,6 +44,7 @@ typography:
     fontWeight: 700
 rounded:
   bubble: '8px'
+  glass: '6px'
   control: '9999px'
 components:
   motion-switch:
@@ -51,6 +63,10 @@ components:
     typography: '{typography.note}'
     rounded: '{rounded.bubble}'
     padding: '12px 16px'
+  action:
+    textColor: '{colors.cloud}'
+    height: '44px'
+    padding: '0 8px'
 ---
 
 # Design System: pastelrain
@@ -94,7 +110,7 @@ Milky pastels over a dark pastel blue.
 
 ### Named Rules
 
-**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud; the mark is the only text in Pink.
+**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and About's 横顔, neither of them there to be read, are in Pink.
 
 **The Milky Rule.** No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.
 
@@ -108,10 +124,10 @@ A sharp Mincho for the mark against a soft, round-shouldered gothic for everythi
 
 - **Display** (600, `min(36cqw, 72cqh)`, 1, -0.025em; 56cqw on tall screens): the mark only, with kerning off so the scene can redraw it exactly.
 - **Body** (500, `clamp(1.125rem, 1.8cqw, 1.75rem)`, 1.4; 1.0625rem on tall screens): the line of introduction.
+- **Heading** (600, `clamp(1.625rem, 2cqw, 2.125rem)`, 1.2, -0.025em): a section's heading, in the display font.
+- **Prose** (500, `clamp(0.9375rem, 1.05cqw, 1.125rem)`, 1.6): a section's paragraphs.
 - **Note** (400, 14px, 1.375): the one-off notice.
 - **Label** (700, 13px): the tooltip.
-
-Headings between Display and Body have not been needed yet. The first section that needs one sets it.
 
 ### Named Rules
 
@@ -119,10 +135,11 @@ Headings between Display and Body have not been needed yet. The first section th
 
 ## Layout
 
-A section is one `--screen` tall (the viewport with a phone's toolbar showing) and is its own size container. Its text is placed and sized in `cqw` and `cqh`.
+The opening is one `--screen` tall (the viewport with a phone's toolbar showing) and is its own size container. Its text is placed and sized in `cqw` and `cqh`. About is at least as tall and grows with its text, so it sizes in `cqw` only and switches on the `upright:` media query, at the same ratio as `tall:`.
 
 - **Wide:** the mark at 5.5cqw from the left and 12cqh from the top; the line at 8cqh from the bottom, on the mark's optical left edge (7.2cqw); the girl right of the middle.
 - **Tall** (container aspect ratio up to 9/10, the `tall:` variant): the line first, then the mark (7cqw, 8cqh), then the girl below it.
+- **About:** wide, her shoulders and head fill the left with her centre at 27% and the slip of glass starts at 54%, 26% of the width (20rem to 30rem), centred. Upright, she fills the screen down to her skirt and the slip lies at the foot, 16px from the edges.
 - **Controls:** 8px from the top right corner, 16px from 768px up.
 
 ## Elevation & Depth
@@ -143,7 +160,7 @@ The sky carries a still, monochrome grain of one CSS pixel, skewed to dark speck
 
 ## Shapes
 
-Things are round or falling: a circular control, gently rounded bubbles (8px), streaks with soft ends. Icons are one 1.8 stroke with round caps and joins, in a 24-unit box. There are no borders and no dividers.
+Things are round or falling: a circular control, gently rounded bubbles (8px), streaks with soft ends. Glass is cut almost square (6px). Icons are one 1.8 stroke with round caps and joins, in a 24-unit box. There are no borders and no dividers but the dashed line on About's slip; the glass's lit edges are light, not an outline.
 
 ## Components
 
@@ -159,9 +176,21 @@ Night bubbles with Cloud text, 8px below the switch and aligned to its right edg
 
 A window on a rainy day (`src/components/rain-scene/glass.tsx`), with the pink “Re:” and three falling strokes beside “Loading the rain…”. The view behind it, a tiny copy of the scene's first frame, starts under a 40px blur and a Night tint and clears to 10px as the scene loads; specks and a few fat drops rest on the glass and some run down it. A soft Night patch behind the loading line and the link keeps them above 4.5:1 once her pale sleeves show. When the scene is ready, the last of the blur, the tint and the drops go (740ms) while the pink mark travels and grows into the hero title. After twelve seconds, on failure, or on “Continue to site”, it reveals the rendered still instead. Reduced motion has no running drops, and replaces the clearing and title travel with a short fade (180ms).
 
+### About's slip
+
+A small slip of glass (`.pr-slip`): the heading, a paragraph and a row of two actions. It is fogged (an 18px blur under a 66% Night tint) except for a 7px polished rim, through which the scene shows almost sharp, a little brighter and richer. A dashed line in half-strength Cloud follows the fog's edge, and another sits above the actions. It is lit from the upper left, with a sheen across it, and drops a soft shadow down and to the right. Upright the tint is 77%, over her white apron. Its text measures at least 4.6:1.
+
+Glass needs something behind it. Upright that is her apron. Wide, it is a word: 横顔 (yokogao, “side face”, how a person's profile is titled in Japanese), set vertically in the display font in Pink, half dimmed, crossed by the glass's right edge: bare on one side of it and fogged on the other, which is what makes the glass read as glass. Upright it stands small beside her head, half tucked behind it. It is decoration, hidden from screen readers. Soft lights gather around it (`src/components/rain-scene/lights.ts`), like street lamps through wet air: a few wide washes and a dozen small discs in the rain's five tints, drifting slowly. They are added to the sky, and they fall on the word too, so the two read as one; painted over the sky, the pastels turned grey. Upright they are half as strong.
+
+### Button and link
+
+About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
+
 ### The rain scene (signature)
 
 A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns to look at the visitor (1.9s) and back to the rain (2.4s), both on `cubic-bezier(0.6, 0, 0.2, 1)`. The canvas takes over the moving title at its landing point; its shadows and drifting focus return over 350ms. The still stays after a failed or skipped load until full motion is enabled. Reduced motion uses that same image and only moves a sparse 2D drizzle.
+
+One scroll, swipe or key press plays the way to About and back (1.9s, `cubic-bezier(0.5, 0, 0.2, 1)`), on the same model without a cut: the rain thins out, the umbrella lifts out of her hand and out of the frame, and she turns around while the camera closes in and moves her aside for the text. The mark melts out of focus, and 横顔 comes into focus as she shows her face. Her hand is already on its way to her hair, so she arrives shy, with no pause (then a 12s loop). In reduced motion the page scrolls normally, and one still dissolves into the sky and the other out of it.
 
 ## Do's and Don'ts
 
@@ -177,6 +206,6 @@ A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns 
 
 - **Don't** use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.
 - **Don't** put grain on text, the mark or the girl; it belongs to the sky.
-- **Don't** add glow, neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
+- **Don't** add glow (About's soft lights are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
 - **Don't** add a site nav; the user decided against one.
 - **Don't** draw Rezaa as a figure in the art.

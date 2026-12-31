@@ -28,8 +28,8 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 - **A complete redesign is under way** (branch `redesign`), section by section: each is concepted, approved by the user and only then built. The paper-cut seaside design before it is kept on the branch `coast`, and the scroll-driven story before that on `summer`. What those taught:
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
-- **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. Normal scrolling, with one memorable interaction: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. The character is Ellen Joe from _Zenless Zone Zero_.
-- **Built so far:** the opening. The project, not-found and error pages still have the old look.
+- **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. One memorable character: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. From the opening to About, one scroll plays the whole transition with the same model (the user's decision, as on `coast`); the text itself never comes in a sequence. The character is Ellen Joe from _Zenless Zone Zero_.
+- **Built so far:** the opening and About. The project, not-found and error pages still have the old look.
 
 ## Capabilities and Constraints
 
@@ -83,7 +83,7 @@ No formal standard has been confirmed. From the current code, keep these:
 
 - `prefers-reduced-motion` is honoured: smooth scrolling and the big moves turn off.
 - A Motion switch at the top right of the home page turns the same minimal motion on or off by choice, and a load that can't play the opening smoothly turns it on by itself, saying so once.
-- In minimal motion the opening is one still picture, with her looking at the visitor.
+- In minimal motion the opening and About are one still picture each, and the page scrolls normally.
 - Content drawn into the art has screen-reader text alongside it.
 - Contact hit areas are at least WCAG 2.2's 24px.
 - Keyboard focus reaches every link.

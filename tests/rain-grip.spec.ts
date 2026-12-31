@@ -23,9 +23,10 @@ async function loadRig() {
   return new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
 }
 
-test('keeps all five finger pads near the handle with a relaxed wrist through the turn', async () => {
+test('keeps all five finger pads near the handle with a relaxed wrist through the turn, also after the Shy gesture', async () => {
   const { scene, animations } = await loadRig()
-  const rig = poseEllen(scene, animations[0])
+  const clip = (name: string) => animations.find((animation) => animation.name === name)!
+  const rig = poseEllen(scene, clip('Rain idle'), clip('Shy'))
   const rigBone = (name: string) => scene.getObjectByName(`Bip001_R_${name}`)!
   const hand = rigBone('Hand')
   const forearm = rigBone('Forearm')
@@ -55,9 +56,11 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
   const pointer = new Vector2()
   const { degToRad, lerp, radToDeg } = MathUtils
 
+  rig.update(1, 0, 0, pointer, 0, true, 1)
+  rig.shy(3, 1, 1, 1, 14)
   for (const turn of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
     for (let time = 0; time < 4; time += 0.25) {
-      rig.update(turn, time, 0, pointer, 0, true)
+      rig.update(turn, time, 0, pointer, 0, true, 0)
       const pitch = lerp(42, 4, turn) + 0.8 * Math.sin(1.5 * time)
       const roll = lerp(4, -8, turn) + 1.2 * Math.sin(0.9 * time)
       axis.set(0, 1, 0).applyEuler(tilt.set(degToRad(pitch), 0, degToRad(roll)))

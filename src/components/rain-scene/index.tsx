@@ -1,26 +1,38 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motion, useTransform, type MotionStyle } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
+import { track } from '#/analytics'
 import glimpseLandscape from '#/assets/rain-glimpse-landscape.webp'
 import glimpsePortrait from '#/assets/rain-glimpse-portrait.webp'
 import landscape from '#/assets/rain-landscape.webp'
 import portrait from '#/assets/rain-portrait.webp'
+import shyStill from '#/assets/shy.webp'
 import { MotionToggle } from '#/components/motion-toggle'
 import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
 import { role } from '#/content/profile'
 
 import { Glass } from './glass'
+import { lightsBackground } from './lights'
 import { LiveRain } from './live'
 import { pastel } from './pastel'
+import { usePlayedScroll } from './play'
+import { useStageProgress } from './scroll'
 
 const job = role.toLowerCase()
 const ground = `linear-gradient(${pastel.night}, ${pastel.dusk})`
 const splashLimit = 12_000
 const titleTravel = 740
 
-/** The opening: a girl under a clear umbrella in pastel rain, in front of the mark. */
-export function RainOpening() {
+/**
+ * The opening: a girl under a clear umbrella in pastel rain, in front of the mark. It stays pinned
+ * while `children` scroll over it: the rain stops and she turns around into a close-up beside them.
+ */
+export function RainOpening({ children }: { children: ReactNode }) {
+  const stage = useRef<HTMLElement>(null)
+  const below = useRef<HTMLDivElement>(null)
   const poster = useRef<HTMLImageElement>(null)
   const mark = useRef<HTMLSpanElement>(null)
+  const word = useRef<HTMLSpanElement>(null)
   const splash = useRef<HTMLDivElement>(null)
   const splashMark = useRef<HTMLSpanElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -28,6 +40,37 @@ export function RainOpening() {
   const [phase, setPhase] = useState<'loading' | 'revealing' | 'open'>('loading')
   const [deferred, setDeferred] = useState(false)
   const calm = useCalm()
+  // the close-up as an image; kept once shown, so the canvas has something to fade in over
+  const [still, setStill] = useState(false)
+  if (!still && phase === 'open' && (calm || deferred)) setStill(true)
+  const [live, setLive] = useState(false)
+  if (live && (calm || deferred)) setLive(false)
+
+  const progress = useStageProgress(stage)
+  usePlayedScroll(stage, live && phase === 'open')
+  const intro = useTransform(progress, [0.02, 0.3], [1, 0])
+  // the stills change hands at 0.5, where the mist is solid
+  const opening = useTransform(() => (progress.get() < 0.5 ? 1 : 0))
+  const shy = useTransform(() => (progress.get() < 0.5 ? 0 : 1))
+  const wordOpacity = useTransform(() => (progress.get() < 0.5 ? 0 : 0.5))
+  const rainfall = useTransform(progress, [0.02, 0.4], [1, 0])
+  const mist = useTransform(progress, [0.12, 0.45, 0.55, 0.85], [0, 1, 1, 0])
+
+  // An effect rather than a prop: without JavaScript the links have to work.
+  useLayoutEffect(() => {
+    if (below.current) below.current.inert = phase !== 'open'
+  }, [phase])
+
+  const reached = useRef(false)
+  useEffect(() => {
+    const check = (part: number) => {
+      if (reached.current || part < 0.9) return
+      reached.current = true
+      track('reach-about')
+    }
+    check(progress.get())
+    return progress.on('change', check)
+  }, [progress])
 
   const clearGlass = useCallback((part: number) => {
     splash.current?.style.setProperty('--fog', `${1 - part}`)
@@ -39,6 +82,11 @@ export function RainOpening() {
     const next = isCalm() ? 'open' : 'revealing'
     setPhase((current) => (current === 'loading' ? next : current))
   }, [])
+
+  const showLive = useCallback(() => {
+    setLive(true)
+    reveal()
+  }, [reveal])
 
   const useStill = useCallback(() => {
     setDeferred(true)
@@ -54,7 +102,9 @@ export function RainOpening() {
   useLayoutEffect(() => {
     if (phase !== 'revealing') return
     const finish = () => setPhase('open')
-    if (calm || !splashMark.current || !mark.current) {
+    // a reload restored further down: the title has nowhere to land
+    const away = progress.get() > 0.1
+    if (calm || away || !splashMark.current || !mark.current) {
       finish()
       return
     }
@@ -79,7 +129,7 @@ export function RainOpening() {
       window.removeEventListener('resize', finish)
       flight.cancel()
     }
-  }, [phase, calm])
+  }, [phase, calm, progress])
 
   useEffect(() => {
     if (calm && poster.current?.complete) reveal()
@@ -136,56 +186,119 @@ export function RainOpening() {
         <MotionToggle deferred={deferred} resume={() => setDeferred(false)} />
       </div>
       <section
-        className="@container-size relative isolate h-(--screen) overflow-hidden"
+        ref={stage}
+        className="sticky top-0 isolate h-(--view-h) overflow-hidden"
         style={{ background: ground }}
       >
-        <picture>
-          <source media="(max-aspect-ratio: 9/10)" srcSet={portrait} width="600" height="1100" />
-          <img
-            ref={poster}
-            src={landscape}
-            width="1440"
-            height="900"
-            alt=""
-            className="absolute inset-0 size-full object-cover object-top"
-            onLoad={onPosterSettled}
-            onError={onPosterSettled}
+        <div className="@container-size relative h-(--screen)">
+          <motion.picture style={{ opacity: opening }}>
+            <source media="(max-aspect-ratio: 9/10)" srcSet={portrait} width="600" height="1100" />
+            <img
+              ref={poster}
+              src={landscape}
+              width="1440"
+              height="900"
+              alt=""
+              className="absolute inset-x-0 top-0 h-(--view-h) w-full object-cover object-top"
+              onLoad={onPosterSettled}
+              onError={onPosterSettled}
+            />
+          </motion.picture>
+          {phase !== 'open' && (
+            <picture className="pr-rain-glimpse" hidden={deferred}>
+              <source media="(max-aspect-ratio: 9/10)" srcSet={glimpsePortrait} />
+              <img
+                src={glimpseLandscape}
+                alt=""
+                className="absolute inset-x-0 top-0 h-(--view-h) w-full"
+              />
+            </picture>
+          )}
+          {calm && phase === 'open' && (
+            <motion.div
+              className="pointer-events-none absolute inset-x-0 top-0 h-(--view-h)"
+              style={{ opacity: rainfall }}
+            >
+              <Drizzle />
+            </motion.div>
+          )}
+          <motion.h1
+            ref={heading}
+            tabIndex={-1}
+            className="absolute top-[12cqh] left-[5.5cqw] m-0 text-[min(36cqw,72cqh)] leading-none font-semibold tracking-tight whitespace-nowrap [font-kerning:none] tall:top-[8cqh] tall:left-[7cqw] tall:text-[56cqw]"
+            style={{ color: pastel.pink, opacity: opening }}
+          >
+            <span className="sr-only">{`Re: Rezaa, ${job}`}</span>
+            <span ref={mark} aria-hidden className="pr-rain-mark inline-block">
+              Re:
+            </span>
+          </motion.h1>
+          {/* yokogao, “side face”: a profile. The live canvas draws it instead, over this. */}
+          <motion.span
+            ref={word}
+            lang="ja"
+            aria-hidden
+            className="pr-rain-word absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
+            style={{ '--pink': pastel.pink, opacity: live ? 0 : wordOpacity } as MotionStyle}
+          >
+            横顔
+          </motion.span>
+          {!live && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 mix-blend-plus-lighter tall:opacity-50"
+            >
+              <motion.div
+                className="size-full"
+                style={{ background: lightsBackground, opacity: shy }}
+              />
+            </div>
+          )}
+          {still && (
+            <div className="absolute inset-x-0 top-0 h-(--view-h)">
+              <motion.img
+                src={shyStill}
+                width="1192"
+                height="1600"
+                alt=""
+                loading="lazy"
+                // where the canvas's camera puts her (`frameShy`)
+                className="absolute top-[-2%] left-[27%] h-[188%] w-auto max-w-none -translate-x-1/2 upright:top-[1%] upright:left-1/2 upright:h-[92.2%]"
+                style={{ opacity: shy }}
+              />
+            </div>
+          )}
+          {!calm && !deferred && (
+            <LiveRain
+              mark={mark}
+              word={word}
+              landed={phase === 'open'}
+              progress={clearGlass}
+              scroll={progress}
+              reveal={showLive}
+              fail={useStill}
+            />
+          )}
+          <motion.p
+            className="absolute bottom-[8cqh] left-[7.2cqw] z-20 m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
+            style={{ color: pastel.cloud, opacity: intro }}
+          >
+            {`I’m Rezaa, a ${job}.`}
+          </motion.p>
+        </div>
+        {/* between the two stills: the sky's own colours, so one seems to dissolve into it */}
+        {!live && (
+          <motion.div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-30"
+            style={{ background: ground, opacity: mist }}
           />
-        </picture>
-        {phase !== 'open' && (
-          <picture className="pr-rain-glimpse" hidden={deferred}>
-            <source media="(max-aspect-ratio: 9/10)" srcSet={glimpsePortrait} />
-            <img src={glimpseLandscape} alt="" className="absolute inset-0 size-full" />
-          </picture>
         )}
-        {calm && phase === 'open' && <Drizzle />}
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="absolute top-[12cqh] left-[5.5cqw] m-0 text-[min(36cqw,72cqh)] leading-none font-semibold tracking-tight whitespace-nowrap [font-kerning:none] tall:top-[8cqh] tall:left-[7cqw] tall:text-[56cqw]"
-          style={{ color: pastel.pink }}
-        >
-          <span className="sr-only">{`Re: Rezaa, ${job}`}</span>
-          <span ref={mark} aria-hidden className="pr-rain-mark inline-block">
-            Re:
-          </span>
-        </h1>
-        {!calm && !deferred && (
-          <LiveRain
-            mark={mark}
-            landed={phase === 'open'}
-            progress={clearGlass}
-            reveal={reveal}
-            fail={useStill}
-          />
-        )}
-        <p
-          className="absolute bottom-[8cqh] left-[7.2cqw] z-20 m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
-          style={{ color: pastel.cloud }}
-        >
-          {`I’m Rezaa, a ${job}.`}
-        </p>
       </section>
+      {/* at least the stage's height, or a page seen without a phone's toolbar ends before the scroll over it does */}
+      <div ref={below} className="relative z-10 min-h-(--view-h)">
+        {children}
+      </div>
     </>
   )
 }

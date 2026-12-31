@@ -63,9 +63,10 @@ async function loadClip(file, name) {
   return clip
 }
 
-const [idle, grip] = await Promise.all([
+const [idle, grip, shy] = await Promise.all([
   loadClip('ellen-anim-more.glb', 'Idle (story)'),
   loadClip('ellen-anim.glb', 'Idle'),
+  loadClip('ellen-anim-more.glb', 'Shy'),
 ])
 const byName = new Map(
   json.nodes.map((node, i) => [PropertyBinding.sanitizeNodeName(node.name), i]),
@@ -126,7 +127,79 @@ for (const track of idle.tracks) {
   motion.channels.push({ sampler, target: { node, path: 'rotation' } })
 }
 assert(motion.channels.length, 'No idle tracks matched the scene rig')
-json.animations = [motion]
+
+const gesture = { name: 'Shy', samplers: [], channels: [] }
+// out of frame in the close-up, or driven by nothing the scene shows
+const unseen = /Thigh|Calf|Foot|Toe|Ankle|Knee|Skirt|Tail|Belt|Wpn|Prop|Spring|PelvisF?_Fix/
+const paths = { quaternion: 'rotation', position: 'translation', scale: 'scale' }
+const shyCount = Math.ceil(shy.duration * 24) + 1
+const shyTimes = Float32Array.from(
+  { length: shyCount },
+  (_, i) => (i * shy.duration) / (shyCount - 1),
+)
+const moving = accessor(shyTimes, 'SCALAR', shyCount, { min: [0], max: [shy.duration] })
+const held = accessor(new Float32Array(1), 'SCALAR', 1, { min: [0], max: [0] })
+
+function addChannel(sampler, target) {
+  gesture.channels.push({ sampler: gesture.samplers.push(sampler) - 1, target })
+}
+
+for (const track of shy.tracks) {
+  const dot = track.name.lastIndexOf('.')
+  const property = track.name.slice(dot + 1)
+  const node = byName.get(track.name.slice(0, dot))
+  if (!(property in paths) || unseen.test(track.name) || node === undefined) continue
+
+  const turns = property === 'quaternion'
+  const width = turns ? 4 : 3
+  const sample = track.createInterpolant()
+  let values = new Float32Array(shyCount * width)
+  for (const [index, time] of shyTimes.entries()) {
+    const key = sample.evaluate(time)
+    if (turns)
+      pose
+        .fromArray(key)
+        .normalize()
+        .toArray(values, index * width)
+    else values.set(key, index * width)
+  }
+  // A still joint keeps one key: the opening poses it differently.
+  const still = values.every((value, i) => Math.abs(value - values[i % width]) <= 0.001)
+  if (still) values = values.slice(0, width)
+  const count = still ? 1 : shyCount
+  const output = turns
+    ? accessor(
+        Int16Array.from(values, (value) => Math.round(value * 32767)),
+        'VEC4',
+        count,
+        { componentType: 5122, normalized: true },
+      )
+    : accessor(values, 'VEC3', count)
+  addChannel(
+    { input: still ? held : moving, output, interpolation: 'LINEAR' },
+    { node, path: paths[property] },
+  )
+}
+assert(gesture.channels.length, 'No Shy tracks matched the scene rig')
+
+// one track per primitive of the face, all the same
+const face = shy.tracks.find((track) => track.name.endsWith('.morphTargetInfluences'))
+assert(face, 'Shy has no face track')
+assert.equal(face.values.length / face.times.length, 46, 'Unexpected face morph count')
+const faceNode = json.nodes.findIndex((node) => node.name === 'Ellen_Face')
+assert.notEqual(faceNode, -1, 'Missing Ellen_Face')
+addChannel(
+  {
+    input: accessor(face.times, 'SCALAR', face.times.length, {
+      min: [face.times[0]],
+      max: [face.times.at(-1)],
+    }),
+    output: accessor(face.values, 'SCALAR', face.values.length),
+    interpolation: 'LINEAR',
+  },
+  { node: faceNode, path: 'weights' },
+)
+json.animations = [motion, gesture]
 
 const binData = Buffer.concat([...chunks, Buffer.alloc(-size & 3)])
 json.buffers[0].byteLength = binData.length
@@ -146,5 +219,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed four toon maps, two hand poses and ${motion.channels.length} idle tracks into ellen-scene.glb`,
+  `Packed four toon maps, two hand poses, ${motion.channels.length} idle and ${gesture.channels.length} Shy tracks into ellen-scene.glb`,
 )

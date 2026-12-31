@@ -21,6 +21,24 @@ async function holdModel(page: Page) {
   return () => release.abort()
 }
 
+/** How much of `box` is the mark's pink: red over the blue sky. */
+async function pinkPart(page: Page, box: { x: number; y: number; width: number; height: number }) {
+  const shot = await page.screenshot({ clip: box })
+  return page.evaluate(
+    async (png) => {
+      const image = await createImageBitmap(await (await fetch(png)).blob())
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
+      ctx.drawImage(image, 0, 0)
+      const { data } = ctx.getImageData(0, 0, image.width, image.height)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] > 215 && data[i] > data[i + 2] + 8) count++
+      return count / (data.length / 4)
+    },
+    `data:image/png;base64,${shot.toString('base64')}`,
+  )
+}
+
 test.describe('phone layout before hydration', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
@@ -37,6 +55,16 @@ test.describe('phone layout before hydration', () => {
     const line = (await paragraph.boundingBox())!
 
     expect(Math.abs(title.y - line.y)).toBeLessThan(line.height)
+  })
+
+  test('has the About text and a résumé link that can be clicked', async ({ page }) => {
+    await page.goto('/')
+    const title = page.getByRole('heading', { level: 2, name: /^I shape ideas/ })
+    await title.scrollIntoViewIfNeeded()
+    await expect(title).toBeInViewport()
+    const link = page.getByRole('link', { name: 'Download résumé' })
+    await expect(link).toHaveAttribute('href', '/resume.pdf')
+    await link.click({ trial: true })
   })
 })
 
@@ -125,7 +153,7 @@ test('clears the glass as the model arrives, without a content length', async ({
 })
 
 test('flies the title over an opaque live frame, which then keeps it', async ({ page }) => {
-  test.setTimeout(45_000)
+  test.setTimeout(90_000)
   await page.setViewportSize({ width: 480, height: 300 })
   await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
   const frames: { opacity: string; moves: boolean }[] = []
@@ -153,26 +181,85 @@ test('flies the title over an opaque live frame, which then keeps it', async ({ 
   // the last loading step's blur can start in the same frame as the reveal's
   await expect.poll(() => frames.at(-1), { timeout: 20_000 }).toEqual({ opacity: '1', moves: true })
   expect(frames.every((frame) => frame.opacity === '1' && frame.moves)).toBe(true)
-  await expect(page.getByText(splash)).toBeHidden({ timeout: 12_000 })
+  // the software renderer stalls on its first frames, for up to 25 s on a busy machine
+  await expect(page.getByText(splash)).toBeHidden({ timeout: 30_000 })
 
-  // The canvas covers the HTML title, so only a painted one shows: pink is red over blue sky.
+  // The canvas covers the HTML title, so only a painted one shows.
   await page.waitForTimeout(500)
   const box = (await page.locator('h1 > span[aria-hidden]').boundingBox())!
-  const shot = await page.screenshot({ clip: box })
-  const pink = await page.evaluate(
-    async (png) => {
-      const image = await createImageBitmap(await (await fetch(png)).blob())
-      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
-      ctx.drawImage(image, 0, 0)
-      const { data } = ctx.getImageData(0, 0, image.width, image.height)
-      let count = 0
-      for (let i = 0; i < data.length; i += 4)
-        if (data[i] > 215 && data[i] > data[i + 2] + 8) count++
-      return count / (data.length / 4)
-    },
-    `data:image/png;base64,${shot.toString('base64')}`,
-  )
-  expect(pink).toBeGreaterThan(0.08)
+  expect(await pinkPart(page, box)).toBeGreaterThan(0.08)
+})
+
+test('one scroll plays the turn into About, and one scroll back up returns the title', async ({
+  page,
+}) => {
+  test.setTimeout(150_000)
+  await page.setViewportSize({ width: 480, height: 300 })
+  await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
+  const errors: Error[] = []
+  page.on('pageerror', (error) => errors.push(error))
+  await page.goto('/')
+  // the loading and that stall
+  await expect(page.getByText(splash)).toBeHidden({ timeout: 60_000 })
+  await expect(page.locator('main canvas')).toHaveClass(/\bopacity-100\b/)
+  const box = (await page.locator('h1 > span[aria-hidden]').boundingBox())!
+  // the stem of the “R”: below the devtools' button, and clear of her pink skin and hair at About
+  const letter = { x: box.x, y: 72, width: box.width * 0.18, height: 48 }
+
+  const scrolled = () => page.evaluate(() => window.scrollY)
+  await page.mouse.move(240, 150)
+  await page.mouse.wheel(0, 100)
+  await expect.poll(scrolled, { timeout: 15_000 }).toBe(300)
+  await expect(page.getByText(intro, { exact: true })).toHaveCSS('opacity', '0')
+  await expect.poll(() => pinkPart(page, letter), { timeout: 15_000 }).toBeLessThan(0.01)
+  // left of the panel
+  const close = () => page.screenshot({ clip: { x: 0, y: 0, width: 192, height: 300 } })
+  const before = await close()
+  await page.waitForTimeout(1500)
+  expect((await close()).equals(before)).toBe(false)
+
+  await page.mouse.wheel(0, -100)
+  await expect.poll(scrolled, { timeout: 15_000 }).toBe(0)
+  await expect.poll(() => pinkPart(page, letter), { timeout: 15_000 }).toBeGreaterThan(0.08)
+  expect(errors).toEqual([])
+})
+
+test('lets a phone scroll all the way to About with its toolbar collapsed', async ({ page }) => {
+  await page.setViewportSize({ width: 430, height: 932 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.getByText(splash)).toBeHidden()
+  const past = await page.evaluate(() => {
+    const { style } = document.documentElement
+    style.setProperty('--screen', '800px')
+    style.setProperty('--view-h', '932px')
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    return document.querySelector('#about')!.getBoundingClientRect().top
+  })
+  expect(past).toBeLessThanOrEqual(0)
+})
+
+test('shows the close-up as an image in reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const modelRequests: string[] = []
+  page.on('request', (request) => {
+    if (isModelFetch(request)) modelRequests.push(request.url())
+  })
+  await page.goto('/')
+  await expect(page.getByText(splash)).toBeHidden()
+  const image = page.locator('main img[src*="shy"]')
+  const line = page.getByText(intro, { exact: true })
+
+  await page.locator('#about').evaluate((about) => about.scrollIntoView())
+  await expect(image).toHaveCSS('opacity', '1')
+  await expect(image).toHaveJSProperty('naturalWidth', 1192)
+  await expect(line).toHaveCSS('opacity', '0')
+  await expect(page.locator('main canvas')).toHaveCount(0)
+  expect(modelRequests).toEqual([])
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(line).toHaveCSS('opacity', '1')
+  await expect(image).toHaveCSS('opacity', '0')
 })
 
 test('uses moving drizzle over the still in reduced mode and loads 3D only in full mode', async ({

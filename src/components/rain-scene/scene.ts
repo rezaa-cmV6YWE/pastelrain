@@ -7,6 +7,7 @@ import ellenModel from '#/assets/ellen-scene.glb?url'
 
 import { handleRadius, poseEllen } from './ellen'
 import { shadeEllen } from './ellen-toon'
+import { lights } from './lights'
 import { pastel } from './pastel'
 
 export type RainScene = {
@@ -16,10 +17,17 @@ export type RainScene = {
 
 const deg = THREE.MathUtils.degToRad
 const lerp = THREE.MathUtils.lerp
+const smoothstep = THREE.MathUtils.smoothstep
 /** matches the `tall` variant in `src/styles.css` */
 const tallAspect = 0.9
 /** the most pixels drawn: a 2x laptop's five million halved the frame rate */
 const maxPixels = 2.4e6
+/** pixels per CSS px from which edges need less smoothing: a phone's */
+const dense = 1.9
+/** a touch screen's resolution while the page moves between the opening and About */
+const movingDetail = 0.7
+/** how strong About's soft lights are on a tall screen, where they lie behind most of the text */
+const tallLight = 0.5
 /** how far behind her the mark stands */
 const markZ = -1.2
 
@@ -128,22 +136,24 @@ function createShade() {
       renderer: THREE.WebGLRenderer,
       camera: THREE.Camera,
       scene: THREE.Scene,
-      backdrop: readonly THREE.Object3D[],
-      canopy: THREE.Mesh<THREE.BufferGeometry, THREE.Material>,
+      backdrop: THREE.Object3D,
+      canopy: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | null,
     ) {
       renderer.setRenderTarget(targets[0])
-      for (const o of backdrop) o.visible = false
+      backdrop.visible = false
       scene.overrideMaterial = body
       renderer.render(scene, camera)
       scene.overrideMaterial = null
-      for (const o of backdrop) o.visible = true
+      backdrop.visible = true
 
-      const { material } = canopy
-      canopy.material = clear
-      renderer.autoClear = false
-      renderer.render(canopy, camera)
-      renderer.autoClear = true
-      canopy.material = material
+      if (canopy) {
+        const { material } = canopy
+        canopy.material = clear
+        renderer.autoClear = false
+        renderer.render(canopy, camera)
+        renderer.autoClear = true
+        canopy.material = material
+      }
 
       for (const [from, to, x, y] of [
         [targets[0], targets[1], 1 / size.x, 0],
@@ -201,7 +211,22 @@ function createLetters() {
   }
 }
 
-type Shared = { shade: THREE.IUniform; resolution: THREE.IUniform; time: THREE.IUniform }
+type Shared = {
+  shade: THREE.IUniform
+  resolution: THREE.IUniform
+  time: THREE.IUniform
+  /** `createLights`, and how far they are up */
+  lights: THREE.IUniform
+  lit: THREE.IUniform
+}
+
+/** Adds the soft lights at this pixel to a linear colour. */
+const farLight = /* glsl */ `
+  uniform sampler2D lights;
+  uniform float lit;
+  vec3 farLight() {
+    return lit > 0.0 ? texture2D(lights, gl_FragCoord.xy / resolution).rgb * lit : vec3(0.0);
+  }`
 
 /** A soft vertical fade with drifting shadows, under a still paper grain: dark specks, heavy at the top and thinning out by the middle. */
 function createSky(shared: Shared) {
@@ -228,6 +253,7 @@ function createSky(shared: Shared) {
         varying float vY;
         ${patches}
         ${castShadow}
+        ${farLight}
         void main() {
           vec4 sky = sRGBTransferOETF(vec4(mix(dusk, night, smoothstep(0.0, 1.0, vY)), 1.0));
           vec2 at = gl_FragCoord.xy / resolution.y;
@@ -242,6 +268,7 @@ function createSky(shared: Shared) {
           float strength = mix(8.6, 2.6, smoothstep(0.0, 0.6, 1.0 - vY));
           sky.rgb += grain * strength / 255.0;
           gl_FragColor = sRGBTransferEOTF(clamp(sky, 0.0, 1.0));
+          gl_FragColor.rgb += farLight();
         }`,
     }),
   )
@@ -251,12 +278,12 @@ function createSky(shared: Shared) {
 }
 
 /** The rendered scene and its depth, back on screen, for the plastic and the rain to go over. */
-function createScreen(target: THREE.WebGLRenderTarget) {
+function createScreen(target: THREE.WebGLRenderTarget, seen: THREE.IUniform) {
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       depthFunc: THREE.AlwaysDepth,
-      uniforms: { colour: { value: target.texture }, depth: { value: target.depthTexture } },
+      uniforms: { colour: { value: target.texture }, depth: { value: target.depthTexture }, seen },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() {
@@ -265,10 +292,11 @@ function createScreen(target: THREE.WebGLRenderTarget) {
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D colour, depth;
+        uniform vec2 seen;
         varying vec2 vUv;
         void main() {
-          gl_FragColor = texture2D(colour, vUv);
-          gl_FragDepth = texture2D(depth, vUv).r;
+          gl_FragColor = texture2D(colour, vUv * seen);
+          gl_FragDepth = texture2D(depth, vUv * seen).r;
           ${colourspace}
         }`,
     }),
@@ -278,7 +306,7 @@ function createScreen(target: THREE.WebGLRenderTarget) {
   return screen
 }
 
-/** The mark, floating off the sky: it casts a soft shadow, takes hers, and patches of it drift out of focus. */
+/** The mark, or About's word, floating off the sky: it casts a soft shadow, takes hers, and patches of it drift out of focus. */
 function createMark(letters: THREE.Texture, shared: Shared) {
   const mark = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
@@ -288,6 +316,10 @@ function createMark(letters: THREE.Texture, shared: Shared) {
       uniforms: {
         letters: { value: letters },
         weather: { value: -1 },
+        /** 1: faded into the sky */
+        gone: { value: 0 },
+        /** 1: all of it out of focus */
+        haze: { value: 0 },
         /** width over height */
         aspect: { value: 1 },
         pink: { value: new THREE.Color(pastel.pink) },
@@ -303,28 +335,114 @@ function createMark(letters: THREE.Texture, shared: Shared) {
       fragmentShader: /* glsl */ `
         uniform sampler2D letters;
         uniform vec3 pink, night;
-        uniform float aspect, time, weather;
+        uniform float aspect, time, weather, gone, haze;
         varying vec2 vUv;
         ${patches}
         ${castShadow}
+        ${farLight}
 
         void main() {
           if (weather < 0.0) discard;
           vec2 at = vUv * vec2(aspect, 1.0);
           float focus = patches(at * 2.6 + vec2(time * 0.09, 7.0 - time * 0.05));
-          float blur = smoothstep(0.55, 0.9, focus) * 2.0 * weather;
+          float blur = mix(smoothstep(0.55, 0.9, focus) * weather, 1.0, haze) * 2.0;
           vec4 depths = texture2D(letters, vUv);
           float ink = mix(mix(depths.r, depths.g, min(blur, 1.0)), depths.b, max(blur - 1.0, 0.0));
           float shadow = texture2D(letters, vUv + vec2(-0.012 / aspect, 0.028)).a * 0.5 * weather;
           vec3 colour = pink * (1.0 - vec3(0.62, 0.62, 0.4) * castShadow(0.03) * weather);
           float alpha = ink + (1.0 - ink) * shadow;
-          gl_FragColor = vec4(mix(night * 0.35, colour, ink / max(alpha, 0.001)), alpha);
+          gl_FragColor = vec4(mix(night * 0.35, colour, ink / max(alpha, 0.001)) + farLight(), alpha * (1.0 - gone));
           ${colourspace}
         }`,
     }),
   )
   mark.renderOrder = -5
   return mark
+}
+
+/**
+ * Far lights behind About, out of focus and drifting, for `farLight`. Drawn small: blended straight
+ * onto the antialiased scene, their wide washes cost it 4 ms a frame at 2x.
+ */
+function createLights(time: THREE.IUniform) {
+  // the washes are too faint for eight bits
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+  })
+  const aspect = { value: 1 }
+  const quad = new THREE.PlaneGeometry(2, 2)
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.index = quad.index
+  geometry.setAttribute('position', quad.attributes.position)
+  const spots = lights.flatMap(({ x, y, r, alpha }) => [x, y, r, alpha])
+  const tints = lights.flatMap(({ colour, edge }) => [...new THREE.Color(colour).toArray(), edge])
+  geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots), 4))
+  geometry.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(tints), 4))
+  geometry.instanceCount = lights.length
+  const mesh = new THREE.Mesh(
+    geometry,
+    new THREE.ShaderMaterial({
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: { aspect, time },
+      vertexShader: /* glsl */ `
+        attribute vec4 spot;
+        // its colour, and where it starts to fade
+        attribute vec4 tint;
+        uniform float aspect, time;
+        varying vec2 vAt;
+        varying vec4 vColour;
+        varying float vEdge;
+        void main() {
+          float phase = spot.x * 40.0 + spot.y * 17.0;
+          // in screen heights, y down
+          vec2 at = vec2(spot.x * aspect, spot.y);
+          at += vec2(sin(time * 0.17 + phase), cos(time * 0.13 + phase * 1.7)) * 0.022;
+          at += position.xy * spot.z;
+          gl_Position = vec4(at.x * 2.0 / aspect - 1.0, 1.0 - at.y * 2.0, 0.0, 1.0);
+          vAt = position.xy;
+          vEdge = tint.a;
+          vColour = vec4(tint.rgb, spot.w * (0.82 + 0.18 * sin(time * 0.5 + phase)));
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vAt;
+        varying vec4 vColour;
+        varying float vEdge;
+        void main() {
+          gl_FragColor = vec4(vColour.rgb, vColour.a * (1.0 - smoothstep(vEdge, 1.0, length(vAt))));
+        }`,
+      // y is flipped
+      side: THREE.DoubleSide,
+    }),
+  )
+  mesh.frustumCulled = false
+  const camera = new THREE.Camera()
+  return {
+    texture: target.texture,
+    setSize(w: number, h: number) {
+      aspect.value = w / h
+      target.setSize(Math.round(512 * aspect.value), 512)
+    },
+    render(renderer: THREE.WebGLRenderer) {
+      renderer.setRenderTarget(target)
+      renderer.render(mesh, camera)
+    },
+    async compile(renderer: THREE.WebGLRenderer) {
+      // the program depends on the target
+      renderer.setRenderTarget(target)
+      const compiled = renderer.compileAsync(mesh, camera)
+      renderer.setRenderTarget(null)
+      await compiled
+    },
+    dispose() {
+      target.dispose()
+      geometry.dispose()
+      mesh.material.dispose()
+    },
+  }
 }
 
 /* The umbrella, in metres, apex up: eight clear panels between white ribs. */
@@ -423,6 +541,7 @@ function plasticMaterial(
   behind: THREE.Texture,
   misty: THREE.Texture,
   { resolution, time }: Shared,
+  seen: THREE.IUniform,
 ) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
@@ -432,6 +551,7 @@ function plasticMaterial(
     uniforms: {
       behind: { value: behind },
       misty: { value: misty },
+      seen,
       resolution,
       time,
       cloud: { value: new THREE.Color(pastel.cloud) },
@@ -453,7 +573,7 @@ function plasticMaterial(
       }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D behind, misty;
-      uniform vec2 resolution;
+      uniform vec2 resolution, seen;
       uniform float time;
       uniform vec3 cloud, pink, mint, lilac, sky;
       varying vec2 vUv;
@@ -510,7 +630,7 @@ function plasticMaterial(
         // beads wipe the mist off, rivulets only thin it
         float mist = smoothstep(0.45, 0.85, patches(vLocal.xz * 7.0 + 4.0));
         mist *= 1.0 - max(max(big.z, small.z), run.y * 0.35);
-        vec3 c = mix(texture2D(behind, at).rgb, texture2D(misty, at).rgb, min(1.0, mist * 1.6));
+        vec3 c = mix(texture2D(behind, clamp(at, 0.0, 0.999) * seen).rgb, texture2D(misty, at).rgb, min(1.0, mist * 1.6));
         c = mix(c, mix(lilac, sky, 0.5), mist * 0.13);
 
         vec3 film = mix(pink, mint, 0.5 + 0.5 * sin(fresnel * 9.0 + vUv.x * 0.8));
@@ -545,10 +665,12 @@ function createRain(count: number, time: THREE.IUniform) {
       colours: { value: [pink, lilac, mint, butter, sky].map((c) => new THREE.Color(c)) },
       canopy: { value: new THREE.Vector3() },
       canopyUp: { value: new THREE.Vector3() },
+      /** 1: all of it; 0: it has stopped */
+      amount: { value: 1 },
     },
     vertexShader: /* glsl */ `
       attribute vec4 seed;
-      uniform float time;
+      uniform float time, amount;
       uniform vec3 colours[5], canopy, canopyUp;
       varying vec2 vAt;
       varying vec4 vColour;
@@ -570,6 +692,7 @@ function createRain(count: number, time: THREE.IUniform) {
         float dry = step(over, 0.04) * step(length(from - canopyUp * over), ${radius + 0.08});
         vColour.rgb = colours[int(floor(fract(seed.x * 37.7 + seed.y * 11.3) * 5.0))];
         vColour.a = (1.0 - dry) * mix(0.75, 0.3, smoothstep(2.0, 6.5, -view.z)) / (1.0 + 2.0 * vBlur);
+        vColour.a *= smoothstep(0.0, 0.15, amount - fract(seed.z * 53.7) * 0.85);
       }`,
     fragmentShader: /* glsl */ `
       varying vec2 vAt;
@@ -589,7 +712,7 @@ function createRain(count: number, time: THREE.IUniform) {
   return rain
 }
 
-/** The mark drawn exactly as `el` renders it, so the canvas can take over from the HTML unseen. */
+/** `el`'s text drawn exactly as it renders, so the canvas can take over from the HTML unseen; vertical text only roughly. */
 function drawMark(el: HTMLElement, pad: number, ratio: number) {
   const box = el.getBoundingClientRect()
   const style = getComputedStyle(el)
@@ -602,6 +725,14 @@ function drawMark(el: HTMLElement, pad: number, ratio: number) {
   ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
   ctx.fillStyle = pastel.pink
   const text = el.innerText
+  if (style.writingMode === 'vertical-rl') {
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const size = box.height / text.length
+    for (let i = 0; i < text.length; i++)
+      ctx.fillText(text[i], pad + box.width / 2, pad + size * (i + 0.5))
+    return canvas
+  }
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText(text)
   const baseline = pad + (box.height - ascent - descent) / 2 + ascent
   // letter by letter: Safari's canvas has no dependable letterSpacing (kerning is off in the HTML)
@@ -661,21 +792,36 @@ async function downloadEllen(signal: AbortSignal, progress: (part: number) => vo
   return new Response(counted).arrayBuffer()
 }
 
-/** Prepares the first frame, reporting `progress` from 0 to 1; the scene starts moving after the title lands. */
+/**
+ * Prepares the first frame, reporting `progress` from 0 to 1; the scene starts moving after the title lands.
+ * `scrolled` goes from 0 at the opening to 1 at About: the rain stops, the umbrella lifts out of her hand and she turns
+ * around into the close-up, all of it placed by `scrolled` alone, so it plays back the same way. `mark` melts away,
+ * and `word` comes up behind About's slip of glass, or beside her head on a tall screen.
+ */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
   mark: HTMLElement,
+  word: HTMLElement,
   left: AbortSignal,
   progress: (part: number) => void,
+  scrolled: () => number,
 ): Promise<RainScene | null> {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  const density = () => {
+    const { clientWidth, clientHeight } = canvas
+    return Math.min(window.devicePixelRatio, 2, Math.sqrt(maxPixels / (clientWidth * clientHeight)))
+  }
+  // a phone's pixels are too small for its edges to need it: it nearly doubled a frame there
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: density() < dense })
 
   const markStyle = getComputedStyle(mark)
   const [gltf] = await Promise.all([
     downloadEllen(left, (part) => progress(part * 0.75)).then((model) =>
       new GLTFLoader().parseAsync(model, ''),
     ),
-    document.fonts.load(`${markStyle.fontWeight} 100px ${markStyle.fontFamily}`, 'Re:'),
+    document.fonts.load(
+      `${markStyle.fontWeight} 100px ${markStyle.fontFamily}`,
+      `Re:${word.textContent}`,
+    ),
   ]).catch((error: unknown) => {
     renderer.dispose()
     throw error
@@ -697,28 +843,43 @@ export async function createRainScene(
     return null
   }
   progress(0.85)
-  const ellen = poseEllen(model, gltf.animations[0])
+  const clip = (name: string) => {
+    const found = gltf.animations.find((animation) => animation.name === name)
+    if (!found) throw new Error(`Ellen's file is missing the ${name} clip`)
+    return found
+  }
+  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'))
   model.traverse((o) => {
     o.frustumCulled = false
   })
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 20)
+  const camera = new THREE.PerspectiveCamera()
+  camera.near = 0.1
+  camera.far = 20
   const key = new THREE.DirectionalLight('#fff1f6', 2)
   key.position.set(-1.5, 2.2, 2.5)
   const shade = createShade()
+  const clock = { value: 0 }
+  const far = createLights(clock)
   const shared = {
     shade: { value: shade.texture },
     resolution: { value: new THREE.Vector2() },
-    time: { value: 0 },
+    time: clock,
+    lights: { value: far.texture },
+    lit: { value: 0 },
   }
   const sky = createSky(shared)
-  scene.add(new THREE.AmbientLight('#aebbe8', 1.5), key, sky, model)
+  scene.add(new THREE.AmbientLight('#aebbe8', 1.5), key, model)
 
   const letters = createLetters()
   const markPlane = createMark(letters.texture, shared)
   const markWeather = markPlane.material.uniforms.weather
-  scene.add(markPlane)
+  const wordLetters = createLetters()
+  const wordPlane = createMark(wordLetters.texture, shared)
+  wordPlane.material.uniforms.weather.value = 1
+  const backdrop = new THREE.Group().add(sky, markPlane, wordPlane)
+  scene.add(backdrop)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
   const wet = new THREE.Scene()
@@ -728,15 +889,18 @@ export async function createRainScene(
     colorSpace: THREE.SRGBColorSpace,
     depthTexture: new THREE.DepthTexture(1, 1),
   })
+  // how much of it is drawn: less while a phone moves
+  const seen = { value: new THREE.Vector2(1, 1) }
   // a small blurred copy, for the mist on the plastic
   const misty = new THREE.WebGLRenderTarget(1, 1, {
     colorSpace: THREE.SRGBColorSpace,
     depthBuffer: false,
   })
   const mist = createPass(
-    { map: { value: behind.texture }, aspect: { value: 1 } },
+    { map: { value: behind.texture }, aspect: { value: 1 }, seen },
     /* glsl */ `
       uniform sampler2D map;
+      uniform vec2 seen;
       uniform float aspect;
       varying vec2 vUv;
       void main() {
@@ -744,17 +908,17 @@ export async function createRainScene(
         for (int i = 0; i < 24; i++) {
           float a = float(i) * 2.39996;
           vec2 o = vec2(cos(a) / aspect, sin(a)) * sqrt((float(i) + 0.5) / 24.0) * 0.013;
-          sum += texture2D(map, vUv + o).rgb;
+          sum += texture2D(map, clamp(vUv + o, 0.0, 0.999) * seen).rgb;
         }
         gl_FragColor = vec4(sum / 24.0, 1.0);
       }`,
   )
   const canopy = new THREE.Mesh(
     canopyGeometry(),
-    plasticMaterial(behind.texture, misty.texture, shared),
+    plasticMaterial(behind.texture, misty.texture, shared, seen),
   )
   const rain = createRain(1100, shared.time)
-  wet.add(createScreen(behind), canopy, rain)
+  wet.add(createScreen(behind, seen), canopy, rain)
 
   // it turns about her fist
   const umbrella = new THREE.Group()
@@ -778,71 +942,159 @@ export async function createRainScene(
   const input = canvas.parentElement!
   const to = (away: number, looking: number) => lerp(away, looking, turn)
 
+  let w = 1
+  let h = 1
+  let tall = false
+  let ratio = 1
+  const touch = window.matchMedia('(pointer: coarse)')
+  let detail = 1
+  let shadeDue = true
+  let framed = -1
+  let shyTime = 0
+
+  /**
+   * At 0 she stands right of the middle, or low on a tall screen, clear of the mark; at 1 her
+   * shoulders and head fill the left, or the top of a tall screen, clear of the text.
+   */
+  function frameCamera(p: number) {
+    framed = p
+    const near = smoothstep(p, 0.05, 1)
+    const fov = lerp(26, 20, near)
+    // the height of the world on screen, closing in at a steady rate
+    const span = tall ? 1.431 * (1.02 / 1.431) ** near : 1.27 * (0.5 / 1.27) ** near
+    camera.fov = fov
+    camera.position.set(
+      0.03 * near,
+      tall ? lerp(1.3, 1.14, near) : lerp(1.42, 1.38, near),
+      span / 2 / Math.tan(deg(fov / 2)),
+    )
+    // out of the way before the text gets there
+    const x = tall ? 0 : lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)) * w
+    const y = tall ? lerp(-0.25, 0, near) * h : 0
+    camera.setViewOffset(w, h, x, y, w, h)
+  }
+
+  /** Puts `plane` where `el` is on screen, `pad` px larger all round, seen through the camera as it is now. */
+  function placeOver(el: HTMLElement, plane: THREE.Object3D, pad: number) {
+    const view = canvas.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    const { offsetX, offsetY } = camera.view!
+    const unit = (2 * (camera.position.z - markZ) * Math.tan(deg(camera.fov / 2))) / h
+    plane.scale.set((box.width + pad * 2) * unit, (box.height + pad * 2) * unit, 1)
+    plane.position.set(
+      camera.position.x + (box.left - view.left + box.width / 2 + offsetX - w / 2) * unit,
+      camera.position.y - (box.top - view.top + box.height / 2 + offsetY - h / 2) * unit,
+      markZ,
+    )
+  }
+
   function advance(dt: number) {
+    const p = scrolled()
+    if (p !== framed) frameCamera(p)
+    // a scroll position can rest a fraction of a pixel short
+    detail = touch.matches && p > 0.002 && p < 0.998 ? movingDetail : 1
     time += dt
+    shared.time.value = time
     if (markWeather.value >= 0 && markWeather.value < 1)
       markWeather.value = Math.min(1, markWeather.value + dt / 0.35)
+    const { amount } = rain.material.uniforms
+    amount.value = 1 - smoothstep(p, 0, 0.45)
+    rain.visible = amount.value > 0
+    const { gone, haze } = markPlane.material.uniforms
+    gone.value = smoothstep(p, 0.04, 0.45)
+    haze.value = Math.min(1, gone.value * 1.6)
+    markPlane.visible = gone.value < 1
+    const come = smoothstep(p, 0.45, 0.98)
+    wordPlane.visible = come > 0
+    shared.lit.value = come * (tall ? tallLight : 1)
+    wordPlane.material.uniforms.gone.value = 1 - 0.55 * come
+    wordPlane.material.uniforms.haze.value = 1 - 0.75 * come
+    /** the umbrella's way up out of the frame */
+    const lift = THREE.MathUtils.clamp((p - 0.04) / 0.5, 0, 1) ** 2
+    umbrella.visible = canopy.visible = lift < 1
+    const spin = smoothstep(p, 0.08, 0.86)
+    const part = smoothstep(p, 0.06, 0.75)
+    const raise = smoothstep(p, 0.5, 0.96)
+
     follow.lerp(pointer, 1 - Math.exp(-dt * 5))
     const breath = Math.sin(time * 1.5)
     if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
     const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
-    ellen.update(turn, time, dt, follow, lids, false)
-    ellen.orientFace(toon.light, toon.faceLight)
+    ellen.update(turn, time, dt, follow, lids, false, spin)
     umbrella.rotation.set(
       deg(to(42, 4) + breath * 0.8),
       0,
       deg(to(4, -8) + Math.sin(time * 0.9) * 1.2),
     )
-    shared.time.value = time
     const up = rain.material.uniforms.canopyUp.value
       .set(0, 1, 0)
       .applyQuaternion(umbrella.quaternion)
     ellen.attachUmbrella(umbrella.position, up)
+    if (lift > 0) {
+      umbrella.position.x -= lift * 0.25
+      umbrella.position.y += lift * 1.7
+      umbrella.rotation.z += deg(16 * lift)
+      up.set(0, 1, 0).applyQuaternion(umbrella.quaternion)
+    }
+    // the hand snaps up in the clip's first moments, so the scroll raises it and the clip goes on from there
+    shyTime = raise === 0 ? 0.5 : shyTime + dt
+    if (part > 0) ellen.shy(shyTime, part, raise, spin, tall ? 8 : 14)
+    ellen.orientFace(toon.light, toon.faceLight)
     canopy.quaternion.copy(umbrella.quaternion)
     canopy.position.copy(umbrella.position).addScaledVector(up, grip)
     rain.material.uniforms.canopy.value.copy(canopy.position)
   }
 
   function render() {
-    shade.render(renderer, camera, scene, [sky, markPlane], canopy)
+    if (shared.lit.value > 0) far.render(renderer)
+    // drawing her twice is dear, and a shadow this soft can be a frame late
+    if (shadeDue) shade.render(renderer, camera, scene, backdrop, canopy.visible ? canopy : null)
+    shadeDue = !shadeDue
+
+    const across = Math.round(canvas.width * detail)
+    const down = Math.round(canvas.height * detail)
+    seen.value.set(across / canvas.width, down / canvas.height)
+    sky.material.uniforms.ratio.value = Math.max(1, ratio * detail)
+    shared.resolution.value.set(across, down)
+    behind.viewport.set(0, 0, across, down)
     renderer.setRenderTarget(behind)
     renderer.render(scene, camera)
-    mist.render(renderer, misty)
+    shared.resolution.value.set(canvas.width, canvas.height)
+    if (canopy.visible) mist.render(renderer, misty)
     renderer.setRenderTarget(null)
     renderer.render(wet, camera)
   }
 
   function layout() {
-    const { clientWidth: w, clientHeight: h } = canvas
-    const tall = w / h < tallAspect
-    const ratio = Math.min(window.devicePixelRatio, 2, Math.sqrt(maxPixels / (w * h)))
-    sky.material.uniforms.ratio.value = Math.max(1, ratio)
+    w = canvas.clientWidth
+    h = canvas.clientHeight
+    // the canvas runs on under a phone's toolbar; the text is laid out in its parent
+    tall = w / input.clientHeight <= tallAspect
+    ratio = density()
     renderer.setPixelRatio(ratio)
     renderer.setSize(w, h, false)
-    renderer.getDrawingBufferSize(shared.resolution.value)
+    behind.samples = ratio < dense ? 4 : 2
     behind.setSize(canvas.width, canvas.height)
+    shadeDue = true
     shade.setSize(w, h)
+    far.setSize(w, h)
     misty.setSize(Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4))
     mist.uniforms.aspect.value = w / h
-    camera.position.set(0, tall ? 1.3 : 1.42, tall ? 3.1 : 2.75)
-    // she stands right of the middle, or low on a tall screen, clear of the mark
-    const shift = { x: tall ? 0 : -w * 0.2, y: tall ? -h * 0.25 : 0 }
-    camera.setViewOffset(w, h, shift.x, shift.y, w, h)
-
-    const view = canvas.getBoundingClientRect()
-    const box = mark.getBoundingClientRect()
     // room for the letters' shadow and blur
-    const pad = box.height * 0.12
+    const pad = mark.getBoundingClientRect().height * 0.12
     const image = drawMark(mark, pad, ratio)
     letters.draw(renderer, image)
     markPlane.material.uniforms.aspect.value = image.width / image.height
-    const unit = (2 * (camera.position.z - markZ) * Math.tan(deg(camera.fov / 2))) / h
-    markPlane.scale.set((box.width + pad * 2) * unit, (box.height + pad * 2) * unit, 1)
-    markPlane.position.set(
-      (box.left - view.left + box.width / 2 + shift.x - w / 2) * unit,
-      camera.position.y - (box.top - view.top + box.height / 2 + shift.y - h / 2) * unit,
-      markZ,
-    )
+    // both stand still in the world: the mark where the opening's camera sees it, the word where About's does
+    frameCamera(0)
+    placeOver(mark, markPlane, pad)
+    const room = word.getBoundingClientRect().width * 0.2
+    const drawn = drawMark(word, room, ratio)
+    wordLetters.draw(renderer, drawn)
+    wordPlane.material.uniforms.aspect.value = drawn.width / drawn.height
+    frameCamera(1)
+    placeOver(word, wordPlane, room)
+    frameCamera(scrolled())
   }
 
   let raf = 0
@@ -899,7 +1151,7 @@ export async function createRainScene(
     window.removeEventListener('blur', centerPointer)
     observer.disconnect()
     disposeMeshes(scene, wet)
-    for (const o of [letters, shade, mist, misty, behind]) o.dispose()
+    for (const o of [letters, wordLetters, far, shade, mist, misty, behind]) o.dispose()
     renderer.dispose()
   }
 
@@ -909,12 +1161,14 @@ export async function createRainScene(
     renderer.setRenderTarget(behind)
     const compiled = renderer.compileAsync(scene, camera)
     renderer.setRenderTarget(null)
-    await Promise.all([compiled, renderer.compileAsync(wet, camera)])
+    await Promise.all([compiled, renderer.compileAsync(wet, camera), far.compile(renderer)])
     if (left.aborted) {
       dispose()
       return null
     }
     advance(0)
+    // first seen halfway to About, where a first use would freeze a frame
+    far.render(renderer)
     render()
     progress(1)
   } catch (error) {

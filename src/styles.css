@@ -17,6 +17,9 @@
 /* a tall screen; `tallAspect` in `rain-scene/scene.ts` matches it */
 @custom-variant tall (@container (max-aspect-ratio: 9/10));
 
+/* the same for a section as tall as its content, which can't be a size container */
+@custom-variant upright (@media (max-aspect-ratio: 9/10));
+
 /* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads */
 .pr-rain-glass {
   backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
@@ -102,6 +105,84 @@
   }
   100% {
     transform: translateY(25%);
+  }
+}
+
+/* The width of About's slip of glass, which the word behind it is placed by. */
+:root {
+  --slip: clamp(20rem, 26cqw, 30rem);
+}
+
+/*
+ * The word behind About's glass (`about/index.tsx`) on a wide screen, the slip's right edge across
+ * it. Out of focus through a shadow, not a filter.
+ */
+.pr-rain-word {
+  font-size: min(40cqh, 26cqw);
+  top: 50cqh;
+  left: min(calc(54cqw + var(--slip) - 0.52em), calc(98.8cqw - 1em));
+  translate: 0 -50%;
+  color: transparent;
+  text-shadow: 0 0 0.03em var(--pink);
+}
+
+/* on a tall one, beside her head, below the motion switch */
+@container (max-aspect-ratio: 9/10) {
+  .pr-rain-word {
+    font-size: min(30cqw, 22cqh);
+    top: 4.25rem;
+    right: 3cqw;
+    left: auto;
+    translate: none;
+  }
+}
+
+/*
+ * About's slip of glass. Its layers are siblings: a blur inside a blurred element can't see the page.
+ * All of it is clear and polished, which its rim leaves showing; the rest is under the fog.
+ */
+.pr-slip {
+  --rim: 7px;
+  --pad: 1.5rem;
+}
+
+.pr-slip-glass {
+  border-radius: 6px;
+  backdrop-filter: blur(1.5px) brightness(1.18) saturate(1.35);
+  background-image: linear-gradient(
+    128deg,
+    color-mix(in srgb, var(--cloud) 20%, transparent),
+    color-mix(in srgb, var(--cloud) 3%, transparent) 38% 72%,
+    color-mix(in srgb, var(--cloud) 12%, transparent)
+  );
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--cloud) 62%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--cloud) 26%, transparent),
+    3px 6px 12px -4px rgb(22 32 74 / 0.4),
+    20px 34px 60px -14px rgb(22 32 74 / 0.6);
+}
+
+.pr-slip-fog {
+  border: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+  border-radius: 2px;
+  backdrop-filter: blur(18px);
+  background-color: color-mix(in srgb, var(--night) 66%, transparent);
+}
+
+.pr-slip-foot {
+  border-top: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+}
+
+/* her white apron is behind the text here */
+@media (max-aspect-ratio: 9/10) {
+  .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 77%, transparent);
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 90%, transparent);
   }
 }
 
@@ -242,6 +323,13 @@ html {
 
 body {
   margin: 0;
+}
+
+/* while a scroll plays (`rain-scene/play.ts`): only this stops a phone's fling */
+@media (pointer: coarse) {
+  html.pr-playing {
+    overflow: hidden;
+  }
 }
 
 /*

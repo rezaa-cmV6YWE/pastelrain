@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import type { MotionValue } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { getMotionMode, isCalm, markSlow, probeFrames } from '#/components/scene-kit/motion-mode'
@@ -7,14 +8,20 @@ import type { RainScene } from './scene'
 
 export function LiveRain({
   mark,
+  word,
   landed,
   progress,
+  scroll,
   reveal,
   fail,
 }: {
   mark: RefObject<HTMLSpanElement | null>
+  /** the word behind About's slip of glass */
+  word: RefObject<HTMLSpanElement | null>
   landed: boolean
   progress: (part: number) => void
+  /** 0 at the opening, 1 at About */
+  scroll: MotionValue<number>
   reveal: () => void
   fail: () => void
 }) {
@@ -39,8 +46,15 @@ export function LiveRain({
     let prepared: RainScene | null = null
     const load = async () => {
       const { createRainScene } = await import('./scene')
-      if (left.signal.aborted || !canvas.current || !mark.current) return
-      prepared = await createRainScene(canvas.current, mark.current, left.signal, progress)
+      if (left.signal.aborted || !canvas.current || !mark.current || !word.current) return
+      prepared = await createRainScene(
+        canvas.current,
+        mark.current,
+        word.current,
+        left.signal,
+        progress,
+        () => scroll.get(),
+      )
       if (left.signal.aborted) prepared?.dispose()
       else if (prepared) {
         setScene(prepared)
@@ -56,14 +70,14 @@ export function LiveRain({
       left.abort()
       prepared?.dispose()
     }
-  }, [mark, progress, reveal, fail])
+  }, [mark, word, progress, scroll, reveal, fail])
 
   return (
     <canvas
       ref={canvas}
       aria-hidden
       className={cn(
-        'absolute inset-0 z-10 size-full',
+        'absolute inset-x-0 top-0 z-10 h-(--view-h) w-full',
         scene ? 'opacity-100' : 'opacity-0',
         fades && 'transition-opacity duration-500',
       )}
