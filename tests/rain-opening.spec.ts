@@ -3,10 +3,11 @@ import { once } from 'node:events'
 import { expect, test } from '@playwright/test'
 import type { Page, Request } from '@playwright/test'
 
+import { openFull, pinkPart, scrolled, splash } from './page'
+
 const intro = 'I’m Rezaa, a software engineer.'
 const accessibleTitle = /^Re: Rezaa, software engineer$/i
 const model = /\/ellen-scene(?:-[\w-]+)?\.glb(?:\?.*)?$/
-const splash = 'Loading the rain…'
 const isModelFetch = (request: Request) =>
   request.resourceType() === 'fetch' && model.test(request.url())
 
@@ -19,24 +20,6 @@ async function holdModel(page: Page) {
     return route.abort('failed')
   })
   return () => release.abort()
-}
-
-/** How much of `box` is the mark's pink: red over the blue sky. */
-async function pinkPart(page: Page, box: { x: number; y: number; width: number; height: number }) {
-  const shot = await page.screenshot({ clip: box })
-  return page.evaluate(
-    async (png) => {
-      const image = await createImageBitmap(await (await fetch(png)).blob())
-      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
-      ctx.drawImage(image, 0, 0)
-      const { data } = ctx.getImageData(0, 0, image.width, image.height)
-      let count = 0
-      for (let i = 0; i < data.length; i += 4)
-        if (data[i] > 215 && data[i] > data[i + 2] + 8) count++
-      return count / (data.length / 4)
-    },
-    `data:image/png;base64,${shot.toString('base64')}`,
-  )
 }
 
 test.describe('phone layout before hydration', () => {
@@ -195,21 +178,16 @@ test('one scroll plays the turn into About, and one scroll back up returns the t
 }) => {
   test.setTimeout(150_000)
   await page.setViewportSize({ width: 480, height: 300 })
-  await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
-  await page.goto('/')
-  // the loading and that stall
-  await expect(page.getByText(splash)).toBeHidden({ timeout: 60_000 })
-  await expect(page.locator('main canvas')).toHaveClass(/\bopacity-100\b/)
+  await openFull(page)
   const box = (await page.locator('h1 > span[aria-hidden]').boundingBox())!
   // the stem of the “R”: below the devtools' button, and clear of her pink skin and hair at About
   const letter = { x: box.x, y: 72, width: box.width * 0.18, height: 48 }
 
-  const scrolled = () => page.evaluate(() => window.scrollY)
   await page.mouse.move(240, 150)
   await page.mouse.wheel(0, 100)
-  await expect.poll(scrolled, { timeout: 15_000 }).toBe(300)
+  await expect.poll(() => scrolled(page), { timeout: 15_000 }).toBe(300)
   await expect(page.getByText(intro, { exact: true })).toHaveCSS('opacity', '0')
   await expect.poll(() => pinkPart(page, letter), { timeout: 15_000 }).toBeLessThan(0.01)
   // left of the panel
@@ -219,12 +197,14 @@ test('one scroll plays the turn into About, and one scroll back up returns the t
   expect((await close()).equals(before)).toBe(false)
 
   await page.mouse.wheel(0, -100)
-  await expect.poll(scrolled, { timeout: 15_000 }).toBe(0)
+  await expect.poll(() => scrolled(page), { timeout: 15_000 }).toBe(0)
   await expect.poll(() => pinkPart(page, letter), { timeout: 15_000 }).toBeGreaterThan(0.08)
   expect(errors).toEqual([])
 })
 
-test('lets a phone scroll all the way to About with its toolbar collapsed', async ({ page }) => {
+test('lets a phone scroll all the way to the last section with its toolbar collapsed', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 430, height: 932 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
@@ -234,7 +214,7 @@ test('lets a phone scroll all the way to About with its toolbar collapsed', asyn
     style.setProperty('--screen', '800px')
     style.setProperty('--view-h', '932px')
     window.scrollTo(0, document.documentElement.scrollHeight)
-    return document.querySelector('#about')!.getBoundingClientRect().top
+    return document.querySelector('#skills')!.getBoundingClientRect().top
   })
   expect(past).toBeLessThanOrEqual(0)
 })

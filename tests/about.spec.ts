@@ -1,65 +1,15 @@
 import { readFile } from 'node:fs/promises'
 
 import { expect, test } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
-const splash = 'Loading the rain…'
+import { contrast, openCalm, openFull, scrolled, settled, splash, swiper } from './page'
+
 const about = (page: Page) => page.locator('#about')
 const hello = (page: Page) => about(page).getByRole('link', { name: 'Say hello' })
 const resume = (page: Page) => about(page).getByRole('link', { name: 'Download résumé' })
 const inAbout = (page: Page) =>
   page.evaluate(() => document.querySelector('#about')!.contains(document.activeElement))
-
-async function openCalm(page: Page) {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
-  await expect(page.getByText(splash)).toBeHidden()
-}
-
-/** Waits out the fade of a link's colour. */
-const settled = (link: Locator) =>
-  link.evaluate((el) =>
-    Promise.allSettled(el.getAnimations({ subtree: true }).map((fade) => fade.finished)),
-  )
-
-/** The text's contrast with the brightest pixel behind it, as rendered. */
-async function contrast(page: Page, text: Locator) {
-  await settled(text)
-  const { colour, clip } = await text.evaluate((el) => {
-    const range = document.createRange()
-    range.selectNodeContents(el)
-    const { x, y, width, height } = range.getBoundingClientRect()
-    return { colour: getComputedStyle(el).color, clip: { x, y, width, height } }
-  })
-  const hidden = await page.addStyleTag({
-    content: '#about * { color: transparent !important; transition: none !important }',
-  })
-  const shot = await page.screenshot({ clip })
-  await hidden.evaluate((style) => (style as Element).remove())
-  return page.evaluate(
-    async ([png, ink]) => {
-      const image = await createImageBitmap(await (await fetch(png)).blob())
-      const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!
-      const brightest = () => {
-        const { data } = ctx.getImageData(0, 0, image.width, image.height)
-        let most = 0
-        for (let i = 0; i < data.length; i += 4) {
-          const [r, g, b] = [data[i], data[i + 1], data[i + 2]].map((byte) =>
-            byte <= 10 ? byte / 255 / 12.92 : ((byte / 255 + 0.055) / 1.055) ** 2.4,
-          )
-          most = Math.max(most, 0.2126 * r + 0.7152 * g + 0.0722 * b)
-        }
-        return most
-      }
-      ctx.drawImage(image, 0, 0)
-      const behind = brightest()
-      ctx.fillStyle = ink
-      ctx.fillRect(0, 0, image.width, image.height)
-      return (brightest() + 0.05) / (behind + 0.05)
-    },
-    [`data:image/png;base64,${shot.toString('base64')}`, colour],
-  )
-}
 
 for (const [width, height] of [
   [1440, 900],
@@ -170,26 +120,13 @@ test.describe('on a touch screen', () => {
     page,
   }) => {
     test.setTimeout(150_000)
-    await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
-    await page.goto('/')
-    // the loading and the software renderer's stall
-    await expect(page.getByText(splash)).toBeHidden({ timeout: 60_000 })
-    await expect(page.locator('main canvas')).toHaveClass(/\bopacity-100\b/)
-
-    const client = await page.context().newCDPSession(page)
-    const swipe = async (from: number, to: number) => {
-      const at = (part: number) => [{ x: 150, y: from + (to - from) * part }]
-      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) })
-      for (const part of [0.25, 0.5, 0.75, 1])
-        await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(part) })
-      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    }
-    const scrolled = () => page.evaluate(() => window.scrollY)
+    await openFull(page)
+    const swipe = await swiper(page)
 
     await swipe(360, 240)
-    await expect.poll(scrolled, { timeout: 15_000 }).toBe(480)
+    await expect.poll(() => scrolled(page), { timeout: 15_000 }).toBe(480)
     await expect(about(page).getByRole('heading', { level: 2 })).toBeInViewport()
     await swipe(120, 240)
-    await expect.poll(scrolled, { timeout: 15_000 }).toBe(0)
+    await expect.poll(() => scrolled(page), { timeout: 15_000 }).toBe(0)
   })
 })
