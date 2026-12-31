@@ -30,6 +30,9 @@ const movingDetail = 0.7
 const tallLight = 0.5
 /** how far behind her the mark stands */
 const markZ = -1.2
+/** the camera's range, in metres */
+const near = 0.1
+const far = 20
 
 const colourspace = '#include <colorspace_fragment>'
 
@@ -277,13 +280,18 @@ function createSky(shared: Shared) {
   return sky
 }
 
-/** The rendered scene and its depth, back on screen, for the plastic and the rain to go over. */
-function createScreen(target: THREE.WebGLRenderTarget, seen: THREE.IUniform) {
+/** The rendered scene and its depth, back on screen, for the plastic and the rain to go over; it also draws her outline. */
+function createScreen(target: THREE.WebGLRenderTarget, seen: THREE.IUniform, line: THREE.IUniform) {
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
       depthFunc: THREE.AlwaysDepth,
-      uniforms: { colour: { value: target.texture }, depth: { value: target.depthTexture }, seen },
+      uniforms: {
+        colour: { value: target.texture },
+        depth: { value: target.depthTexture },
+        seen,
+        line,
+      },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() {
@@ -293,10 +301,25 @@ function createScreen(target: THREE.WebGLRenderTarget, seen: THREE.IUniform) {
       fragmentShader: /* glsl */ `
         uniform sampler2D colour, depth;
         uniform vec2 seen;
+        // how far out from an edge its line reaches, in pixels
+        uniform float line;
         varying vec2 vUv;
+        float metres(float d) {
+          return ${(near * far).toFixed(1)} / (${far.toFixed(1)} - d * ${(far - near).toFixed(1)});
+        }
         void main() {
-          gl_FragColor = texture2D(colour, vUv * seen);
-          gl_FragDepth = texture2D(depth, vUv * seen).r;
+          vec2 at = vUv * seen;
+          float own = texture2D(depth, at).r;
+          gl_FragColor = texture2D(colour, at);
+          vec2 reach = line / vec2(textureSize(depth, 0));
+          float here = metres(own), nearer = 0.0;
+          for (int i = 0; i < 8; i++) {
+            float a = float(i) * 0.7854;
+            vec2 to = clamp(at + vec2(cos(a), sin(a)) * reach, vec2(0.0), seen * 0.9995);
+            nearer += smoothstep(0.03, 0.08, here - metres(texture2D(depth, to).r));
+          }
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.005), smoothstep(0.0, 0.3, nearer / 8.0));
+          gl_FragDepth = own;
           ${colourspace}
         }`,
     }),
@@ -856,18 +879,18 @@ export async function createRainScene(
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera()
-  camera.near = 0.1
-  camera.far = 20
+  camera.near = near
+  camera.far = far
   const key = new THREE.DirectionalLight('#fff1f6', 2)
   key.position.set(-1.5, 2.2, 2.5)
   const shade = createShade()
   const clock = { value: 0 }
-  const far = createLights(clock)
+  const glows = createLights(clock)
   const shared = {
     shade: { value: shade.texture },
     resolution: { value: new THREE.Vector2() },
     time: clock,
-    lights: { value: far.texture },
+    lights: { value: glows.texture },
     lit: { value: 0 },
   }
   const sky = createSky(shared)
@@ -894,6 +917,7 @@ export async function createRainScene(
   })
   // how much of it is drawn: less while a phone moves
   const seen = { value: new THREE.Vector2(1, 1) }
+  const line = { value: 1 }
   // a small blurred copy, for the mist on the plastic
   const misty = new THREE.WebGLRenderTarget(1, 1, {
     colorSpace: THREE.SRGBColorSpace,
@@ -921,7 +945,7 @@ export async function createRainScene(
     plasticMaterial(behind.texture, misty.texture, shared, seen),
   )
   const rain = createRain(1100, shared.time)
-  wet.add(createScreen(behind, seen), canopy, rain)
+  wet.add(createScreen(behind, seen, line), canopy, rain)
 
   // it turns about her fist
   const umbrella = new THREE.Group()
@@ -963,20 +987,20 @@ export async function createRainScene(
    */
   function frameCamera(p: number) {
     framed = p
-    const near = smoothstep(p, 0.05, 1)
+    const closeness = smoothstep(p, 0.05, 1)
     const out = smoothstep(p, 1.05, 2)
-    const fov = lerp(lerp(26, 20, near), 30, out)
+    const fov = lerp(lerp(26, 20, closeness), 30, out)
     // the height of the world on screen, closing in and backing off at a steady rate
-    const close = tall ? 1.431 * (1.02 / 1.431) ** near : 1.27 * (0.5 / 1.27) ** near
+    const close = tall ? 1.431 * (1.02 / 1.431) ** closeness : 1.27 * (0.5 / 1.27) ** closeness
     // her tail needs the width
     const aspect = w / h
     const wide = tall ? Math.max(0.9 / aspect, 1.3) : 1.04 * Math.max(1, 1.5 / aspect)
     const span = close * (wide / close) ** out
     camera.fov = fov
     camera.position.set(
-      lerp(0.03 * near, 0.2, out),
+      lerp(0.03 * closeness, 0.2, out),
       lerp(
-        tall ? lerp(1.3, 1.14, near) : lerp(1.42, 1.38, near),
+        tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
         (tall ? 1.69 : 1.57) - wide / 2,
         out,
       ),
@@ -984,7 +1008,7 @@ export async function createRainScene(
     )
     // out of the way before the text gets there
     const x = tall ? 0 : lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)) * w
-    const y = tall ? lerp(-0.25, 0, near) * h : 0
+    const y = tall ? lerp(-0.25, 0, closeness) * h : 0
     camera.setViewOffset(w, h, x, y, w, h)
   }
 
@@ -1070,7 +1094,7 @@ export async function createRainScene(
   }
 
   function render() {
-    if (shared.lit.value > 0) far.render(renderer)
+    if (shared.lit.value > 0) glows.render(renderer)
     // drawing her twice is dear, and a shadow this soft can be a frame late
     if (shadeDue) shade.render(renderer, camera, scene, backdrop, canopy.visible ? canopy : null)
     shadeDue = !shadeDue
@@ -1078,6 +1102,7 @@ export async function createRainScene(
     const across = Math.round(canvas.width * detail)
     const down = Math.round(canvas.height * detail)
     seen.value.set(across / canvas.width, down / canvas.height)
+    line.value = 1.5 * ratio * detail
     sky.material.uniforms.ratio.value = Math.max(1, ratio * detail)
     shared.resolution.value.set(across, down)
     behind.viewport.set(0, 0, across, down)
@@ -1101,7 +1126,7 @@ export async function createRainScene(
     behind.setSize(canvas.width, canvas.height)
     shadeDue = true
     shade.setSize(w, h)
-    far.setSize(w, h)
+    glows.setSize(w, h)
     misty.setSize(Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4))
     mist.uniforms.aspect.value = w / h
     // they stand still in the world, each where its own section's camera sees it; `pad` is for the blur
@@ -1181,7 +1206,7 @@ export async function createRainScene(
     window.removeEventListener('blur', centerPointer)
     observer.disconnect()
     disposeMeshes(scene, wet)
-    for (const o of [letters, wordLetters, nextLetters, far, shade, mist, misty, behind])
+    for (const o of [letters, wordLetters, nextLetters, glows, shade, mist, misty, behind])
       o.dispose()
     renderer.dispose()
   }
@@ -1192,14 +1217,14 @@ export async function createRainScene(
     renderer.setRenderTarget(behind)
     const compiled = renderer.compileAsync(scene, camera)
     renderer.setRenderTarget(null)
-    await Promise.all([compiled, renderer.compileAsync(wet, camera), far.compile(renderer)])
+    await Promise.all([compiled, renderer.compileAsync(wet, camera), glows.compile(renderer)])
     if (left.aborted) {
       dispose()
       return null
     }
     advance(0)
     // first seen halfway to About, where a first use would freeze a frame
-    far.render(renderer)
+    glows.render(renderer)
     render()
     progress(1)
   } catch (error) {

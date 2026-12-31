@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
+import sharp from 'sharp'
 import {
   AnimationClip,
   AnimationMixer,
@@ -37,24 +38,81 @@ function append(bytes) {
   return bufferView
 }
 
-function texture(name) {
+function toonImage(name) {
   const image = toon.json.images.find((entry) => entry.name === name)
   assert(image, `Missing toon map: ${name}`)
   const view = toon.json.bufferViews[image.bufferView]
   const start = view.byteOffset ?? 0
+  return { image, bytes: toon.bin.subarray(start, start + view.byteLength) }
+}
+
+function addTexture(image, bytes) {
   const source = json.images.length
-  json.images.push({
-    ...image,
-    bufferView: append(toon.bin.subarray(start, start + view.byteLength)),
-  })
+  json.images.push({ ...image, bufferView: append(bytes) })
   return json.textures.push({ extensions: { EXT_texture_webp: { source } } }) - 1
+}
+
+function texture(name) {
+  const { image, bytes } = toonImage(name)
+  return addTexture(image, bytes)
+}
+
+/** Which of the five materials (red), how much matcap (green) and the hair's shine (blue), in one map. */
+async function maskTexture(name, kinds, amounts) {
+  const side = 1024
+  const channel = (map, i, kernel) =>
+    sharp(toonImage(map).bytes)
+      .removeAlpha()
+      .resize(side, side, { kernel })
+      .extractChannel(i)
+      .raw()
+      .toBuffer()
+  const [kind, amount, shine] = await Promise.all([
+    channel(kinds, 0, 'nearest'),
+    channel(amounts, 2, 'lanczos3'),
+    channel(kinds, 2, 'lanczos3'),
+  ])
+  const out = Buffer.alloc(side * side * 3)
+  for (let i = 0; i < side * side; i++) {
+    // the middle of its fifth
+    out[i * 3] = Math.floor((Math.min(kind[i], 254) / 255) * 5) * 51 + 25
+    out[i * 3 + 1] = amount[i]
+    // the lower half is faint noise on the cloth
+    out[i * 3 + 2] = shine[i] > 128 ? shine[i] : 0
+  }
+  const bytes = await sharp(out, { raw: { width: side, height: side, channels: 3 } })
+    .webp({ lossless: true, effort: 6 })
+    .toBuffer()
+  return addTexture({ name, mimeType: 'image/webp' }, bytes)
 }
 
 const matcap = texture('Eff_MatCap_019')
 for (const material of json.materials) {
-  const maps = material.extras.game.textures
+  const { textures: maps, colors: c, floats: f } = material.extras.game
   if (maps['_MatCapTex']) {
-    material.extras.rain = { surface: 'body', normal: texture(maps['_LightTex']), matcap }
+    const fade = f['_UseShadowFadeMask'] ? 'Fade' : ''
+    const tones = (name) => ['', 2, 3, 4, 5].map((i) => c[`${name}${i}`].slice(0, 3))
+    material.extras.rain = {
+      surface: 'body',
+      normal: texture(maps['_LightTex']),
+      matcap,
+      masks: await maskTexture(
+        `${material.name}_masks`,
+        maps['_OtherDataTex'],
+        maps['_OtherDataTex2'],
+      ),
+      shadow: tones(`_Shadow${fade}Color`),
+      half: tones(`_Shallow${fade}Color`),
+      // only the tights mix their matcap in plainly
+      sheer:
+        f['_MatCapBlendMode4'] === 0
+          ? {
+              map: texture(maps['_MatCapTex4']),
+              // the game's own 0.7 comes out too dark here
+              tint: c['_MatCapColorTint4'].slice(0, 3).map((v) => v * 0.78),
+            }
+          : null,
+    }
   } else if (maps['_EyeColorMap']) {
     material.extras.rain = { surface: 'eyes' }
   } else {
@@ -310,5 +368,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed four toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy and ${showcase.channels.length} Showcase tracks into ellen-scene.glb`,
+  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy and ${showcase.channels.length} Showcase tracks into ellen-scene.glb`,
 )
