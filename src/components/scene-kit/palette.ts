@@ -1,11 +1,8 @@
 export const palette = {
   sky: '#b7d8f2',
-  cloud: '#f6fbfd',
   cloudShade: '#e3ebf1',
-  seaDeep: '#094c90',
   foam: '#ffffff',
   navy: '#0d2850',
-  stripe: '#154f88',
   lamp: '#ff5a4e',
   /** station sign band */
   lineGreen: '#2f9e4a',
