@@ -20,7 +20,7 @@ export function LiveRain({
   words: RefObject<HTMLDivElement | null>
   landed: boolean
   progress: (part: number) => void
-  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects */
+  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects, 4 at Experience */
   scroll: MotionValue<number>
   reveal: () => void
   fail: () => void

@@ -4,9 +4,9 @@
 
 The portfolio of Rezaa, a software engineer. A girl stands in pastel rain under a clear umbrella; wait a moment, and she looks back. Live at [pastelrain.com](https://pastelrain.com).
 
-This design is being built section by section. So far it has the opening, About, Skills and Projects.
+This design is being built section by section. So far it has the opening, About, Skills, Projects and Experience.
 
-The opening starts behind a fogged, rain-wet window that clears as the scene loads. When it is ready the last of the blur goes and “Re:” moves into place. If loading fails, takes more than twelve seconds, or you choose “Continue to site”, the rendered still stays until you enable full motion. One scroll, swipe or key press then plays the way to About: the rain stops, the umbrella floats out of her hand, and she turns around beside the text. The next one plays on to Skills: she turns her side to you, her tail sweeping in front, beside a menu of categories that open when you point at or tap them. The last one plays on to Projects: she stands in the middle, thinking, while the projects circle her on cards of glass. They stop when you move the mouse over them, turn when you drag them, and open the project's site or its GitHub repo when you click one. Scrolling back up plays it all in reverse. The umbrella at the top right switches between full and reduced motion. Reduced motion scrolls normally between four stills, the first with a gentle drizzle, without downloading the 3D model.
+The opening starts behind a fogged, rain-wet window that clears as the scene loads. When it is ready the last of the blur goes and “Re:” moves into place. If loading fails, takes more than twelve seconds, or you choose “Continue to site”, the rendered still stays until you enable full motion. One scroll, swipe or key press then plays the way to About: the rain stops, the umbrella floats out of her hand, and she turns around beside the text. The next one plays on to Skills: she turns her side to you, her tail sweeping in front, beside a menu of categories that open when you point at or tap them. Another plays on to Projects: she stands in the middle, thinking, while the projects circle her on cards of glass. They stop when you move the mouse over them, turn when you drag them, and open the project's site or its GitHub repo when you click one. The last one plays on to Experience: the rain comes back, the umbrella comes down into her hand and she walks off under it, leaving footprints, between two cards that open onto what he did at each job when you point at or tap them. Scrolling back up plays it all in reverse. The umbrella at the top right switches between full and reduced motion. Reduced motion scrolls normally between five stills, the first and the last with a gentle drizzle, without downloading the 3D model.
 
 ## Other versions
 
@@ -57,7 +57,7 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm test && pnpm bu
 
 Measure performance with a production build (`pnpm build && pnpm preview`).
 
-`node scripts/build-ellen.mjs` rebuilds the opening's `ellen-scene.glb` from `ellen.glb`, `ellen-toon.glb`, `ellen-anim.glb`, and `ellen-anim-more.glb` in `src/assets/`. It packs only the toon maps, the hand poses, and the joints of the story idle, the Shy, Showcase and Thinking animations the scene uses.
+`node scripts/build-ellen.mjs` rebuilds the opening's `ellen-scene.glb` from `ellen.glb`, `ellen-toon.glb`, `ellen-anim.glb`, and `ellen-anim-more.glb` in `src/assets/`. It packs only the toon maps, the hand poses, and the joints of the story idle, the Shy, Showcase, Thinking and Walk animations the scene uses.
 
 ## Project layout
 
@@ -66,10 +66,11 @@ src/
   routes/                 __root.tsx (document shell), index.tsx (the page)
   content/                the data files (below)
   components/
-    rain-scene/           the opening: the girl, her umbrella, the rain, the turns into About, Skills and Projects, and the pastel palette
+    rain-scene/           the opening: the girl, her umbrella, the rain, the turns into About, Skills, Projects and Experience, and the pastel palette
     about/                the About text on its slip of glass
     skills/               the Skills menu on its slip of glass
     projects/             the projects' cards and how their ring turns
+    experience/           the jobs on their slips of glass
     logo-mark.tsx         a skill's logo
     motion-toggle.tsx     the motion switch at the top right
     halt-scene/           the not-found and error pages

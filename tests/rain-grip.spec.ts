@@ -26,7 +26,14 @@ async function loadRig() {
 test('keeps all five finger pads near the handle with a relaxed wrist through the turn, also after the other sections’ poses', async () => {
   const { scene, animations } = await loadRig()
   const clip = (name: string) => animations.find((animation) => animation.name === name)!
-  const rig = poseEllen(scene, clip('Rain idle'), clip('Shy'), clip('Showcase'), clip('Thinking'))
+  const rig = poseEllen(
+    scene,
+    clip('Rain idle'),
+    clip('Shy'),
+    clip('Showcase'),
+    clip('Thinking'),
+    clip('Walk'),
+  )
   const rigBone = (name: string) => scene.getObjectByName(`Bip001_R_${name}`)!
   const hand = rigBone('Hand')
   const forearm = rigBone('Forearm')
@@ -56,37 +63,50 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
   const pointer = new Vector2()
   const { degToRad, lerp, radToDeg } = MathUtils
 
+  function checkGrip(pitch: number, roll: number, bend: number, at: string) {
+    axis.set(0, 1, 0).applyEuler(tilt.set(degToRad(pitch), 0, degToRad(roll)))
+    rig.attachUmbrella(origin, axis)
+    scene.updateMatrixWorld(true)
+
+    const nearest = Array<number>(5).fill(Infinity)
+    let deepest = 0
+    for (const { mesh, vertex, finger, tip } of pads) {
+      mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld).sub(origin)
+      const height = point.dot(axis)
+      if (height < -0.069 || height > 0.055) continue
+      const gap = point.addScaledVector(axis, -height).length() - handleRadius
+      deepest = Math.min(deepest, gap)
+      if (tip) nearest[finger] = Math.min(nearest[finger], gap)
+    }
+    expect(deepest, `handle penetration at ${at}`).toBeGreaterThan(-0.002)
+    expect(Math.max(...nearest), `loose fingertip at ${at}`).toBeLessThan(0.0025)
+
+    hand.getWorldPosition(wrist)
+    forearm.getWorldPosition(arm).sub(wrist).negate()
+    knuckle.getWorldPosition(point).sub(wrist)
+    expect(radToDeg(point.angleTo(arm)), `wrist bend at ${at}`).toBeLessThan(bend)
+  }
+
   rig.update(1, 0, 0, pointer, 0, true, 1)
   rig.shy(3, 1, 1, 1, 14)
   rig.showcase(1, 1, 1)
   rig.thinking(1, 1, 1)
+  rig.walk(0.3, 1, 1)
   for (const turn of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
     for (let time = 0; time < 4; time += 0.25) {
       rig.update(turn, time, 0, pointer, 0, true, 0)
       const pitch = lerp(42, 4, turn) + 0.8 * Math.sin(1.5 * time)
       const roll = lerp(4, -8, turn) + 1.2 * Math.sin(0.9 * time)
-      axis.set(0, 1, 0).applyEuler(tilt.set(degToRad(pitch), 0, degToRad(roll)))
-      rig.attachUmbrella(origin, axis)
-      scene.updateMatrixWorld(true)
-
-      const nearest = Array<number>(5).fill(Infinity)
-      let deepest = 0
-      for (const { mesh, vertex, finger, tip } of pads) {
-        mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld).sub(origin)
-        const height = point.dot(axis)
-        if (height < -0.069 || height > 0.055) continue
-        const gap = point.addScaledVector(axis, -height).length() - handleRadius
-        deepest = Math.min(deepest, gap)
-        if (tip) nearest[finger] = Math.min(nearest[finger], gap)
-      }
-      const at = `turn ${turn}, idle ${time}s`
-      expect(deepest, `handle penetration at ${at}`).toBeGreaterThan(-0.002)
-      expect(Math.max(...nearest), `loose fingertip at ${at}`).toBeLessThan(0.0025)
-
-      hand.getWorldPosition(wrist)
-      forearm.getWorldPosition(arm).sub(wrist).negate()
-      knuckle.getWorldPosition(point).sub(wrist)
-      expect(radToDeg(point.angleTo(arm)), `wrist bend at ${at}`).toBeLessThan(turn === 1 ? 12 : 40)
+      checkGrip(pitch, roll, turn === 1 ? 12 : 40, `turn ${turn}, idle ${time}s`)
     }
+  }
+
+  const stride = clip('Walk').duration
+  for (let i = 0; i < 13; i++) {
+    const time = (i / 13) * stride
+    rig.update(0, time, 0, pointer, 0, true, 1)
+    rig.thinking(time, 1, 1)
+    rig.walk(time, 1, 1)
+    checkGrip(5, -13, 12, `walk ${time}s`)
   }
 })

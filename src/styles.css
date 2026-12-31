@@ -143,6 +143,12 @@
   letter-spacing: calc(100cqw - 2 * var(--edge) - 2em);
 }
 
+/* between her and the older job */
+.pr-rain-word-experience {
+  font-size: min(17cqw, 27cqh);
+  left: 66cqw;
+}
+
 /* on a tall one, beside her head, below the motion switch */
 @container (max-aspect-ratio: 9/10) {
   .pr-rain-word {
@@ -167,6 +173,12 @@
     top: 5rem;
     right: auto;
     left: var(--edge);
+  }
+
+  .pr-rain-word-experience {
+    font-size: min(26cqw, 14cqh);
+    top: 9rem;
+    left: auto;
   }
 }
 
@@ -220,6 +232,11 @@
   }
 }
 
+/* and Experience's, over the wet floor */
+:where(.pr-job) .pr-slip-fog {
+  background-color: color-mix(in srgb, var(--night) 82%, transparent);
+}
+
 @supports not (backdrop-filter: blur(1px)) {
   .pr-slip-fog {
     background-color: color-mix(in srgb, var(--night) 90%, transparent);
@@ -227,10 +244,10 @@
 }
 
 /*
- * A category's skills (`skills/index.tsx`), folded away under its name. Each layer of glass fades on
- * its own: opacity on what holds them would cut them off from the page they blur.
+ * What a category of Skills or a job of Experience opens onto, folded away under its name. Each layer of
+ * glass fades on its own: opacity on what holds them would cut them off from the page they blur.
  */
-.pr-skill-list {
+.pr-fold {
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
@@ -240,18 +257,18 @@
     visibility 300ms;
 }
 
-.pr-skill-list > div {
+.pr-fold > div {
   min-height: 0;
   overflow: hidden;
 }
 
-[data-open] > .pr-skill-list {
+[data-open] > .pr-fold {
   grid-template-rows: 1fr;
   visibility: visible;
   pointer-events: auto;
 }
 
-[data-open] > .pr-skill-list,
+[data-open] > .pr-fold,
 .pr-skill-glass > * {
   animation: pr-skill-fade 200ms ease-out;
 }
@@ -315,7 +332,7 @@
   }
 }
 
-.pr-calm :is(.pr-skill-list, .pr-skill-glass, .pr-skills button svg) {
+.pr-calm :is(.pr-fold, .pr-skill-glass, .pr-skills button svg) {
   transition: none;
 }
 
@@ -323,12 +340,12 @@
   animation: none;
 }
 
-.pr-calm [data-open] > .pr-skill-list {
+.pr-calm [data-open] > .pr-fold {
   animation: pr-skill-fade 200ms ease-out;
 }
 
 @media (scripting: none) {
-  .pr-skill-list {
+  .pr-fold {
     position: static;
     grid-template-rows: 1fr;
     width: auto;
@@ -338,7 +355,7 @@
     pointer-events: auto;
   }
 
-  .pr-skills button svg {
+  :is(.pr-skills, .pr-job) button svg {
     display: none;
   }
 }
@@ -513,10 +530,10 @@
 }
 
 [data-live] {
-  /* from a screen above the section, so that `.pr-ring-view` is pinned all the way in, as the canvas is */
+  /* a screen past the section at both ends, so that `.pr-ring-view` is pinned all the way in and out, as the canvas is */
   .pr-ring {
     position: absolute;
-    inset: calc(-1 * var(--view-h)) 0 0;
+    inset: calc(-1 * var(--view-h)) 0;
     pointer-events: none;
     user-select: none;
   }
@@ -567,6 +584,149 @@
 
   .pr-card-picture {
     visibility: hidden;
+  }
+}
+
+/* The jobs (`experience/index.tsx`), on either side of her, or at the foot of a tall screen. */
+.pr-jobs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 5.5cqw;
+  list-style: none;
+}
+
+.pr-job {
+  --wide: 24rem;
+  position: relative;
+  isolation: isolate;
+  /* up to her hand on the umbrella */
+  width: min(var(--wide), calc(44.5cqw - var(--screen) * 0.12 - 1rem));
+  padding: 0.75rem 1.5rem 0.9rem;
+  color: var(--cloud);
+}
+
+.pr-job + .pr-job {
+  --wide: 19.5rem;
+  margin-top: calc(var(--screen) * 0.07);
+}
+
+.pr-job h3 {
+  margin: 0;
+}
+
+.pr-job button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.pr-job button:focus-visible {
+  outline-width: 2px;
+}
+
+/* closed, all of the card opens it */
+.pr-job button::after {
+  content: '';
+  position: absolute;
+  inset: var(--rim);
+}
+
+/* not removed: Chrome doesn't report a mouse leaving in the frame that what it was on goes */
+.pr-job[data-open] button::after {
+  pointer-events: none;
+}
+
+.pr-job button svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: rotate 300ms;
+}
+
+.pr-job[data-open] button {
+  color: var(--tint);
+}
+
+.pr-job[data-open] button svg {
+  rotate: 180deg;
+}
+
+.pr-job-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pr-job-what {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-job-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0.15rem;
+  border-top: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.pr-job-list strong {
+  color: var(--tint);
+  font-weight: 700;
+}
+
+.pr-calm .pr-job button svg {
+  transition: none;
+}
+
+@media (max-aspect-ratio: 9/10) {
+  .pr-jobs {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+  }
+
+  .pr-job,
+  .pr-job + .pr-job {
+    width: min(100%, 30rem);
+    margin: 0;
+    padding: 0.5rem 1.25rem 0.75rem;
+  }
+
+  .pr-job button {
+    font-size: 1.5rem;
+  }
+
+  .pr-job-what {
+    display: none;
   }
 }
 

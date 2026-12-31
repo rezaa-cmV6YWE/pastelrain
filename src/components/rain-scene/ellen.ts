@@ -6,6 +6,8 @@ const lookYaw = 22
 /** the most the tail trails her, in looks over her shoulder */
 const maxLag = 1.6
 export const handleRadius = 0.0117
+/** which way she walks off, 0 being towards us */
+export const walkYaw = -40
 
 /** A joint's own value, where the opening's pose finds it, a clip's track for it and its first key. */
 type Layer<T> = { value: T; rest: T; sample: THREE.Interpolant; first: T }
@@ -24,6 +26,7 @@ export function poseEllen(
   shy: THREE.AnimationClip,
   showcase: THREE.AnimationClip,
   thinking: THREE.AnimationClip,
+  walk: THREE.AnimationClip,
 ) {
   // she leans after she has turned
   model.rotation.order = 'ZYX'
@@ -183,12 +186,21 @@ export function poseEllen(
     }
     return { turned, moved, expressions }
   }
+  /** her umbrella arm as the opening poses it, for the walk */
+  const umbrellaArm: { joint: THREE.Object3D; rest: THREE.Quaternion; at: THREE.Vector3 }[] = []
+  model.traverse((joint) => {
+    if (/^Bip001_R_(?:UpperArm|Forearm|Hand|Finger)/.test(joint.name))
+      umbrellaArm.push({ joint, rest: joint.quaternion.clone(), at: joint.position.clone() })
+  })
   const shyLayers = layersOf(shy)
   const showcaseLayers = layersOf(showcase)
   const thinkingLayers = layersOf(thinking)
-  const clips = [shyLayers, showcaseLayers, thinkingLayers]
+  const walkLayers = layersOf(walk)
+  const clips = [shyLayers, showcaseLayers, thinkingLayers, walkLayers]
   const goal = new THREE.Quaternion()
   const offset = new THREE.Vector3()
+  /** how far shut her eyes are */
+  let lids = 0
 
   /** Moves her pose this `part` of the way into a clip's first key, and that `raise` of the way on into the clip at `phase`. */
   function blend(clip: Layers, phase: number, part: number, raise: number) {
@@ -224,7 +236,25 @@ export function poseEllen(
       model.rotation.z = lerp(model.rotation.z, 0, spin)
       blend(thinkingLayers, time % thinking.duration, part, 1)
     },
-    attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3) {
+    /**
+     * Moves the pose of `thinking` this `part` of the way into Walk, her right arm back to the umbrella, and
+     * her around to walk off to our left, looking where she goes.
+     */
+    walk(time: number, part: number, spin: number) {
+      model.rotation.y = lerp(model.rotation.y, deg(360 + walkYaw), spin)
+      blend(walkLayers, time % walk.duration, part, 1)
+      for (const { joint, rest, at } of umbrellaArm) {
+        joint.quaternion.slerp(rest, part)
+        joint.position.lerp(at, part)
+      }
+      for (const { weights, blink, smile } of face)
+        for (let i = 0; i < weights.length; i++) {
+          const goes = i === blink ? lids : i === smile ? 0.35 * (1 - lids) : 0
+          weights[i] = lerp(weights[i], goes, part)
+        }
+    },
+    /** Puts the handle in her hand and its place in `origin`, her wrist this much `held` to the shaft. */
+    attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3, held = 1) {
       forearm.getWorldQuaternion(parentFrame)
       wristFrame.multiplyQuaternions(parentFrame, wristRest)
       shaftDirection.copy(shaft).applyQuaternion(wristFrame)
@@ -236,7 +266,7 @@ export function poseEllen(
       const cos = palmProjected.dot(forearmProjected)
       const sin = shaftUp.dot(shaftDirection.crossVectors(palmProjected, forearmProjected))
       wristFrame.premultiply(delta.setFromAxisAngle(shaftUp, Math.atan2(sin, cos)))
-      hand.quaternion.multiplyQuaternions(parentFrame.invert(), wristFrame)
+      hand.quaternion.slerp(goal.multiplyQuaternions(parentFrame.invert(), wristFrame), held)
       hand.updateWorldMatrix(false, false)
       origin.copy(grip).applyMatrix4(hand.matrixWorld)
     },
@@ -250,6 +280,7 @@ export function poseEllen(
       /** how far she is about to be spun by `shy`, for the tail to trail behind */
       spin: number,
     ) {
+      lids = blink
       // what only the clips move goes back first
       for (const { turned, moved } of clips) {
         for (const { value, rest } of turned) value.copy(rest)

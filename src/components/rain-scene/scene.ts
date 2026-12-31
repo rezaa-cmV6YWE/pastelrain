@@ -7,7 +7,7 @@ import ellenModel from '#/assets/ellen-scene.glb?url'
 import { ring } from '#/components/projects/ring'
 
 import { createCards } from './cards'
-import { handleRadius, poseEllen } from './ellen'
+import { handleRadius, poseEllen, walkYaw } from './ellen'
 import { shadeEllen } from './ellen-toon'
 import { lights } from './lights'
 import { pastel } from './pastel'
@@ -18,6 +18,7 @@ export type RainScene = {
 }
 
 const deg = THREE.MathUtils.degToRad
+const clamp = THREE.MathUtils.clamp
 const lerp = THREE.MathUtils.lerp
 const smoothstep = THREE.MathUtils.smoothstep
 /** matches the `tall` variant in `src/styles.css` */
@@ -30,6 +31,14 @@ const dense = 1.9
 const movingDetail = 0.7
 /** the camera on her at Projects, all of her in view: metres of height at her, and its own height */
 const standing = { fov: 26, wide: { span: 1.72, eye: 0.94 }, tall: { span: 1.9, eye: 0.84 } }
+/** the camera on her at Experience: `mid` is the height in the middle of the screen, `x` how far right of it she is, in widths */
+const walking = {
+  wide: { span: 2.5, eye: 1.5, mid: 1.02, x: 0.015 },
+  tall: { span: 3.75, eye: 1.5, mid: 0.79, x: -0.02 },
+}
+/** how fast her feet pass under her, in metres a second of the clip, and how much of its speed she walks at */
+const walkSpeed = 1.13
+const pace = 0.85
 /** how strong About's soft lights are on a tall screen, where they lie behind most of the text */
 const tallLight = 0.5
 /** how far behind her the mark stands */
@@ -385,6 +394,92 @@ function createMark(letters: THREE.Texture, shared: Shared) {
   )
   mark.renderOrder = -5
   return mark
+}
+
+/** The wet ground she walks over: rings where drops land, clear of the canopy, and her prints drying behind her. */
+function createFloor(shared: Shared, canopy: THREE.Vector3) {
+  const yaw = deg(walkYaw)
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 9),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        sky: { value: new THREE.Color(pastel.sky) },
+        cloud: { value: new THREE.Color(pastel.cloud) },
+        night: { value: new THREE.Color(pastel.night) },
+        canopy: { value: canopy },
+        heading: { value: new THREE.Vector2(Math.sin(yaw), Math.cos(yaw)) },
+        time: shared.time,
+        /** metres she has gone */
+        walked: { value: 0 },
+        /** 0: not there */
+        wet: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vAt;
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vAt = world.xz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 sky, cloud, night, canopy;
+        uniform vec2 heading;
+        uniform float time, walked, wet;
+        varying vec2 vAt;
+        const float stride = ${((walkSpeed * 13) / 12).toFixed(3)};
+        float hash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        // a print: x to her left and y ahead, from its middle, in metres
+        float print(vec2 p) {
+          float sole = length((p - vec2(0.0, 0.035)) / vec2(0.04, 0.07));
+          float heel = length((p + vec2(0.0, 0.085)) / vec2(0.024, 0.028));
+          return smoothstep(1.15, 0.7, min(sole, heel));
+        }
+        // the prints of the foot that lands this far into her stride
+        float trail(vec2 at, float lands, float side) {
+          float along = at.y + walked - lands * stride;
+          float off = along - floor(along / stride + 0.5) * stride;
+          float behind = off - at.y;
+          // from where she lifts it, drying
+          return print(vec2(at.x - side, off)) * smoothstep(0.35, 0.6, behind) * (1.0 - smoothstep(0.8, 3.6, behind));
+        }
+        // a drop's ring in each cell, one after another
+        float rings(vec2 p) {
+          vec2 cell = floor(p);
+          float life = time * 0.7 + hash(cell) * 9.0;
+          float t = fract(life);
+          vec2 seed = cell + floor(life) * 7.3;
+          vec2 from = p - cell - 0.3 - 0.4 * vec2(hash(seed), hash(seed + 5.1));
+          float edge = length(from) - t * 0.28;
+          float px = fwidth(length(from)) + 0.006;
+          return smoothstep(px, 0.0, abs(edge)) * (1.0 - t) * (1.0 - t) * step(0.35, hash(seed + 2.7));
+        }
+        void main() {
+          vec2 at = vec2(dot(vAt, vec2(heading.y, -heading.x)), dot(vAt, heading));
+          vec2 ground = vec2(at.x, at.y + walked);
+          float dry = smoothstep(0.4, 0.55, length(vAt - canopy.xz));
+          float far = smoothstep(-1.3, 0.4, vAt.y);
+          float drops = (rings(ground / 0.42) + rings(ground / 0.42 + 31.7)) * dry * far;
+          float prints = max(trail(at, 0.63, 0.055), trail(at, 0.13, -0.055)) * smoothstep(-2.6, -1.2, vAt.y);
+          float under = 0.42 * smoothstep(0.42, 0.0, length(vAt * vec2(0.75, 1.3)));
+          float light = min(1.0, far * 0.1 + drops * 0.4 + prints * 0.75);
+          vec3 colour = mix(sky, cloud, clamp(drops + prints * 0.4, 0.0, 1.0));
+          float alpha = light + under * (1.0 - light);
+          gl_FragColor = vec4(mix(night * 0.35, colour, light / max(alpha, 0.001)), alpha * wet);
+          ${colourspace}
+        }`,
+    }),
+  )
+  floor.rotation.x = -Math.PI / 2
+  floor.position.z = 1.5
+  floor.frustumCulled = false
+  floor.renderOrder = -4
+  return floor
 }
 
 /**
@@ -825,7 +920,8 @@ async function downloadEllen(signal: AbortSignal, progress: (part: number) => vo
  * around into the close-up. On to 2, at Skills, the camera backs off while she turns her left side to us and leans, her
  * tail swept in front. All of it is placed by `scrolled` alone, so it plays back the same way. `mark` melts away, and
  * the section's own of `words` comes up behind its slip of glass, or beside her head on a tall screen. At 3
- * she thinks, facing us, and the projects circle her (`cards.ts`).
+ * she thinks, facing us, and the projects circle her (`cards.ts`). At 4 the rain is back, the umbrella has come down
+ * into her hand and she walks under it over a wet floor.
  */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
@@ -877,7 +973,14 @@ export async function createRainScene(
     if (!found) throw new Error(`Ellen's file is missing the ${name} clip`)
     return found
   }
-  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'), clip('Showcase'), clip('Thinking'))
+  const ellen = poseEllen(
+    model,
+    clip('Rain idle'),
+    clip('Shy'),
+    clip('Showcase'),
+    clip('Thinking'),
+    clip('Walk'),
+  )
   model.traverse((o) => {
     o.frustumCulled = false
   })
@@ -950,6 +1053,8 @@ export async function createRainScene(
     canopyGeometry(),
     plasticMaterial(behind.texture, misty.texture, shared, seen),
   )
+  const floor = createFloor(shared, canopy.position)
+  backdrop.add(floor)
   const rain = createRain(1100, shared.time)
   const cards = createCards(
     { value: behind.texture },
@@ -992,17 +1097,20 @@ export async function createRainScene(
   let shyTime = 0
   let showTime = 0
   let thinkTime = 0
+  let walkTime = 0
 
   /**
    * At 0 she stands right of the middle, or low on a tall screen, clear of the mark; at 1 her
    * shoulders and head fill the left, or the top of a tall screen, clear of the text; at 2 she is
-   * there down to her tail; at 3 all of her stands in the middle, the projects around her.
+   * there down to her tail; at 3 all of her stands in the middle, the projects around her; at 4 it is
+   * further off and looks down on her a little, the jobs on either side of her, or below on a tall screen.
    */
   function frameCamera(p: number) {
     framed = p
     const closeness = smoothstep(p, 0.05, 1)
     const out = smoothstep(p, 1.05, 2)
     const stand = smoothstep(p, 2.05, 3)
+    const stroll = smoothstep(p, 3.05, 4)
     const fov = lerp(lerp(lerp(26, 20, closeness), 30, out), standing.fov, stand)
     // the height of the world on screen, closing in and backing off at a steady rate
     const close = tall ? 1.431 * (1.02 / 1.431) ** closeness : 1.27 * (0.5 / 1.27) ** closeness
@@ -1011,25 +1119,37 @@ export async function createRainScene(
     const wide = tall ? Math.max(0.9 / aspect, 1.3) : 1.04 * Math.max(1, 1.5 / aspect)
     const shown = close * (wide / close) ** out
     const view = standingView()
-    const span = shown * (view.span / shown) ** stand
+    const walk = tall ? walking.tall : walking.wide
+    const span = shown * (view.span / shown) ** stand * (walk.span / view.span) ** stroll
     camera.fov = fov
     camera.position.set(
       lerp(lerp(0.03 * closeness, 0.2, out), 0, stand),
       lerp(
         lerp(
-          tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
-          (tall ? 1.69 : 1.57) - wide / 2,
-          out,
+          lerp(
+            tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
+            (tall ? 1.69 : 1.57) - wide / 2,
+            out,
+          ),
+          view.eye,
+          stand,
         ),
-        view.eye,
-        stand,
+        walk.eye,
+        stroll,
       ),
       span / 2 / Math.tan(deg(fov / 2)),
     )
     // out of the way before the text gets there
-    const x = tall ? 0 : lerp(lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)), 0, stand) * w
-    const y = tall ? lerp(-0.25, 0, closeness) * h : 0
-    camera.setViewOffset(w, h, x, y, w, h)
+    const x = tall ? 0 : lerp(lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)), 0, stand)
+    const y = tall ? lerp(-0.25, 0, closeness) : 0
+    camera.setViewOffset(
+      w,
+      h,
+      lerp(x, -walk.x, stroll) * w,
+      lerp(y, (walk.eye - walk.mid) / walk.span, stroll) * h,
+      w,
+      h,
+    )
   }
 
   function standingView() {
@@ -1060,9 +1180,10 @@ export async function createRainScene(
 
   function advance(dt: number) {
     const p = scrolled()
-    /** the way from About to Skills, and from there to Projects */
+    /** the way from About to Skills, from there to Projects and on to Experience */
     const q = p - 1
     const r = p - 2
+    const s = p - 3
     if (p !== framed) frameCamera(p)
     // a scroll position can rest a fraction of a pixel short
     detail = touch.matches && Math.abs(p - Math.round(p)) > 0.002 ? movingDetail : 1
@@ -1071,7 +1192,7 @@ export async function createRainScene(
     if (markWeather.value >= 0 && markWeather.value < 1)
       markWeather.value = Math.min(1, markWeather.value + dt / 0.35)
     const { amount } = rain.material.uniforms
-    amount.value = 1 - smoothstep(p, 0, 0.45)
+    amount.value = Math.max(1 - smoothstep(p, 0, 0.45), smoothstep(s, 0.4, 0.9))
     rain.visible = amount.value > 0
     const { gone, haze } = markPlane.material.uniforms
     gone.value = smoothstep(p, 0.04, 0.45)
@@ -1080,8 +1201,8 @@ export async function createRainScene(
     shared.lit.value = smoothstep(p, 0.45, 0.98) * (tall ? tallLight : 1)
     for (const [i, { plane }] of signs.entries())
       bringUp(plane, smoothstep(p - i, i ? 0.5 : 0.45, 0.98) * (1 - smoothstep(p - i, 1.02, 1.5)))
-    /** the umbrella's way up out of the frame */
-    const lift = THREE.MathUtils.clamp((p - 0.04) / 0.5, 0, 1) ** 2
+    /** the umbrella's way up out of the frame, and back down into her hand at Experience */
+    const lift = Math.min(clamp((p - 0.04) / 0.5, 0, 1), 1 - clamp((s - 0.5) / 0.45, 0, 1)) ** 2
     umbrella.visible = canopy.visible = lift < 1
     const spin = smoothstep(p, 0.08, 0.86)
     const part = smoothstep(p, 0.06, 0.75)
@@ -1092,34 +1213,41 @@ export async function createRainScene(
     if (time > blinkAt + 0.16) blinkAt = time + 2.5 + Math.random() * 3.5
     const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
     ellen.update(turn, time, dt, follow, lids, false, spin)
-    umbrella.rotation.set(
-      deg(to(42, 4) + breath * 0.8),
-      0,
-      deg(to(4, -8) + Math.sin(time * 0.9) * 1.2),
-    )
     const up = rain.material.uniforms.canopyUp.value
-      .set(0, 1, 0)
-      .applyQuaternion(umbrella.quaternion)
-    ellen.attachUmbrella(umbrella.position, up)
-    if (lift > 0) {
-      umbrella.position.x -= lift * 0.25
-      umbrella.position.y += lift * 1.7
-      umbrella.rotation.z += deg(16 * lift)
+    function holdUmbrella(pitch: number, roll: number, held: number) {
+      umbrella.rotation.set(deg(pitch + breath * 0.8), 0, deg(roll + Math.sin(time * 0.9) * 1.2))
       up.set(0, 1, 0).applyQuaternion(umbrella.quaternion)
+      ellen.attachUmbrella(umbrella.position, up, held)
     }
+    if (s <= 0) holdUmbrella(to(42, 4), to(4, -8), 1)
     // the hand snaps up in the clip's first moments, so the scroll raises it and the clip goes on from there
     shyTime = raise === 0 ? 0.5 : shyTime + dt
     if (part > 0) ellen.shy(shyTime, part, raise, spin, tall ? 8 : 14)
     showTime = q > 0 ? showTime + dt : 0
     if (q > 0) ellen.showcase(showTime, smoothstep(q, 0.04, 0.85), smoothstep(q, 0.05, 0.95))
     thinkTime = r > 0 ? thinkTime + dt : 0
-    /** how far the projects have come */
-    const come = smoothstep(r, 0.4, 0.98)
-    if (r > 0) {
-      ellen.thinking(thinkTime, smoothstep(r, 0.04, 0.85), smoothstep(r, 0.05, 0.9))
-      ring.step(dt, come === 1)
+    if (r > 0) ellen.thinking(thinkTime, smoothstep(r, 0.04, 0.85), smoothstep(r, 0.05, 0.9))
+    walkTime = s > 0 ? walkTime + dt * pace : 0
+    if (s > 0) {
+      const into = smoothstep(s, 0.05, 0.8)
+      ellen.walk(walkTime, into, into)
+      holdUmbrella(5, -13, into)
     }
-    if (r > 0 || cards.mesh.visible) cards.pose(camera, come)
+    if (lift > 0) {
+      umbrella.position.x -= lift * 0.25
+      // the camera at Experience sees higher
+      umbrella.position.y += lift * (s > 0 ? 2.4 : 1.7)
+      umbrella.rotation.z += deg(16 * lift)
+      up.set(0, 1, 0).applyQuaternion(umbrella.quaternion)
+    }
+    const { walked, wet: wetness } = floor.material.uniforms
+    walked.value = walkSpeed * walkTime
+    wetness.value = smoothstep(s, 0.35, 0.9)
+    floor.visible = wetness.value > 0
+    /** how far the projects have come; they are gone again before the umbrella is back */
+    const come = smoothstep(r, 0.4, 0.98) * (1 - smoothstep(s, 0.02, 0.45))
+    if (come > 0) ring.step(dt, come === 1)
+    if (come > 0 || cards.mesh.visible) cards.pose(camera, come)
     ellen.orientFace(toon.light, toon.faceLight)
     canopy.quaternion.copy(umbrella.quaternion)
     canopy.position.copy(umbrella.position).addScaledVector(up, grip)
@@ -1224,7 +1352,7 @@ export async function createRainScene(
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
     // a frame's timestamp can be earlier than the moment it was requested
-    advance(THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05))
+    advance(clamp((now - last) / 1000, 0, 0.05))
     last = now
     render()
   }
@@ -1274,6 +1402,7 @@ export async function createRainScene(
     cards.mesh.visible = true
     shade.render(renderer, camera, scene, backdrop, cards.mesh)
     cards.mesh.visible = false
+    floor.visible = true
     render()
     progress(1)
   } catch (error) {

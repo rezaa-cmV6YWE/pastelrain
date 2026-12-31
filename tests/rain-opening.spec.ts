@@ -60,7 +60,10 @@ test('keeps the opening readable when the model download fails', async ({ page }
   await failure
 
   await expect(page.getByText(splash)).toBeHidden()
-  await expect(page.locator('main picture img')).toHaveJSProperty('naturalWidth', 1440)
+  await expect(page.locator('main picture img[src*="rain-landscape"]')).toHaveJSProperty(
+    'naturalWidth',
+    1440,
+  )
   await expect(page.getByRole('heading', { level: 1, name: accessibleTitle })).toBeVisible()
   await expect(page.getByText(intro, { exact: true })).toBeVisible()
   await expect(page.locator('main canvas')).toHaveCount(0)
@@ -214,7 +217,7 @@ test('lets a phone scroll all the way to the last section with its toolbar colla
     style.setProperty('--screen', '800px')
     style.setProperty('--view-h', '932px')
     window.scrollTo(0, document.documentElement.scrollHeight)
-    return document.querySelector('#skills')!.getBoundingClientRect().top
+    return document.querySelector('#experience')!.getBoundingClientRect().top
   })
   expect(past).toBeLessThanOrEqual(0)
 })
@@ -258,7 +261,10 @@ test('uses moving drizzle over the still in reduced mode and loads 3D only in fu
   const drizzle = page.locator('main .pr-drizzle')
   await expect(page.getByText(splash)).toBeHidden()
   await expect(motion).not.toBeChecked()
-  await expect(page.locator('main picture img')).toHaveJSProperty('naturalWidth', 1440)
+  await expect(page.locator('main picture img[src*="rain-landscape"]')).toHaveJSProperty(
+    'naturalWidth',
+    1440,
+  )
   await expect(canvas).toHaveCount(0)
   await expect(drizzle).toBeVisible()
   const position = (await drizzle.boundingBox())!.y

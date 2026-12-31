@@ -202,7 +202,7 @@ const faceNode = json.nodes.findIndex((node) => node.name === 'Ellen_Face')
 assert.notEqual(faceNode, -1, 'Missing Ellen_Face')
 
 /** `clip`'s whole poses at 24 Hz, without the joints `skip` matches. */
-function packClip(clip, name, skip) {
+function packClip(clip, name, skip, withFace = true) {
   const packed = { name, samplers: [], channels: [] }
   const addChannel = (sampler, target) =>
     packed.channels.push({ sampler: packed.samplers.push(sampler) - 1, target })
@@ -247,6 +247,8 @@ function packClip(clip, name, skip) {
     )
   }
   assert(packed.channels.length, `No ${name} tracks matched the scene rig`)
+
+  if (!withFace) return packed
 
   // one track per primitive of the face, all the same
   const face = clip.tracks.find((track) => track.name.endsWith('.morphTargetInfluences'))
@@ -380,7 +382,14 @@ const showcase = packClip(
 )
 // her arms are down before and after this
 const thinking = packClip(cutLoop(story.clip('Thinking'), 3.9, 7.9), 'Thinking', /Wpn|Prop/)
-json.animations = [motion, gesture, showcase, thinking]
+// one stride; the umbrella has her right arm, and the scene her face
+const walk = packClip(
+  cutLoop(game.clip('Walk'), 1.6875, 1.6875 + 13 / 12),
+  'Walk',
+  /Wpn|Prop|^Bip001_R_(?:UpperArm|Forearm|Hand|Finger)/,
+  false,
+)
+json.animations = [motion, gesture, showcase, thinking, walk]
 
 const binData = Buffer.concat([...chunks, Buffer.alloc(-size & 3)])
 json.buffers[0].byteLength = binData.length
@@ -400,5 +409,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy, ${showcase.channels.length} Showcase and ${thinking.channels.length} Thinking tracks into ellen-scene.glb`,
+  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy, ${showcase.channels.length} Showcase, ${thinking.channels.length} Thinking and ${walk.channels.length} Walk tracks into ellen-scene.glb`,
 )

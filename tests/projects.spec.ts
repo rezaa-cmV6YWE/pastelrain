@@ -45,7 +45,8 @@ const frontCard = (page: Page) =>
 async function openRing(page: Page) {
   await openFull(page)
   await expect(async () => {
-    await page.keyboard.press('ArrowDown')
+    // one press too many would go on to Experience
+    if ((await scrolled(page)) < (await top(page))) await page.keyboard.press('ArrowDown')
     await expect.poll(() => scrolled(page), { timeout: 4000 }).toBe(await top(page))
   }).toPass({ timeout: 90_000 })
   await expect.poll(() => drift(page), { timeout: 20_000 }).toBeGreaterThan(1)

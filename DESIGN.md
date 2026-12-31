@@ -110,7 +110,7 @@ Milky pastels over a dark pastel blue.
 
 ### Named Rules
 
-**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前 and 作品, none of them there to be read, are in Pink.
+**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前, 作品 and 足跡, none of them there to be read, are in Pink.
 
 **The Milky Rule.** No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.
 
@@ -142,6 +142,7 @@ The opening is one `--screen` tall (the viewport with a phone's toolbar showing)
 - **About:** wide, her shoulders and head fill the left with her centre at 27% and the slip of glass starts at 54%, 26% of the width (20rem to 30rem), centred. Upright, she fills the screen down to her skirt and the slip lies at the foot, 16px from the edges.
 - **Skills:** wide, she is there from her cap to her tail, centred on 27% again with the tail ending before the slip at 54%. The slip is 22% of the width (up to 20rem) and an open category's pane up to 16rem beside it. Upright, she stands above the slip, which lies at the foot and grows upward as a category opens. The title stands on the slip and is as wide as it.
 - **Projects:** she stands in the middle, all of her in view, and the cards circle her, tilted so that the nearest is the lowest. The front card is at least 360px wide (240px on `compact:` screens) and its foot stays on the screen. The title is at the top left, 5.5cqw in and 9% down, or 16px from both edges on `compact:` screens. Lying still, the cards are in two columns with her between them, or on `compact:` screens in a row at the foot that scrolls sideways.
+- **Experience:** wide, she walks a little right of the middle, whole under her umbrella, with floor below her, and the jobs hang on either side of her from 30% and 37% down: the newest on the left (up to 24rem), the older on the right (up to 19.5rem). They grow downward as they open. Upright, she fills the upper two thirds and the jobs lie at the foot, up to 30rem wide, and grow upward. The title is where Projects' is.
 - **Controls:** 8px from the top right corner, 16px from 768px up.
 
 ## Elevation & Depth
@@ -201,6 +202,10 @@ The ring goes round once in 48s, wide enough behind her to clear her tail. It ea
 
 Over a card the mouse becomes a raindrop (the user asked for a label in place of the cursor): a pill in the card's pastel with Night text (700, 15px, lower case), its square corner where the pointer is. It says where the link goes: “visit site” or “view on GitHub”. It springs out of its point (250ms), leans as it moves, and hangs to the left near the right edge of the screen. In reduced motion it only fades. While the ring is dragged the cursor is a closed hand.
 
+### Experience's jobs
+
+The same glass, its tint 82% (5.8:1 at the worst): a slip for each job with the company in the display font (600, 28px; 24px upright) and Skills' chevron, his role and the dates (700, 14px), and a line on what he worked on, left out upright. Pointing at a slip unfolds what he did there under a dashed line (300ms) and turns the company's name a pastel, Pink for the newest and Mint for the older; it folds when the pointer leaves, unless a click kept it. A tap anywhere on a closed slip opens it, a tap on its name closes it, and Enter and Escape do the same from the keyboard. In the list the products' names are in the slip's pastel (700, 15px). Without JavaScript both are open. Between her and the older job stands 足跡 (ashiato, “footprints”), set vertically.
+
 ### Button and link
 
 About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. Under 320px wide they stack. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
@@ -213,7 +218,9 @@ One scroll, swipe or key press plays the way to About and back (1.9s, `cubic-bez
 
 The next scroll plays on to Skills the same way: the camera backs off while she turns her left side to us and leans back, her tail sweeping around in front and her hand coming to hang over it, still looking at the visitor (then a 4s loop). 横顔 melts away and 腕前 comes up.
 
-The last scroll plays on to Projects: she turns to face us and straightens up, a hand at her chin, while the camera moves her to the middle and the cards come round from behind her on both sides (then a 4s loop). 腕前 melts away and 作品 comes up. In reduced motion the page scrolls normally, and one still dissolves into the sky and the other out of it.
+Another plays on to Projects: she turns to face us and straightens up, a hand at her chin, while the camera moves her to the middle and the cards come round from behind her on both sides (then a 4s loop). 腕前 melts away and 作品 comes up.
+
+The last scroll plays on to Experience: the cards go back round behind her, the camera backs off and rises, and the rain sets in again. The umbrella comes down into her hand from above the frame as she turns to walk off to the left, looking where she goes and not at the visitor (the user's request), on a loop of one stride. The floor is wet: drops leave rings on it, though none under the umbrella, and her prints stay behind her and dry. 作品 melts away and 足跡 comes up. In reduced motion the page scrolls normally, and one still dissolves into the sky and the other out of it.
 
 ## Do's and Don'ts
 

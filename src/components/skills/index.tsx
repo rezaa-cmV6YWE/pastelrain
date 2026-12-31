@@ -99,7 +99,7 @@ export function Skills() {
                     </svg>
                   </button>
                 </h3>
-                <div id={`skills-${i}`} className="pr-skill-list">
+                <div id={`skills-${i}`} className="pr-fold pr-skill-list">
                   <div>
                     <ul className="m-0 flex list-none flex-wrap gap-x-5 p-0 pb-3 beside:flex-col beside:flex-nowrap beside:pb-0">
                       {skills.map((skill) => (

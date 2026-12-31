@@ -1,5 +1,13 @@
 import { motion, useTransform, type MotionStyle } from 'motion/react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 
 import { track } from '#/analytics'
 import glimpseLandscape from '#/assets/rain-glimpse-landscape.webp'
@@ -9,6 +17,8 @@ import portrait from '#/assets/rain-portrait.webp'
 import showcaseStill from '#/assets/showcase.webp'
 import shyStill from '#/assets/shy.webp'
 import thinkingStill from '#/assets/thinking.webp'
+import walkingLandscape from '#/assets/walking-landscape.webp'
+import walkingPortrait from '#/assets/walking-portrait.webp'
 import { MotionToggle } from '#/components/motion-toggle'
 import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
 import { role } from '#/content/profile'
@@ -29,13 +39,14 @@ const milestones = [
   { at: 0.9, event: 'reach-about' },
   { at: 1.9, event: 'reach-skills' },
   { at: 2.9, event: 'reach-projects' },
+  { at: 3.9, event: 'reach-experience' },
 ]
 
 /**
  * The opening: a girl under a clear umbrella in pastel rain, in front of the mark. It stays pinned
  * while `children`, one section each, scroll over it: the rain stops and she turns around into a
- * close-up beside the first, shows her left side and her tail beside the second, and stands thinking in
- * the middle of the third.
+ * close-up beside the first, shows her left side and her tail beside the second, stands thinking in the
+ * middle of the third and, as the rain comes back, walks off under her umbrella in the fourth.
  */
 export function RainOpening({ children }: { children: ReactNode }) {
   const stage = useRef<HTMLElement>(null)
@@ -62,18 +73,20 @@ export function RainOpening({ children }: { children: ReactNode }) {
   // the stills change hands halfway, where the mist is solid
   const shown = useTransform(() => Math.round(progress.get()))
   const opening = useTransform(() => (shown.get() === 0 ? 1 : 0))
-  const lit = useTransform(() => (shown.get() === 0 ? 0 : 1))
+  // the walk's picture has the lights in it
+  const lit = useTransform(() => (shown.get() === 0 || shown.get() === 4 ? 0 : 1))
   const shy = useTransform(() => (shown.get() === 1 ? 1 : 0))
   const showcase = useTransform(() => (shown.get() === 2 ? 1 : 0))
   const thinking = useTransform(() => (shown.get() === 3 ? 1 : 0))
+  const walk = useTransform(() => (shown.get() === 4 ? 1 : 0))
   const wordOpacity = useTransform(() => shy.get() / 2)
   const nextWordOpacity = useTransform(() => showcase.get() / 2)
   const lastWordOpacity = useTransform(() => thinking.get() / 2)
-  const rainfall = useTransform(progress, [0.02, 0.4], [1, 0])
+  const rainfall = useTransform(progress, [0.02, 0.4, 3.6, 3.9], [1, 0, 0, 1])
   const mist = useTransform(
     progress,
-    [0, 1, 2].flatMap((leg) => [0.12, 0.45, 0.55, 0.85].map((at) => leg + at)),
-    [0, 1, 2].flatMap(() => [0, 1, 1, 0]),
+    [0, 1, 2, 3].flatMap((leg) => [0.12, 0.45, 0.55, 0.85].map((at) => leg + at)),
+    [0, 1, 2, 3].flatMap(() => [0, 1, 1, 0]),
   )
 
   // An effect rather than a prop: without JavaScript the links have to work.
@@ -223,6 +236,24 @@ export function RainOpening({ children }: { children: ReactNode }) {
               onError={onPosterSettled}
             />
           </motion.picture>
+          {still && (
+            <motion.picture style={{ opacity: walk }}>
+              <source
+                media="(max-aspect-ratio: 9/10)"
+                srcSet={walkingPortrait}
+                width="600"
+                height="1100"
+              />
+              <img
+                src={walkingLandscape}
+                width="1440"
+                height="900"
+                alt=""
+                loading="lazy"
+                className="absolute inset-x-0 top-0 h-(--view-h) w-full object-cover object-top"
+              />
+            </motion.picture>
+          )}
           {phase !== 'open' && (
             <picture className="pr-rain-glimpse" hidden={deferred}>
               <source media="(max-aspect-ratio: 9/10)" srcSet={glimpsePortrait} />
@@ -275,6 +306,13 @@ export function RainOpening({ children }: { children: ReactNode }) {
             >
               作品
             </motion.span>
+            {/* ashiato, footprints; the still has it painted in */}
+            <span
+              className="pr-rain-word pr-rain-word-experience absolute font-title leading-none font-semibold whitespace-nowrap opacity-0 [writing-mode:vertical-rl]"
+              style={{ '--pink': pastel.pink } as CSSProperties}
+            >
+              足跡
+            </span>
           </div>
           {!live && (
             <div

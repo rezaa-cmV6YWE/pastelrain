@@ -161,7 +161,7 @@
       {
         "name": "to-section",
         "value": "1.9s cubic-bezier(0.5, 0, 0.2, 1)",
-        "purpose": "One scroll plays the way between the opening, About, Skills and Projects, either way."
+        "purpose": "One scroll plays the way between the opening, About, Skills, Projects and Experience, either way."
       },
       {
         "name": "projects-ring",
@@ -177,6 +177,11 @@
         "name": "skills-fold",
         "value": "height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
         "purpose": "A category's skills under its name, without room for the pane."
+      },
+      {
+        "name": "experience-fold",
+        "value": "height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "What he did at a job, under its name."
       },
       {
         "name": "splash-out",
@@ -281,6 +286,13 @@
       "css": ".ds-raindrop { display: inline-block; padding: 8px 16px 9px; border-radius: 3px 20px 20px; background: #f6cfe0; color: #2c3a66; font: 700 15px/1.25 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
     },
     {
+      "name": "Experience's job",
+      "kind": "custom",
+      "description": "A job on the same glass under 82% Night, open: the company, his role and the dates, a line on what he worked on, then under a dashed line what he did there, the products' names in the slip's pastel. Closed, it ends above the dashed line and the company's name is in Cloud. 足跡 in Pink and the soft lights stand behind it, not part of this snippet.",
+      "html": "<div class=\"ds-job-sky\"><div class=\"ds-job\"><button type=\"button\">Doubler Studio</button><p class=\"ds-job-row\"><span>Front-End Developer</span><span>Dec 2023 – Dec 2026</span></p><p>Portals, onboarding flows and a page builder for a major Indonesian bank.</p><ul><li><strong>Gebyar Hadiah BCA</strong> A prize draw run live at an event streamed on YouTube.</li><li><strong>Rumahsaya BCA</strong> Upload and approval flows for a home-loan property portal.</li></ul></div></div>",
+      "css": ".ds-job-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-job { box-sizing: border-box; width: 384px; padding: 5px 17px 7px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .82); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 15px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-job button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #f6cfe0; font: 600 28px/1.15 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.02em; text-align: left; cursor: pointer; } .ds-job p { margin: 8px 0 0; } .ds-job .ds-job-row { display: flex; justify-content: space-between; margin: 0; font-size: 14px; font-weight: 700; } .ds-job ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 12px 0 2px; border-top: 1px dashed rgb(244 246 255 / .5); list-style: none; line-height: 1.4; } .ds-job strong { color: #f6cfe0; font-weight: 700; }"
+    },
+    {
       "name": "The mark and the line",
       "kind": "custom",
       "description": "The opening's text on its sky, as it stands before the scene loads.",
@@ -302,7 +314,7 @@
     "rules": [
       {
         "name": "The Rain Carries The Colour Rule",
-        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前 and 作品, none of them there to be read, are in Pink.",
+        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前, 作品 and 足跡, none of them there to be read, are in Pink.",
         "section": "colors"
       },
       {
