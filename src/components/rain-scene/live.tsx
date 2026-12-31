@@ -8,8 +8,7 @@ import type { RainScene } from './scene'
 
 export function LiveRain({
   mark,
-  word,
-  nextWord,
+  words,
   landed,
   progress,
   scroll,
@@ -17,13 +16,11 @@ export function LiveRain({
   fail,
 }: {
   mark: RefObject<HTMLSpanElement | null>
-  /** the word behind About's slip of glass */
-  word: RefObject<HTMLSpanElement | null>
-  /** and the one behind Skills' */
-  nextWord: RefObject<HTMLSpanElement | null>
+  /** the words behind the sections' glass, in order */
+  words: RefObject<HTMLDivElement | null>
   landed: boolean
   progress: (part: number) => void
-  /** 0 at the opening, 1 at About, 2 at Skills */
+  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects */
   scroll: MotionValue<number>
   reveal: () => void
   fail: () => void
@@ -50,11 +47,11 @@ export function LiveRain({
     const load = async () => {
       const { createRainScene } = await import('./scene')
       if (left.signal.aborted || !canvas.current || !mark.current) return
-      if (!word.current || !nextWord.current) return
+      if (!words.current) return
       prepared = await createRainScene(
         canvas.current,
         mark.current,
-        [word.current, nextWord.current],
+        [...words.current.children] as HTMLElement[],
         left.signal,
         progress,
         () => scroll.get(),
@@ -74,7 +71,7 @@ export function LiveRain({
       left.abort()
       prepared?.dispose()
     }
-  }, [mark, word, nextWord, progress, scroll, reveal, fail])
+  }, [mark, words, progress, scroll, reveal, fail])
 
   return (
     <canvas

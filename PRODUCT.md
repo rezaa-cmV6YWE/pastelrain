@@ -29,7 +29,7 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
 - **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. One memorable character: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. From one section to the next, one scroll plays the whole transition with the same model (the user's decision, as on `coast`); the text itself never comes in a sequence. The character is Ellen Joe from _Zenless Zone Zero_.
-- **Built so far:** the opening, About and Skills. The project, not-found and error pages still have the old look.
+- **Built so far:** the opening, About, Skills and Projects. The not-found and error pages still have the old look.
 
 ## Capabilities and Constraints
 
@@ -83,7 +83,7 @@ No formal standard has been confirmed. From the current code, keep these:
 
 - `prefers-reduced-motion` is honoured: smooth scrolling and the big moves turn off.
 - A Motion switch at the top right of the home page turns the same minimal motion on or off by choice, and a load that can't play the opening smoothly turns it on by itself, saying so once.
-- In minimal motion the opening, About and Skills are one still picture each, and the page scrolls normally.
+- In minimal motion the opening, About, Skills and Projects are one still picture each, the projects lie still around her, and the page scrolls normally.
 - Content drawn into the art has screen-reader text alongside it.
 - Contact hit areas are at least WCAG 2.2's 24px.
 - Keyboard focus reaches every link.

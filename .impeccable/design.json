@@ -161,7 +161,12 @@
       {
         "name": "to-section",
         "value": "1.9s cubic-bezier(0.5, 0, 0.2, 1)",
-        "purpose": "One scroll plays the way between the opening, About and Skills, either way."
+        "purpose": "One scroll plays the way between the opening, About, Skills and Projects, either way."
+      },
+      {
+        "name": "projects-ring",
+        "value": "one turn in 48s; eases to a stop under the mouse",
+        "purpose": "The projects circle her, facing outward, and follow a drag."
       },
       {
         "name": "skills-pane",
@@ -262,6 +267,20 @@
       "css": ".ds-menu-sky { display: flex; align-items: flex-end; gap: 8px; padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-menu { width: 317px; } .ds-title { display: block; margin: 0 0 -0.05em -0.04em; color: #fbecc4; font: 700 122px/.8 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.04em; white-space: nowrap; } .ds-menu .ds-pane { position: relative; width: 100%; } .ds-pane { box-sizing: border-box; width: 256px; padding: 5px 16px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .76); backdrop-filter: blur(18px); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); color: #f4f6ff; } .ds-pane button { display: block; width: 100%; height: 44px; padding: 0; border: 0; border-top: 1px dashed rgb(244 246 255 / .5); background: none; color: inherit; font: 600 21px/1 'Shippori Mincho', ui-serif, Georgia, serif; text-align: left; cursor: pointer; } .ds-pane button:first-child { border-top: 0; } .ds-pane button:is(:hover, .ds-open) { color: #c9efe2; } .ds-skills span { display: block; font: 500 15px/30px 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
     },
     {
+      "name": "Projects' card",
+      "kind": "custom",
+      "description": "One of the cards that circle her: the same glass under 87% Night, with the number and year, the picture, a serif title, the summary, a dashed line, then the kind and the action. The card links to the project's site or its GitHub repo, and hover turns its title a pastel; “Read more” links to its GitHub repo. The picture is a plain ground in this snippet.",
+      "html": "<div class=\"ds-card-sky\"><a href=\"#\" class=\"ds-card\"><span class=\"ds-card-row\"><span>01</span><span>2026</span></span><span class=\"ds-card-picture\"></span><strong>pastelrain-lite</strong><span class=\"ds-card-summary\">The portfolio before this one: pastel rain falling over a single glass card.</span><span class=\"ds-card-row ds-card-foot\"><span>Website</span><span>Read more ↗</span></span></a></div>",
+      "css": ".ds-card-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-card { box-sizing: border-box; display: block; width: 360px; padding: 0 13px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .87); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 13px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-card-row { display: flex; align-items: center; justify-content: space-between; height: 36px; font-size: 12px; font-weight: 700; } .ds-card-picture { display: block; aspect-ratio: 16 / 9; background: #4b5f98; } .ds-card strong { display: block; margin-top: 10px; font: 600 22px/1.2 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; transition: color 200ms; } .ds-card:hover strong { color: #c4dcfa; } .ds-card:focus-visible { outline: 2px solid #f4f6ff; } .ds-card-summary { display: block; margin: 5px 0 10px; } .ds-card-foot { height: 40px; border-top: 1px dashed rgb(244 246 255 / .5); }"
+    },
+    {
+      "name": "Raindrop cursor",
+      "kind": "custom",
+      "description": "It stands in for the mouse over a project's card, in the card's pastel, its square corner where the pointer is.",
+      "html": "<span class=\"ds-raindrop\">visit site</span>",
+      "css": ".ds-raindrop { display: inline-block; padding: 8px 16px 9px; border-radius: 3px 20px 20px; background: #f6cfe0; color: #2c3a66; font: 700 15px/1.25 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
+    },
+    {
       "name": "The mark and the line",
       "kind": "custom",
       "description": "The opening's text on its sky, as it stands before the scene loads.",
@@ -271,7 +290,7 @@
   ],
   "narrative": {
     "northStar": "Someone in the Rain",
-    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.\n\nThe project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
+    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.\n\nThe not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.",
     "keyCharacteristics": [
       "Dark pastel blue ground with paper grain, heavier at the top",
       "Pastel rain in five tints",
@@ -283,7 +302,7 @@
     "rules": [
       {
         "name": "The Rain Carries The Colour Rule",
-        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔 and 腕前, none of them there to be read, are in Pink.",
+        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前 and 作品, none of them there to be read, are in Pink.",
         "section": "colors"
       },
       {
@@ -312,7 +331,7 @@
     "donts": [
       "Don't use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.",
       "Don't put grain on text, the mark or the girl; it belongs to the sky.",
-      "Don't add glow (the soft lights behind About and Skills are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.",
+      "Don't add glow (the soft lights behind the sections after the opening are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.",
       "Don't add a site nav; the user decided against one.",
       "Don't draw Rezaa as a figure in the art."
     ]

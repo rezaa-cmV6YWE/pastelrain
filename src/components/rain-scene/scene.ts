@@ -4,7 +4,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 import ellenModel from '#/assets/ellen-scene.glb?url'
+import { ring } from '#/components/projects/ring'
 
+import { createCards } from './cards'
 import { handleRadius, poseEllen } from './ellen'
 import { shadeEllen } from './ellen-toon'
 import { lights } from './lights'
@@ -26,6 +28,8 @@ const maxPixels = 2.4e6
 const dense = 1.9
 /** a touch screen's resolution while the page moves between two sections */
 const movingDetail = 0.7
+/** the camera on her at Projects, all of her in view: metres of height at her, and its own height */
+const standing = { fov: 26, wide: { span: 1.72, eye: 0.94 }, tall: { span: 1.9, eye: 0.84 } }
 /** how strong About's soft lights are on a tall screen, where they lie behind most of the text */
 const tallLight = 0.5
 /** how far behind her the mark stands */
@@ -820,12 +824,13 @@ async function downloadEllen(signal: AbortSignal, progress: (part: number) => vo
  * `scrolled` goes from 0 at the opening to 1 at About: the rain stops, the umbrella lifts out of her hand and she turns
  * around into the close-up. On to 2, at Skills, the camera backs off while she turns her left side to us and leans, her
  * tail swept in front. All of it is placed by `scrolled` alone, so it plays back the same way. `mark` melts away, and
- * the section's own of `words` comes up behind its slip of glass, or beside her head on a tall screen.
+ * the section's own of `words` comes up behind its slip of glass, or beside her head on a tall screen. At 3
+ * she thinks, facing us, and the projects circle her (`cards.ts`).
  */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
   mark: HTMLElement,
-  words: readonly [HTMLElement, HTMLElement],
+  words: readonly HTMLElement[],
   left: AbortSignal,
   progress: (part: number) => void,
   scrolled: () => number,
@@ -872,7 +877,7 @@ export async function createRainScene(
     if (!found) throw new Error(`Ellen's file is missing the ${name} clip`)
     return found
   }
-  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'), clip('Showcase'))
+  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'), clip('Showcase'), clip('Thinking'))
   model.traverse((o) => {
     o.frustumCulled = false
   })
@@ -899,12 +904,13 @@ export async function createRainScene(
   const letters = createLetters()
   const markPlane = createMark(letters.texture, shared)
   const markWeather = markPlane.material.uniforms.weather
-  const wordLetters = createLetters()
-  const wordPlane = createMark(wordLetters.texture, shared)
-  const nextLetters = createLetters()
-  const nextPlane = createMark(nextLetters.texture, shared)
-  for (const plane of [wordPlane, nextPlane]) plane.material.uniforms.weather.value = 1
-  const backdrop = new THREE.Group().add(sky, markPlane, wordPlane, nextPlane)
+  const signs = words.map((el) => {
+    const drawn = createLetters()
+    const plane = createMark(drawn.texture, shared)
+    plane.material.uniforms.weather.value = 1
+    return { el, letters: drawn, plane }
+  })
+  const backdrop = new THREE.Group().add(sky, markPlane, ...signs.map(({ plane }) => plane))
   scene.add(backdrop)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
@@ -945,7 +951,13 @@ export async function createRainScene(
     plasticMaterial(behind.texture, misty.texture, shared, seen),
   )
   const rain = createRain(1100, shared.time)
-  wet.add(createScreen(behind, seen, line), canopy, rain)
+  const cards = createCards(
+    { value: behind.texture },
+    { value: misty.texture },
+    seen,
+    shared.resolution,
+  )
+  wet.add(createScreen(behind, seen, line), canopy, cards.mesh, rain)
 
   // it turns about her fist
   const umbrella = new THREE.Group()
@@ -979,37 +991,50 @@ export async function createRainScene(
   let framed = -1
   let shyTime = 0
   let showTime = 0
+  let thinkTime = 0
 
   /**
    * At 0 she stands right of the middle, or low on a tall screen, clear of the mark; at 1 her
    * shoulders and head fill the left, or the top of a tall screen, clear of the text; at 2 she is
-   * there down to her tail.
+   * there down to her tail; at 3 all of her stands in the middle, the projects around her.
    */
   function frameCamera(p: number) {
     framed = p
     const closeness = smoothstep(p, 0.05, 1)
     const out = smoothstep(p, 1.05, 2)
-    const fov = lerp(lerp(26, 20, closeness), 30, out)
+    const stand = smoothstep(p, 2.05, 3)
+    const fov = lerp(lerp(lerp(26, 20, closeness), 30, out), standing.fov, stand)
     // the height of the world on screen, closing in and backing off at a steady rate
     const close = tall ? 1.431 * (1.02 / 1.431) ** closeness : 1.27 * (0.5 / 1.27) ** closeness
     // her tail needs the width
     const aspect = w / h
     const wide = tall ? Math.max(0.9 / aspect, 1.3) : 1.04 * Math.max(1, 1.5 / aspect)
-    const span = close * (wide / close) ** out
+    const shown = close * (wide / close) ** out
+    const view = standingView()
+    const span = shown * (view.span / shown) ** stand
     camera.fov = fov
     camera.position.set(
-      lerp(0.03 * closeness, 0.2, out),
+      lerp(lerp(0.03 * closeness, 0.2, out), 0, stand),
       lerp(
-        tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
-        (tall ? 1.69 : 1.57) - wide / 2,
-        out,
+        lerp(
+          tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
+          (tall ? 1.69 : 1.57) - wide / 2,
+          out,
+        ),
+        view.eye,
+        stand,
       ),
       span / 2 / Math.tan(deg(fov / 2)),
     )
     // out of the way before the text gets there
-    const x = tall ? 0 : lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)) * w
+    const x = tall ? 0 : lerp(lerp(-0.2, 0.23, smoothstep(p, 0.02, 0.62)), 0, stand) * w
     const y = tall ? lerp(-0.25, 0, closeness) * h : 0
     camera.setViewOffset(w, h, x, y, w, h)
+  }
+
+  function standingView() {
+    const { span, eye } = tall ? standing.tall : standing.wide
+    return { span, eye, away: span / 2 / Math.tan(deg(standing.fov / 2)) }
   }
 
   /** Puts `plane` where `el` is on screen, `pad` px larger all round, seen through the camera as it is now. */
@@ -1027,7 +1052,7 @@ export async function createRainScene(
   }
 
   /** Brings a section's word this far up out of the sky and into focus. */
-  function bringUp(plane: typeof wordPlane, come: number) {
+  function bringUp(plane: typeof markPlane, come: number) {
     plane.visible = come > 0
     plane.material.uniforms.gone.value = 1 - 0.55 * come
     plane.material.uniforms.haze.value = 1 - 0.75 * come
@@ -1035,8 +1060,9 @@ export async function createRainScene(
 
   function advance(dt: number) {
     const p = scrolled()
-    /** the way from About to Skills */
+    /** the way from About to Skills, and from there to Projects */
     const q = p - 1
+    const r = p - 2
     if (p !== framed) frameCamera(p)
     // a scroll position can rest a fraction of a pixel short
     detail = touch.matches && Math.abs(p - Math.round(p)) > 0.002 ? movingDetail : 1
@@ -1051,10 +1077,9 @@ export async function createRainScene(
     gone.value = smoothstep(p, 0.04, 0.45)
     haze.value = Math.min(1, gone.value * 1.6)
     markPlane.visible = gone.value < 1
-    const come = smoothstep(p, 0.45, 0.98)
-    shared.lit.value = come * (tall ? tallLight : 1)
-    bringUp(wordPlane, come * (1 - smoothstep(q, 0.02, 0.5)))
-    bringUp(nextPlane, smoothstep(q, 0.5, 0.98))
+    shared.lit.value = smoothstep(p, 0.45, 0.98) * (tall ? tallLight : 1)
+    for (const [i, { plane }] of signs.entries())
+      bringUp(plane, smoothstep(p - i, i ? 0.5 : 0.45, 0.98) * (1 - smoothstep(p - i, 1.02, 1.5)))
     /** the umbrella's way up out of the frame */
     const lift = THREE.MathUtils.clamp((p - 0.04) / 0.5, 0, 1) ** 2
     umbrella.visible = canopy.visible = lift < 1
@@ -1087,6 +1112,14 @@ export async function createRainScene(
     if (part > 0) ellen.shy(shyTime, part, raise, spin, tall ? 8 : 14)
     showTime = q > 0 ? showTime + dt : 0
     if (q > 0) ellen.showcase(showTime, smoothstep(q, 0.04, 0.85), smoothstep(q, 0.05, 0.95))
+    thinkTime = r > 0 ? thinkTime + dt : 0
+    /** how far the projects have come */
+    const come = smoothstep(r, 0.4, 0.98)
+    if (r > 0) {
+      ellen.thinking(thinkTime, smoothstep(r, 0.04, 0.85), smoothstep(r, 0.05, 0.9))
+      ring.step(dt, come === 1)
+    }
+    if (r > 0 || cards.mesh.visible) cards.pose(camera, come)
     ellen.orientFace(toon.light, toon.faceLight)
     canopy.quaternion.copy(umbrella.quaternion)
     canopy.position.copy(umbrella.position).addScaledVector(up, grip)
@@ -1096,7 +1129,8 @@ export async function createRainScene(
   function render() {
     if (shared.lit.value > 0) glows.render(renderer)
     // drawing her twice is dear, and a shadow this soft can be a frame late
-    if (shadeDue) shade.render(renderer, camera, scene, backdrop, canopy.visible ? canopy : null)
+    const clear = canopy.visible ? canopy : cards.mesh.visible ? cards.mesh : null
+    if (shadeDue) shade.render(renderer, camera, scene, backdrop, clear)
     shadeDue = !shadeDue
 
     const across = Math.round(canvas.width * detail)
@@ -1109,7 +1143,7 @@ export async function createRainScene(
     renderer.setRenderTarget(behind)
     renderer.render(scene, camera)
     shared.resolution.value.set(canvas.width, canvas.height)
-    if (canopy.visible) mist.render(renderer, misty)
+    if (clear) mist.render(renderer, misty)
     renderer.setRenderTarget(null)
     renderer.render(wet, camera)
   }
@@ -1131,9 +1165,12 @@ export async function createRainScene(
     mist.uniforms.aspect.value = w / h
     // they stand still in the world, each where its own section's camera sees it; `pad` is for the blur
     setSign(0, mark, letters, markPlane, mark.getBoundingClientRect().height * 0.12)
-    const [word, nextWord] = words
-    setSign(1, word, wordLetters, wordPlane, word.getBoundingClientRect().width * 0.2)
-    setSign(2, nextWord, nextLetters, nextPlane, nextWord.getBoundingClientRect().width * 0.2)
+    for (const [i, { el, letters: into, plane }] of signs.entries()) {
+      const box = el.getBoundingClientRect()
+      // half of what a line of vertical text is padded by at each end, for as soft a blur
+      setSign(i + 1, el, into, plane, box.width > box.height ? box.height * 0.6 : box.width * 0.2)
+    }
+    cards.layout(w, h, tall, input.clientHeight - 24, standingView())
     frameCamera(scrolled())
   }
 
@@ -1206,7 +1243,16 @@ export async function createRainScene(
     window.removeEventListener('blur', centerPointer)
     observer.disconnect()
     disposeMeshes(scene, wet)
-    for (const o of [letters, wordLetters, nextLetters, glows, shade, mist, misty, behind])
+    for (const o of [
+      letters,
+      ...signs.map((sign) => sign.letters),
+      cards,
+      glows,
+      shade,
+      mist,
+      misty,
+      behind,
+    ])
       o.dispose()
     renderer.dispose()
   }
@@ -1223,8 +1269,11 @@ export async function createRainScene(
       return null
     }
     advance(0)
-    // first seen halfway to About, where a first use would freeze a frame
+    // first seen on the way, where a first use would freeze a frame
     glows.render(renderer)
+    cards.mesh.visible = true
+    shade.render(renderer, camera, scene, backdrop, cards.mesh)
+    cards.mesh.visible = false
     render()
     progress(1)
   } catch (error) {
@@ -1233,6 +1282,7 @@ export async function createRainScene(
   }
 
   observer.observe(canvas)
+  void cards.load(renderer)
   return {
     revealTitle() {
       if (markWeather.value >= 0) return

@@ -23,6 +23,12 @@
 /* room for an open category of Skills beside its slip; `beside` in `skills/index.tsx` matches it */
 @custom-variant beside (@media (min-width: 50rem) and (min-aspect-ratio: 901/1000));
 
+/* no room for the summaries of Projects; `compact` in `rain-scene/cards.ts` matches it */
+@custom-variant compact (@media (max-aspect-ratio: 9/10), (max-height: 37.4375rem));
+
+/* a section over the live scene and not a still (`RainOpening`) */
+@custom-variant live (&:is([data-live] *));
+
 /* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads */
 .pr-rain-glass {
   backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
@@ -129,6 +135,14 @@
   text-shadow: 0 0 0.03em var(--pink);
 }
 
+/* on either side of her: `letter-spacing` also follows the last character */
+.pr-rain-word-projects {
+  --edge: 8cqw;
+  font-size: min(26cqw, 46cqh);
+  left: var(--edge);
+  letter-spacing: calc(100cqw - 2 * var(--edge) - 2em);
+}
+
 /* on a tall one, beside her head, below the motion switch */
 @container (max-aspect-ratio: 9/10) {
   .pr-rain-word {
@@ -145,6 +159,14 @@
     top: 1.25rem;
     right: auto;
     left: 3cqw;
+  }
+
+  .pr-rain-word-projects {
+    --edge: 3cqw;
+    font-size: min(28cqw, 18cqh);
+    top: 5rem;
+    right: auto;
+    left: var(--edge);
   }
 }
 
@@ -318,6 +340,233 @@
 
   .pr-skills button svg {
     display: none;
+  }
+}
+
+/*
+ * The projects (`projects/index.tsx`), in ems of a 26th of a card's width. Lying still: two columns with her
+ * between them, or a row at the foot that scrolls. Over the live scene each lies on its card there
+ * (`rain-scene/cards.ts`), which draws the glass and the picture.
+ */
+.pr-ring-list {
+  --card: min(30cqw, calc(var(--screen) * 0.4));
+  display: grid;
+  grid-template-columns: repeat(2, var(--card));
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0 5.5cqw;
+  list-style: none;
+}
+
+.pr-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: var(--card);
+  padding: 0 1.43em;
+  color: var(--cloud);
+  font-size: calc(var(--card) / 26);
+}
+
+.pr-card .pr-slip-fog {
+  background-color: color-mix(in srgb, var(--night) 87%, transparent);
+}
+
+.pr-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: max(var(--least, 0.75rem), 0.88em);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pr-card-head {
+  height: 2.8em;
+  padding-top: 0.5em;
+}
+
+.pr-card-picture {
+  display: block;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.pr-card-title {
+  margin: 0.45em 0 0;
+  font-size: 1.62em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.pr-card-title a,
+.pr-card-more {
+  transition: color 200ms;
+}
+
+.pr-card:not(:has(.pr-card-more:hover)):hover .pr-card-title a,
+.pr-card-more:hover {
+  color: var(--tint);
+}
+
+/* above the title's link, which covers the card */
+.pr-card-more {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 100%;
+  margin-right: -0.5em;
+  padding: 0 0.5em;
+  border-radius: 2px;
+  outline: 0 solid var(--cloud);
+}
+
+.pr-card-more:focus-visible {
+  outline-width: 2px;
+}
+
+/* the cursor over a card (`projects/raindrop.tsx`), hidden only while the drop stands in for it */
+.pr-ring[data-raindrop] [data-drop] {
+  cursor: none;
+}
+
+.pr-raindrop {
+  display: block;
+  padding: 0.5rem 1rem 0.5625rem;
+  /* its point is at the pointer */
+  border-radius: 0.1875rem 1.25rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pr-raindrop[data-left] {
+  border-radius: 1.25rem 0.1875rem 1.25rem 1.25rem;
+  translate: -100% 0;
+}
+
+.pr-card-summary {
+  margin: 0.35em 0 0.7em;
+  font-size: max(var(--least, 0.8125rem), 0.91em);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-card-foot {
+  height: 3.3em;
+  margin-top: auto;
+  padding-bottom: 0.45em;
+}
+
+.pr-ring-area {
+  display: none;
+}
+
+@media (max-aspect-ratio: 9/10), (max-height: 37.4375rem) {
+  .pr-ring-list {
+    --card: 15.625rem;
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    overflow-x: auto;
+    /* room for the shadows, which it clips */
+    margin-bottom: -4rem;
+    padding: 0.5rem 1rem 5rem;
+    scroll-padding: 1rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .pr-card {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .pr-card-row {
+    font-size: 1.25em;
+  }
+
+  .pr-card-head {
+    height: 2.4em;
+  }
+
+  .pr-card-title {
+    margin: 0.35em 0 0.3em;
+    font-size: 2.05em;
+  }
+
+  .pr-card-summary {
+    display: none;
+  }
+
+  .pr-card-foot {
+    height: 2.7em;
+  }
+}
+
+[data-live] {
+  /* from a screen above the section, so that `.pr-ring-view` is pinned all the way in, as the canvas is */
+  .pr-ring {
+    position: absolute;
+    inset: calc(-1 * var(--view-h)) 0 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .pr-ring-view {
+    position: sticky;
+    top: 0;
+    height: var(--view-h);
+  }
+
+  .pr-ring-area {
+    display: block;
+    position: absolute;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .pr-ring:active :is(.pr-ring-area, .pr-card a) {
+    cursor: grabbing;
+  }
+
+  .pr-ring-list {
+    display: block;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pr-card {
+    --least: 0px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transform-origin: 0 0;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+
+  .pr-card .pr-slip-glass {
+    display: none;
+  }
+
+  .pr-card .pr-slip-fog {
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .pr-card-picture {
+    visibility: hidden;
   }
 }
 

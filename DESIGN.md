@@ -79,7 +79,7 @@ The site takes its own name at its word. It is dark pastel blue, it is raining, 
 
 Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.
 
-The project, not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.
+The not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.
 
 **Key Characteristics:**
 
@@ -110,7 +110,7 @@ Milky pastels over a dark pastel blue.
 
 ### Named Rules
 
-**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔 and 腕前, none of them there to be read, are in Pink.
+**The Rain Carries The Colour Rule.** Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前 and 作品, none of them there to be read, are in Pink.
 
 **The Milky Rule.** No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.
 
@@ -135,12 +135,13 @@ A sharp Mincho for the mark against a soft, round-shouldered gothic for everythi
 
 ## Layout
 
-The opening is one `--screen` tall (the viewport with a phone's toolbar showing) and is its own size container. Its text is placed and sized in `cqw` and `cqh`. About is at least as tall and grows with its text, so it sizes in `cqw` only and switches on the `upright:` media query, at the same ratio as `tall:`. So does Skills, which also has `beside:`, from 50rem wide when it isn't upright, where there is room for a second pane.
+The opening is one `--screen` tall (the viewport with a phone's toolbar showing) and is its own size container. Its text is placed and sized in `cqw` and `cqh`. About is at least as tall and grows with its text, so it sizes in `cqw` only and switches on the `upright:` media query, at the same ratio as `tall:`. So does Skills, which also has `beside:`, from 50rem wide when it isn't upright, where there is room for a second pane. Projects is exactly one stage tall over the live scene. Its `compact:` variant, upright or lower than 37.5rem, has no room for the summaries.
 
 - **Wide:** the mark at 5.5cqw from the left and 12cqh from the top; the line at 8cqh from the bottom, on the mark's optical left edge (7.2cqw); the girl right of the middle.
 - **Tall** (container aspect ratio up to 9/10, the `tall:` variant): the line first, then the mark (7cqw, 8cqh), then the girl below it.
 - **About:** wide, her shoulders and head fill the left with her centre at 27% and the slip of glass starts at 54%, 26% of the width (20rem to 30rem), centred. Upright, she fills the screen down to her skirt and the slip lies at the foot, 16px from the edges.
 - **Skills:** wide, she is there from her cap to her tail, centred on 27% again with the tail ending before the slip at 54%. The slip is 22% of the width (up to 20rem) and an open category's pane up to 16rem beside it. Upright, she stands above the slip, which lies at the foot and grows upward as a category opens. The title stands on the slip and is as wide as it.
+- **Projects:** she stands in the middle, all of her in view, and the cards circle her, tilted so that the nearest is the lowest. The front card is at least 360px wide (240px on `compact:` screens) and its foot stays on the screen. The title is at the top left, 5.5cqw in and 9% down, or 16px from both edges on `compact:` screens. Lying still, the cards are in two columns with her between them, or on `compact:` screens in a row at the foot that scrolls sideways.
 - **Controls:** 8px from the top right corner, 16px from 768px up.
 
 ## Elevation & Depth
@@ -192,6 +193,14 @@ The same glass, its tint 76% when not upright, since the soft lights drift right
 
 A skill is its one-colour logo and its name in Cloud (500, 15px). They are labels, not links. Without JavaScript every category is open. Behind the glass stands 腕前 (udemae, “skill”, written with the character for “arm”), where 横顔 stood; upright it is at the top left, across from her head.
 
+### Projects' cards
+
+The same glass, its tint 87%, since she and the other cards pass behind it (5.1:1 at the worst). From the top: the number and the year (700), the 16:9 picture, the title in the display font (600), the summary, a dashed line, then the kind and “Read more” with an arrow. All of it is sized from the card's width. The card is a link to the project's site, or to its GitHub repo if it isn't live: hover turns its title a pastel (Sky, Pink, Mint, Butter and Lilac, in order), and keyboard focus draws a 2px Cloud line along the fog's edge. “Read more” is its own link, to the GitHub repo: under the pointer it turns the same pastel instead of the title, and its arrow is nudged. “Projects” is in Butter (700, `clamp(2.75rem, 5.4cqw, 6rem)`, -0.04em), straight on the sky.
+
+The ring goes round once in 48s, wide enough behind her to clear her tail. It eases to a stop when the mouse moves over it and goes on when the mouse leaves. A drag turns the front card along with the pointer, and it glides on when let go. The cards are fixed to the ring and face outward, like a carousel's: they turn away at the sides, and from behind the picture shows mirrored and faint through the glass. They dim slightly at the back. Text fades out as its card turns away, and before it would show through her or a nearer card. On either side of her stands one character of 作品 (sakuhin, “works”).
+
+Over a card the mouse becomes a raindrop (the user asked for a label in place of the cursor): a pill in the card's pastel with Night text (700, 15px, lower case), its square corner where the pointer is. It says where the link goes: “visit site” or “view on GitHub”. It springs out of its point (250ms), leans as it moves, and hangs to the left near the right edge of the screen. In reduced motion it only fades. While the ring is dragged the cursor is a closed hand.
+
 ### Button and link
 
 About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. Under 320px wide they stack. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
@@ -202,7 +211,9 @@ A girl under a clear umbrella (`src/components/rain-scene/scene.ts`). She turns 
 
 One scroll, swipe or key press plays the way to About and back (1.9s, `cubic-bezier(0.5, 0, 0.2, 1)`), on the same model without a cut: the rain thins out, the umbrella lifts out of her hand and out of the frame, and she turns around while the camera closes in and moves her aside for the text. The mark melts out of focus, and 横顔 comes into focus as she shows her face. Her hand is already on its way to her hair, so she arrives shy, with no pause (then a 12s loop).
 
-The next scroll plays on to Skills the same way: the camera backs off while she turns her left side to us and leans back, her tail sweeping around in front and her hand coming to hang over it, still looking at the visitor (then a 4s loop). 横顔 melts away and 腕前 comes up. In reduced motion the page scrolls normally, and one still dissolves into the sky and the other out of it.
+The next scroll plays on to Skills the same way: the camera backs off while she turns her left side to us and leans back, her tail sweeping around in front and her hand coming to hang over it, still looking at the visitor (then a 4s loop). 横顔 melts away and 腕前 comes up.
+
+The last scroll plays on to Projects: she turns to face us and straightens up, a hand at her chin, while the camera moves her to the middle and the cards come round from behind her on both sides (then a 4s loop). 腕前 melts away and 作品 comes up. In reduced motion the page scrolls normally, and one still dissolves into the sky and the other out of it.
 
 ## Do's and Don'ts
 
@@ -218,6 +229,6 @@ The next scroll plays on to Skills the same way: the camera backs off while she 
 
 - **Don't** use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.
 - **Don't** put grain on text, the mark or the girl; it belongs to the sky.
-- **Don't** add glow (the soft lights behind About and Skills are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
+- **Don't** add glow (the soft lights behind the sections after the opening are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
 - **Don't** add a site nav; the user decided against one.
 - **Don't** draw Rezaa as a figure in the art.

@@ -8,6 +8,7 @@ import landscape from '#/assets/rain-landscape.webp'
 import portrait from '#/assets/rain-portrait.webp'
 import showcaseStill from '#/assets/showcase.webp'
 import shyStill from '#/assets/shy.webp'
+import thinkingStill from '#/assets/thinking.webp'
 import { MotionToggle } from '#/components/motion-toggle'
 import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
 import { role } from '#/content/profile'
@@ -27,20 +28,21 @@ const titleTravel = 740
 const milestones = [
   { at: 0.9, event: 'reach-about' },
   { at: 1.9, event: 'reach-skills' },
+  { at: 2.9, event: 'reach-projects' },
 ]
 
 /**
  * The opening: a girl under a clear umbrella in pastel rain, in front of the mark. It stays pinned
  * while `children`, one section each, scroll over it: the rain stops and she turns around into a
- * close-up beside the first, then shows her left side and her tail beside the second.
+ * close-up beside the first, shows her left side and her tail beside the second, and stands thinking in
+ * the middle of the third.
  */
 export function RainOpening({ children }: { children: ReactNode }) {
   const stage = useRef<HTMLElement>(null)
   const below = useRef<HTMLDivElement>(null)
   const poster = useRef<HTMLImageElement>(null)
   const mark = useRef<HTMLSpanElement>(null)
-  const word = useRef<HTMLSpanElement>(null)
-  const nextWord = useRef<HTMLSpanElement>(null)
+  const words = useRef<HTMLDivElement>(null)
   const splash = useRef<HTMLDivElement>(null)
   const splashMark = useRef<HTMLSpanElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -57,19 +59,21 @@ export function RainOpening({ children }: { children: ReactNode }) {
   const progress = useStageProgress(stage, below)
   usePlayedScroll(stage, below, live && phase === 'open')
   const intro = useTransform(progress, [0.02, 0.3], [1, 0])
-  // the stills change hands at 0.5 and 1.5, where the mist is solid
+  // the stills change hands halfway, where the mist is solid
   const shown = useTransform(() => Math.round(progress.get()))
   const opening = useTransform(() => (shown.get() === 0 ? 1 : 0))
   const lit = useTransform(() => (shown.get() === 0 ? 0 : 1))
   const shy = useTransform(() => (shown.get() === 1 ? 1 : 0))
   const showcase = useTransform(() => (shown.get() === 2 ? 1 : 0))
+  const thinking = useTransform(() => (shown.get() === 3 ? 1 : 0))
   const wordOpacity = useTransform(() => shy.get() / 2)
   const nextWordOpacity = useTransform(() => showcase.get() / 2)
+  const lastWordOpacity = useTransform(() => thinking.get() / 2)
   const rainfall = useTransform(progress, [0.02, 0.4], [1, 0])
   const mist = useTransform(
     progress,
-    [0.12, 0.45, 0.55, 0.85, 1.12, 1.45, 1.55, 1.85],
-    [0, 1, 1, 0, 0, 1, 1, 0],
+    [0, 1, 2].flatMap((leg) => [0.12, 0.45, 0.55, 0.85].map((at) => leg + at)),
+    [0, 1, 2].flatMap(() => [0, 1, 1, 0]),
   )
 
   // An effect rather than a prop: without JavaScript the links have to work.
@@ -248,26 +252,30 @@ export function RainOpening({ children }: { children: ReactNode }) {
               Re:
             </span>
           </motion.h1>
-          {/* yokogao, “side face”: a profile. The live canvas draws it instead, over this. */}
-          <motion.span
-            ref={word}
-            lang="ja"
-            aria-hidden
-            className="pr-rain-word absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
-            style={{ '--pink': pastel.pink, opacity: live ? 0 : wordOpacity } as MotionStyle}
-          >
-            横顔
-          </motion.span>
-          {/* udemae, skill, written with “arm” */}
-          <motion.span
-            ref={nextWord}
-            lang="ja"
-            aria-hidden
-            className="pr-rain-word pr-rain-word-skills absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
-            style={{ '--pink': pastel.pink, opacity: live ? 0 : nextWordOpacity } as MotionStyle}
-          >
-            腕前
-          </motion.span>
+          {/* the live canvas draws these instead, over them */}
+          <div ref={words} lang="ja" aria-hidden className="contents">
+            {/* yokogao, “side face”: a profile */}
+            <motion.span
+              className="pr-rain-word absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
+              style={{ '--pink': pastel.pink, opacity: live ? 0 : wordOpacity } as MotionStyle}
+            >
+              横顔
+            </motion.span>
+            {/* udemae, skill, written with “arm” */}
+            <motion.span
+              className="pr-rain-word pr-rain-word-skills absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
+              style={{ '--pink': pastel.pink, opacity: live ? 0 : nextWordOpacity } as MotionStyle}
+            >
+              腕前
+            </motion.span>
+            {/* sakuhin, works: a character on either side of her */}
+            <motion.span
+              className="pr-rain-word pr-rain-word-projects absolute font-title leading-none font-semibold whitespace-nowrap [font-kerning:none]"
+              style={{ '--pink': pastel.pink, opacity: live ? 0 : lastWordOpacity } as MotionStyle}
+            >
+              作品
+            </motion.span>
+          </div>
           {!live && (
             <div
               aria-hidden
@@ -300,13 +308,21 @@ export function RainOpening({ children }: { children: ReactNode }) {
                 className="absolute top-0 left-[27%] h-[min(153.8%,102.6cqw)] w-auto max-w-none -translate-x-1/2 -translate-y-[8.1%] upright:left-1/2 upright:h-[min(177.8cqw,123.1%)] upright:-translate-y-[0.6%]"
                 style={{ opacity: showcase }}
               />
+              <motion.img
+                src={thinkingStill}
+                width="1100"
+                height="1600"
+                alt=""
+                loading="lazy"
+                className="absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2"
+                style={{ opacity: thinking }}
+              />
             </div>
           )}
           {!calm && !deferred && (
             <LiveRain
               mark={mark}
-              word={word}
-              nextWord={nextWord}
+              words={words}
               landed={phase === 'open'}
               progress={clearGlass}
               scroll={progress}
@@ -332,7 +348,11 @@ export function RainOpening({ children }: { children: ReactNode }) {
       </section>
       {/* at least the stage's height, or a page seen without a phone's toolbar ends before the scroll over it does */}
       {/* no anchoring: the browser followed Skills' menu as it grew upward, which played the scroll back to About */}
-      <div ref={below} className="relative z-10 min-h-(--view-h) [overflow-anchor:none]">
+      <div
+        ref={below}
+        data-live={live || undefined}
+        className="relative z-10 min-h-(--view-h) [overflow-anchor:none]"
+      >
         {children}
       </div>
     </>

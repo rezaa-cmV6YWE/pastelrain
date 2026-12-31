@@ -337,6 +337,36 @@ function bakeShowcase(scene, base, fingers) {
   ])
 }
 
+/** The part of `clip` between two moments when she is nearly the same, eased over its end into a loop. */
+function cutLoop(clip, from, to) {
+  const duration = to - from
+  const keys = Math.round(duration * 24) + 1
+  const keyTimes = Array.from({ length: keys }, (_, i) => (i * duration) / (keys - 1))
+  const tracks = clip.tracks.map((track) => {
+    const width = track.getValueSize()
+    const sample = track.createInterpolant()
+    const values = new Float32Array(keys * width)
+    const first = Float32Array.from(sample.evaluate(from))
+    const last = Float32Array.from(sample.evaluate(to))
+    const turns = track instanceof QuaternionKeyframeTrack
+    if (turns) correction.fromArray(last).invert().multiply(pose.fromArray(first))
+    for (const [index, time] of keyTimes.entries()) {
+      const key = sample.evaluate(from + time)
+      const seam = MathUtils.smoothstep(time, duration - 0.6, duration)
+      if (turns)
+        pose
+          .fromArray(key)
+          .multiply(end.copy(zero).slerp(correction, seam))
+          .toArray(values, index * width)
+      else
+        for (let i = 0; i < width; i++)
+          values[index * width + i] = key[i] + (first[i] - last[i]) * seam
+    }
+    return new track.constructor(track.name, keyTimes, values)
+  })
+  return new AnimationClip(clip.name, duration, tracks)
+}
+
 const gesture = packClip(
   story.clip('Shy'),
   'Shy',
@@ -348,7 +378,9 @@ const showcase = packClip(
   'Showcase',
   /Wpn|Prop/,
 )
-json.animations = [motion, gesture, showcase]
+// her arms are down before and after this
+const thinking = packClip(cutLoop(story.clip('Thinking'), 3.9, 7.9), 'Thinking', /Wpn|Prop/)
+json.animations = [motion, gesture, showcase, thinking]
 
 const binData = Buffer.concat([...chunks, Buffer.alloc(-size & 3)])
 json.buffers[0].byteLength = binData.length
@@ -368,5 +400,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy and ${showcase.channels.length} Showcase tracks into ellen-scene.glb`,
+  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy, ${showcase.channels.length} Showcase and ${thinking.channels.length} Thinking tracks into ellen-scene.glb`,
 )

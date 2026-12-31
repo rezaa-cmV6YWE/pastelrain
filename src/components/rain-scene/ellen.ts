@@ -23,6 +23,7 @@ export function poseEllen(
   idle: THREE.AnimationClip,
   shy: THREE.AnimationClip,
   showcase: THREE.AnimationClip,
+  thinking: THREE.AnimationClip,
 ) {
   // she leans after she has turned
   model.rotation.order = 'ZYX'
@@ -184,7 +185,8 @@ export function poseEllen(
   }
   const shyLayers = layersOf(shy)
   const showcaseLayers = layersOf(showcase)
-  const clips = [shyLayers, showcaseLayers]
+  const thinkingLayers = layersOf(thinking)
+  const clips = [shyLayers, showcaseLayers, thinkingLayers]
   const goal = new THREE.Quaternion()
   const offset = new THREE.Vector3()
 
@@ -215,6 +217,12 @@ export function poseEllen(
       model.rotation.y = lerp(model.rotation.y, deg(360 - 118), spin)
       model.rotation.z = deg(-15 * spin)
       blend(showcaseLayers, time % showcase.duration, part, 1)
+    },
+    /** Moves the pose of `showcase` this `part` of the way into Thinking, and her around to face us, upright. */
+    thinking(time: number, part: number, spin: number) {
+      model.rotation.y = lerp(model.rotation.y, deg(360), spin)
+      model.rotation.z = lerp(model.rotation.z, 0, spin)
+      blend(thinkingLayers, time % thinking.duration, part, 1)
     },
     attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3) {
       forearm.getWorldQuaternion(parentFrame)
