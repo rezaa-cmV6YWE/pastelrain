@@ -23,10 +23,10 @@ async function loadRig() {
   return new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, '')
 }
 
-test('keeps all five finger pads near the handle with a relaxed wrist through the turn, also after the Shy gesture', async () => {
+test('keeps all five finger pads near the handle with a relaxed wrist through the turn, also after the other sections’ poses', async () => {
   const { scene, animations } = await loadRig()
   const clip = (name: string) => animations.find((animation) => animation.name === name)!
-  const rig = poseEllen(scene, clip('Rain idle'), clip('Shy'))
+  const rig = poseEllen(scene, clip('Rain idle'), clip('Shy'), clip('Showcase'))
   const rigBone = (name: string) => scene.getObjectByName(`Bip001_R_${name}`)!
   const hand = rigBone('Hand')
   const forearm = rigBone('Forearm')
@@ -58,6 +58,7 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
 
   rig.update(1, 0, 0, pointer, 0, true, 1)
   rig.shy(3, 1, 1, 1, 14)
+  rig.showcase(1, 1, 1)
   for (const turn of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
     for (let time = 0; time < 4; time += 0.25) {
       rig.update(turn, time, 0, pointer, 0, true, 0)

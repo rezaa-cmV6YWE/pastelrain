@@ -24,7 +24,7 @@ const tallAspect = 0.9
 const maxPixels = 2.4e6
 /** pixels per CSS px from which edges need less smoothing: a phone's */
 const dense = 1.9
-/** a touch screen's resolution while the page moves between the opening and About */
+/** a touch screen's resolution while the page moves between two sections */
 const movingDetail = 0.7
 /** how strong About's soft lights are on a tall screen, where they lie behind most of the text */
 const tallLight = 0.5
@@ -306,7 +306,7 @@ function createScreen(target: THREE.WebGLRenderTarget, seen: THREE.IUniform) {
   return screen
 }
 
-/** The mark, or About's word, floating off the sky: it casts a soft shadow, takes hers, and patches of it drift out of focus. */
+/** The mark, or a section's word, floating off the sky: it casts a soft shadow, takes hers, and patches of it drift out of focus. */
 function createMark(letters: THREE.Texture, shared: Shared) {
   const mark = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
@@ -795,13 +795,14 @@ async function downloadEllen(signal: AbortSignal, progress: (part: number) => vo
 /**
  * Prepares the first frame, reporting `progress` from 0 to 1; the scene starts moving after the title lands.
  * `scrolled` goes from 0 at the opening to 1 at About: the rain stops, the umbrella lifts out of her hand and she turns
- * around into the close-up, all of it placed by `scrolled` alone, so it plays back the same way. `mark` melts away,
- * and `word` comes up behind About's slip of glass, or beside her head on a tall screen.
+ * around into the close-up. On to 2, at Skills, the camera backs off while she turns her left side to us and leans, her
+ * tail swept in front. All of it is placed by `scrolled` alone, so it plays back the same way. `mark` melts away, and
+ * the section's own of `words` comes up behind its slip of glass, or beside her head on a tall screen.
  */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
   mark: HTMLElement,
-  word: HTMLElement,
+  words: readonly [HTMLElement, HTMLElement],
   left: AbortSignal,
   progress: (part: number) => void,
   scrolled: () => number,
@@ -820,7 +821,7 @@ export async function createRainScene(
     ),
     document.fonts.load(
       `${markStyle.fontWeight} 100px ${markStyle.fontFamily}`,
-      `Re:${word.textContent}`,
+      `Re:${words.map((word) => word.textContent).join('')}`,
     ),
   ]).catch((error: unknown) => {
     renderer.dispose()
@@ -848,7 +849,7 @@ export async function createRainScene(
     if (!found) throw new Error(`Ellen's file is missing the ${name} clip`)
     return found
   }
-  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'))
+  const ellen = poseEllen(model, clip('Rain idle'), clip('Shy'), clip('Showcase'))
   model.traverse((o) => {
     o.frustumCulled = false
   })
@@ -877,8 +878,10 @@ export async function createRainScene(
   const markWeather = markPlane.material.uniforms.weather
   const wordLetters = createLetters()
   const wordPlane = createMark(wordLetters.texture, shared)
-  wordPlane.material.uniforms.weather.value = 1
-  const backdrop = new THREE.Group().add(sky, markPlane, wordPlane)
+  const nextLetters = createLetters()
+  const nextPlane = createMark(nextLetters.texture, shared)
+  for (const plane of [wordPlane, nextPlane]) plane.material.uniforms.weather.value = 1
+  const backdrop = new THREE.Group().add(sky, markPlane, wordPlane, nextPlane)
   scene.add(backdrop)
 
   // drawn over the scene once it is rendered, since the plastic refracts it
@@ -951,21 +954,32 @@ export async function createRainScene(
   let shadeDue = true
   let framed = -1
   let shyTime = 0
+  let showTime = 0
 
   /**
    * At 0 she stands right of the middle, or low on a tall screen, clear of the mark; at 1 her
-   * shoulders and head fill the left, or the top of a tall screen, clear of the text.
+   * shoulders and head fill the left, or the top of a tall screen, clear of the text; at 2 she is
+   * there down to her tail.
    */
   function frameCamera(p: number) {
     framed = p
     const near = smoothstep(p, 0.05, 1)
-    const fov = lerp(26, 20, near)
-    // the height of the world on screen, closing in at a steady rate
-    const span = tall ? 1.431 * (1.02 / 1.431) ** near : 1.27 * (0.5 / 1.27) ** near
+    const out = smoothstep(p, 1.05, 2)
+    const fov = lerp(lerp(26, 20, near), 30, out)
+    // the height of the world on screen, closing in and backing off at a steady rate
+    const close = tall ? 1.431 * (1.02 / 1.431) ** near : 1.27 * (0.5 / 1.27) ** near
+    // her tail needs the width
+    const aspect = w / h
+    const wide = tall ? Math.max(0.9 / aspect, 1.3) : 1.04 * Math.max(1, 1.5 / aspect)
+    const span = close * (wide / close) ** out
     camera.fov = fov
     camera.position.set(
-      0.03 * near,
-      tall ? lerp(1.3, 1.14, near) : lerp(1.42, 1.38, near),
+      lerp(0.03 * near, 0.2, out),
+      lerp(
+        tall ? lerp(1.3, 1.14, near) : lerp(1.42, 1.38, near),
+        (tall ? 1.69 : 1.57) - wide / 2,
+        out,
+      ),
       span / 2 / Math.tan(deg(fov / 2)),
     )
     // out of the way before the text gets there
@@ -988,11 +1002,20 @@ export async function createRainScene(
     )
   }
 
+  /** Brings a section's word this far up out of the sky and into focus. */
+  function bringUp(plane: typeof wordPlane, come: number) {
+    plane.visible = come > 0
+    plane.material.uniforms.gone.value = 1 - 0.55 * come
+    plane.material.uniforms.haze.value = 1 - 0.75 * come
+  }
+
   function advance(dt: number) {
     const p = scrolled()
+    /** the way from About to Skills */
+    const q = p - 1
     if (p !== framed) frameCamera(p)
     // a scroll position can rest a fraction of a pixel short
-    detail = touch.matches && p > 0.002 && p < 0.998 ? movingDetail : 1
+    detail = touch.matches && Math.abs(p - Math.round(p)) > 0.002 ? movingDetail : 1
     time += dt
     shared.time.value = time
     if (markWeather.value >= 0 && markWeather.value < 1)
@@ -1005,10 +1028,9 @@ export async function createRainScene(
     haze.value = Math.min(1, gone.value * 1.6)
     markPlane.visible = gone.value < 1
     const come = smoothstep(p, 0.45, 0.98)
-    wordPlane.visible = come > 0
     shared.lit.value = come * (tall ? tallLight : 1)
-    wordPlane.material.uniforms.gone.value = 1 - 0.55 * come
-    wordPlane.material.uniforms.haze.value = 1 - 0.75 * come
+    bringUp(wordPlane, come * (1 - smoothstep(q, 0.02, 0.5)))
+    bringUp(nextPlane, smoothstep(q, 0.5, 0.98))
     /** the umbrella's way up out of the frame */
     const lift = THREE.MathUtils.clamp((p - 0.04) / 0.5, 0, 1) ** 2
     umbrella.visible = canopy.visible = lift < 1
@@ -1039,6 +1061,8 @@ export async function createRainScene(
     // the hand snaps up in the clip's first moments, so the scroll raises it and the clip goes on from there
     shyTime = raise === 0 ? 0.5 : shyTime + dt
     if (part > 0) ellen.shy(shyTime, part, raise, spin, tall ? 8 : 14)
+    showTime = q > 0 ? showTime + dt : 0
+    if (q > 0) ellen.showcase(showTime, smoothstep(q, 0.04, 0.85), smoothstep(q, 0.05, 0.95))
     ellen.orientFace(toon.light, toon.faceLight)
     canopy.quaternion.copy(umbrella.quaternion)
     canopy.position.copy(umbrella.position).addScaledVector(up, grip)
@@ -1080,21 +1104,27 @@ export async function createRainScene(
     far.setSize(w, h)
     misty.setSize(Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4))
     mist.uniforms.aspect.value = w / h
-    // room for the letters' shadow and blur
-    const pad = mark.getBoundingClientRect().height * 0.12
-    const image = drawMark(mark, pad, ratio)
-    letters.draw(renderer, image)
-    markPlane.material.uniforms.aspect.value = image.width / image.height
-    // both stand still in the world: the mark where the opening's camera sees it, the word where About's does
-    frameCamera(0)
-    placeOver(mark, markPlane, pad)
-    const room = word.getBoundingClientRect().width * 0.2
-    const drawn = drawMark(word, room, ratio)
-    wordLetters.draw(renderer, drawn)
-    wordPlane.material.uniforms.aspect.value = drawn.width / drawn.height
-    frameCamera(1)
-    placeOver(word, wordPlane, room)
+    // they stand still in the world, each where its own section's camera sees it; `pad` is for the blur
+    setSign(0, mark, letters, markPlane, mark.getBoundingClientRect().height * 0.12)
+    const [word, nextWord] = words
+    setSign(1, word, wordLetters, wordPlane, word.getBoundingClientRect().width * 0.2)
+    setSign(2, nextWord, nextLetters, nextPlane, nextWord.getBoundingClientRect().width * 0.2)
     frameCamera(scrolled())
+  }
+
+  /** Draws `el`'s text onto `plane`, and puts it where the camera at `p` sees `el`. */
+  function setSign(
+    p: number,
+    el: HTMLElement,
+    into: typeof letters,
+    plane: typeof markPlane,
+    pad: number,
+  ) {
+    const image = drawMark(el, pad, ratio)
+    into.draw(renderer, image)
+    plane.material.uniforms.aspect.value = image.width / image.height
+    frameCamera(p)
+    placeOver(el, plane, pad)
   }
 
   let raf = 0
@@ -1151,7 +1181,8 @@ export async function createRainScene(
     window.removeEventListener('blur', centerPointer)
     observer.disconnect()
     disposeMeshes(scene, wet)
-    for (const o of [letters, wordLetters, far, shade, mist, misty, behind]) o.dispose()
+    for (const o of [letters, wordLetters, nextLetters, far, shade, mist, misty, behind])
+      o.dispose()
     renderer.dispose()
   }
 

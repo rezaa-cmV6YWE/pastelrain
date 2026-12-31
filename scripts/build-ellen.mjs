@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-import { MathUtils, PropertyBinding, Quaternion } from 'three'
+import {
+  AnimationClip,
+  AnimationMixer,
+  Euler,
+  MathUtils,
+  PropertyBinding,
+  Quaternion,
+  QuaternionKeyframeTrack,
+  Vector3,
+} from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
@@ -53,21 +62,22 @@ for (const material of json.materials) {
   }
 }
 
-async function loadClip(file, name) {
+async function loadRig(file) {
   const source = readFileSync(new URL(file, assets))
-  const { animations } = await new GLTFLoader()
+  const { scene, animations } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync(Uint8Array.from(source).buffer, '')
-  const clip = animations.find((entry) => entry.name === name)
-  assert(clip, `Missing ${name} in ${file}`)
-  return clip
+  const clip = (name) => {
+    const found = animations.find((entry) => entry.name === name)
+    assert(found, `Missing ${name} in ${file}`)
+    return found
+  }
+  return { scene, clip }
 }
 
-const [idle, grip, shy] = await Promise.all([
-  loadClip('ellen-anim-more.glb', 'Idle (story)'),
-  loadClip('ellen-anim.glb', 'Idle'),
-  loadClip('ellen-anim-more.glb', 'Shy'),
-])
+const [game, story] = await Promise.all([loadRig('ellen-anim.glb'), loadRig('ellen-anim-more.glb')])
+const idle = story.clip('Idle (story)')
+const grip = game.clip('Idle')
 const byName = new Map(
   json.nodes.map((node, i) => [PropertyBinding.sanitizeNodeName(node.name), i]),
 )
@@ -128,78 +138,159 @@ for (const track of idle.tracks) {
 }
 assert(motion.channels.length, 'No idle tracks matched the scene rig')
 
-const gesture = { name: 'Shy', samplers: [], channels: [] }
-// out of frame in the close-up, or driven by nothing the scene shows
-const unseen = /Thigh|Calf|Foot|Toe|Ankle|Knee|Skirt|Tail|Belt|Wpn|Prop|Spring|PelvisF?_Fix/
 const paths = { quaternion: 'rotation', position: 'translation', scale: 'scale' }
-const shyCount = Math.ceil(shy.duration * 24) + 1
-const shyTimes = Float32Array.from(
-  { length: shyCount },
-  (_, i) => (i * shy.duration) / (shyCount - 1),
-)
-const moving = accessor(shyTimes, 'SCALAR', shyCount, { min: [0], max: [shy.duration] })
 const held = accessor(new Float32Array(1), 'SCALAR', 1, { min: [0], max: [0] })
-
-function addChannel(sampler, target) {
-  gesture.channels.push({ sampler: gesture.samplers.push(sampler) - 1, target })
-}
-
-for (const track of shy.tracks) {
-  const dot = track.name.lastIndexOf('.')
-  const property = track.name.slice(dot + 1)
-  const node = byName.get(track.name.slice(0, dot))
-  if (!(property in paths) || unseen.test(track.name) || node === undefined) continue
-
-  const turns = property === 'quaternion'
-  const width = turns ? 4 : 3
-  const sample = track.createInterpolant()
-  let values = new Float32Array(shyCount * width)
-  for (const [index, time] of shyTimes.entries()) {
-    const key = sample.evaluate(time)
-    if (turns)
-      pose
-        .fromArray(key)
-        .normalize()
-        .toArray(values, index * width)
-    else values.set(key, index * width)
-  }
-  // A still joint keeps one key: the opening poses it differently.
-  const still = values.every((value, i) => Math.abs(value - values[i % width]) <= 0.001)
-  if (still) values = values.slice(0, width)
-  const count = still ? 1 : shyCount
-  const output = turns
-    ? accessor(
-        Int16Array.from(values, (value) => Math.round(value * 32767)),
-        'VEC4',
-        count,
-        { componentType: 5122, normalized: true },
-      )
-    : accessor(values, 'VEC3', count)
-  addChannel(
-    { input: still ? held : moving, output, interpolation: 'LINEAR' },
-    { node, path: paths[property] },
-  )
-}
-assert(gesture.channels.length, 'No Shy tracks matched the scene rig')
-
-// one track per primitive of the face, all the same
-const face = shy.tracks.find((track) => track.name.endsWith('.morphTargetInfluences'))
-assert(face, 'Shy has no face track')
-assert.equal(face.values.length / face.times.length, 46, 'Unexpected face morph count')
 const faceNode = json.nodes.findIndex((node) => node.name === 'Ellen_Face')
 assert.notEqual(faceNode, -1, 'Missing Ellen_Face')
-addChannel(
-  {
-    input: accessor(face.times, 'SCALAR', face.times.length, {
-      min: [face.times[0]],
-      max: [face.times.at(-1)],
-    }),
-    output: accessor(face.values, 'SCALAR', face.values.length),
-    interpolation: 'LINEAR',
-  },
-  { node: faceNode, path: 'weights' },
+
+/** `clip`'s whole poses at 24 Hz, without the joints `skip` matches. */
+function packClip(clip, name, skip) {
+  const packed = { name, samplers: [], channels: [] }
+  const addChannel = (sampler, target) =>
+    packed.channels.push({ sampler: packed.samplers.push(sampler) - 1, target })
+  const keys = Math.ceil(clip.duration * 24) + 1
+  const keyTimes = Float32Array.from({ length: keys }, (_, i) => (i * clip.duration) / (keys - 1))
+  const moving = accessor(keyTimes, 'SCALAR', keys, { min: [0], max: [clip.duration] })
+
+  for (const track of clip.tracks) {
+    const dot = track.name.lastIndexOf('.')
+    const property = track.name.slice(dot + 1)
+    const node = byName.get(track.name.slice(0, dot))
+    if (!(property in paths) || skip.test(track.name) || node === undefined) continue
+
+    const turns = property === 'quaternion'
+    const width = turns ? 4 : 3
+    const sample = track.createInterpolant()
+    let values = new Float32Array(keys * width)
+    for (const [index, time] of keyTimes.entries()) {
+      const key = sample.evaluate(time)
+      if (turns)
+        pose
+          .fromArray(key)
+          .normalize()
+          .toArray(values, index * width)
+      else values.set(key, index * width)
+    }
+    // A still joint keeps one key: the opening poses it differently.
+    const still = values.every((value, i) => Math.abs(value - values[i % width]) <= 0.001)
+    if (still) values = values.slice(0, width)
+    const count = still ? 1 : keys
+    const output = turns
+      ? accessor(
+          Int16Array.from(values, (value) => Math.round(value * 32767)),
+          'VEC4',
+          count,
+          { componentType: 5122, normalized: true },
+        )
+      : accessor(values, 'VEC3', count)
+    addChannel(
+      { input: still ? held : moving, output, interpolation: 'LINEAR' },
+      { node, path: paths[property] },
+    )
+  }
+  assert(packed.channels.length, `No ${name} tracks matched the scene rig`)
+
+  // one track per primitive of the face, all the same
+  const face = clip.tracks.find((track) => track.name.endsWith('.morphTargetInfluences'))
+  assert(face, `${name} has no face track`)
+  assert.equal(face.values.length / face.times.length, 46, 'Unexpected face morph count')
+  addChannel(
+    {
+      input: accessor(face.times, 'SCALAR', face.times.length, {
+        min: [face.times[0]],
+        max: [face.times.at(-1)],
+      }),
+      output: accessor(face.values, 'SCALAR', face.values.length),
+      interpolation: 'LINEAR',
+    },
+    { node: faceNode, path: 'weights' },
+  )
+  return packed
+}
+
+const at = (object) => object.getWorldPosition(new Vector3())
+const facing = (object) => object.getWorldQuaternion(new Quaternion())
+
+/** `base` hides her left hand behind the tail: it hangs over it here, with the hand of `fingers`, and she looks at us. */
+function bakeShowcase(scene, base, fingers) {
+  const joint = (name) => {
+    const found = scene.getObjectByName(`Bip001_${name}`)
+    assert(found, `Missing Bip001_${name}`)
+    return found
+  }
+  const change = new Quaternion()
+
+  function aim(object, tip, direction) {
+    const local = facing(object).invert()
+    const from = at(tip).sub(at(object)).normalize().applyQuaternion(local)
+    const to = new Vector3(...direction).normalize().applyQuaternion(local)
+    object.quaternion.multiply(change.setFromUnitVectors(from, to))
+  }
+  function turn(object, ...degrees) {
+    const basis = facing(object)
+    change.setFromEuler(new Euler(...degrees.map(MathUtils.degToRad)))
+    object.quaternion.multiply(basis.clone().invert().multiply(change).multiply(basis))
+  }
+
+  const upperArm = joint('L_UpperArm')
+  const forearm = joint('L_Forearm')
+  const hand = joint('L_Hand')
+  const knuckle = joint('L_Finger2')
+  const neck = joint('Neck')
+  const head = joint('Head')
+  const handTracks = fingers.tracks
+    .filter(({ name }) => /^Bip001_L_(Finger\d+|Hand)\.quaternion$/.test(name))
+    .map((track) => ({
+      object: scene.getObjectByName(track.name.slice(0, -'.quaternion'.length)),
+      sample: track.createInterpolant(),
+    }))
+  const baked = [
+    ...new Set([upperArm, forearm, hand, neck, head, ...handTracks.map(({ object }) => object)]),
+  ].map((object) => ({ object, values: [] }))
+
+  const mixer = new AnimationMixer(scene)
+  const keys = Math.ceil(base.duration * 24) + 1
+  const keyTimes = Array.from({ length: keys }, (_, i) => (i * base.duration) / (keys - 1))
+  for (const time of keyTimes) {
+    // the mixer doesn't write what hasn't changed, so what is posed below has to go back first
+    mixer.stopAllAction()
+    mixer.clipAction(base).play()
+    mixer.setTime(time)
+    for (const { object, sample } of handTracks) object.quaternion.fromArray(sample.evaluate(time))
+
+    aim(upperArm, forearm, [0.15, -1, -0.3])
+    aim(forearm, hand, [0.95, -0.2, 0.15])
+    aim(hand, knuckle, [0.6, -0.6, 0.4])
+    const along = at(knuckle).sub(at(hand)).normalize().applyQuaternion(facing(hand).invert())
+    hand.quaternion.multiply(change.setFromAxisAngle(along, MathUtils.degToRad(-30)))
+    turn(neck, 0, 10, 0)
+    turn(head, 0, 20, 12)
+    for (const { object, values } of baked) values.push(...object.quaternion.toArray())
+  }
+
+  const tracks = baked.map(
+    ({ object, values }) =>
+      new QuaternionKeyframeTrack(`${object.name}.quaternion`, keyTimes, values),
+  )
+  const replaced = new Set(tracks.map(({ name }) => name))
+  return new AnimationClip(base.name, base.duration, [
+    ...base.tracks.filter(({ name }) => !replaced.has(name)),
+    ...tracks,
+  ])
+}
+
+const gesture = packClip(
+  story.clip('Shy'),
+  'Shy',
+  // out of frame in the close-up, or driven by nothing the scene shows
+  /Thigh|Calf|Foot|Toe|Ankle|Knee|Skirt|Tail|Belt|Wpn|Prop|Spring|PelvisF?_Fix/,
 )
-json.animations = [motion, gesture]
+const showcase = packClip(
+  bakeShowcase(game.scene, game.clip('Showcase 2'), game.clip('Showcase')),
+  'Showcase',
+  /Wpn|Prop/,
+)
+json.animations = [motion, gesture, showcase]
 
 const binData = Buffer.concat([...chunks, Buffer.alloc(-size & 3)])
 json.buffers[0].byteLength = binData.length
@@ -219,5 +310,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed four toon maps, two hand poses, ${motion.channels.length} idle and ${gesture.channels.length} Shy tracks into ellen-scene.glb`,
+  `Packed four toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy and ${showcase.channels.length} Showcase tracks into ellen-scene.glb`,
 )

@@ -4,6 +4,7 @@ import { About } from '#/components/about'
 import { RainOpening } from '#/components/rain-scene'
 import { pastel } from '#/components/rain-scene/pastel'
 import { useStableScreen } from '#/components/scene-kit/screen'
+import { Skills } from '#/components/skills'
 import { contacts } from '#/content/contacts'
 import { role } from '#/content/profile'
 import { skills } from '#/content/skills'
@@ -70,6 +71,7 @@ function Home() {
     <main>
       <RainOpening>
         <About />
+        <Skills />
       </RainOpening>
     </main>
   )

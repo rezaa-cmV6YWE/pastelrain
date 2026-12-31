@@ -7,13 +7,25 @@ const lookYaw = 22
 const maxLag = 1.6
 export const handleRadius = 0.0117
 
-/** A joint's own value, where the opening's pose finds it, the Shy clip's track for it and its first key, arms down. */
-type Layer<T> = { value: T; rest: T; sample: THREE.Interpolant; down: T }
+/** A joint's own value, where the opening's pose finds it, a clip's track for it and its first key. */
+type Layer<T> = { value: T; rest: T; sample: THREE.Interpolant; first: T }
+type Layers = {
+  turned: Layer<THREE.Quaternion>[]
+  moved: Layer<THREE.Vector3>[]
+  expressions: { weights: number[]; sample: THREE.Interpolant; first: Float32Array }[]
+}
 
 const position = (joint: THREE.Object3D) => joint.getWorldPosition(new THREE.Vector3())
 const rotation = (joint: THREE.Object3D) => joint.getWorldQuaternion(new THREE.Quaternion())
 
-export function poseEllen(model: THREE.Group, idle: THREE.AnimationClip, shy: THREE.AnimationClip) {
+export function poseEllen(
+  model: THREE.Group,
+  idle: THREE.AnimationClip,
+  shy: THREE.AnimationClip,
+  showcase: THREE.AnimationClip,
+) {
+  // she leans after she has turned
+  model.rotation.order = 'ZYX'
   const jointNamed = (name: string) => {
     const joint = model.getObjectByName(name)
     if (!joint) throw new Error(`Ellen's rig is missing ${name}`)
@@ -146,29 +158,48 @@ export function poseEllen(model: THREE.Group, idle: THREE.AnimationClip, shy: TH
     .filter(({ joint }) => !animated.has(joint))
     .map(({ joint }) => ({ joint, rest: joint.quaternion.clone() }))
 
-  const turned: Layer<THREE.Quaternion>[] = []
-  const moved: Layer<THREE.Vector3>[] = []
-  const expressions: { weights: number[]; sample: THREE.Interpolant; down: Float32Array }[] = []
-  for (const track of shy.tracks) {
-    const dot = track.name.lastIndexOf('.')
-    const joint = jointNamed(track.name.slice(0, dot))
-    const property = track.name.slice(dot + 1)
-    if (property === 'quaternion') {
-      const sample = new THREE.QuaternionLinearInterpolant(track.times, track.values, 4)
-      const down = new THREE.Quaternion().fromArray(track.values)
-      turned.push({ value: joint.quaternion, rest: joint.quaternion.clone(), sample, down })
-    } else if (property === 'position' || property === 'scale') {
-      const sample = new THREE.LinearInterpolant(track.times, track.values, 3)
-      const down = new THREE.Vector3().fromArray(track.values)
-      moved.push({ value: joint[property], rest: joint[property].clone(), sample, down })
-    } else {
-      const weights = (joint as THREE.Mesh).morphTargetInfluences!
-      const sample = new THREE.LinearInterpolant(track.times, track.values, weights.length)
-      expressions.push({ weights, sample, down: track.values.slice(0, weights.length) })
+  function layersOf(clip: THREE.AnimationClip): Layers {
+    const turned: Layers['turned'] = []
+    const moved: Layers['moved'] = []
+    const expressions: Layers['expressions'] = []
+    for (const track of clip.tracks) {
+      const dot = track.name.lastIndexOf('.')
+      const joint = jointNamed(track.name.slice(0, dot))
+      const property = track.name.slice(dot + 1)
+      if (property === 'quaternion') {
+        const sample = new THREE.QuaternionLinearInterpolant(track.times, track.values, 4)
+        const first = new THREE.Quaternion().fromArray(track.values)
+        turned.push({ value: joint.quaternion, rest: joint.quaternion.clone(), sample, first })
+      } else if (property === 'position' || property === 'scale') {
+        const sample = new THREE.LinearInterpolant(track.times, track.values, 3)
+        const first = new THREE.Vector3().fromArray(track.values)
+        moved.push({ value: joint[property], rest: joint[property].clone(), sample, first })
+      } else {
+        const weights = (joint as THREE.Mesh).morphTargetInfluences!
+        const sample = new THREE.LinearInterpolant(track.times, track.values, weights.length)
+        expressions.push({ weights, sample, first: track.values.slice(0, weights.length) })
+      }
     }
+    return { turned, moved, expressions }
   }
+  const shyLayers = layersOf(shy)
+  const showcaseLayers = layersOf(showcase)
+  const clips = [shyLayers, showcaseLayers]
   const goal = new THREE.Quaternion()
   const offset = new THREE.Vector3()
+
+  /** Moves her pose this `part` of the way into a clip's first key, and that `raise` of the way on into the clip at `phase`. */
+  function blend(clip: Layers, phase: number, part: number, raise: number) {
+    for (const { value, sample, first } of clip.turned)
+      value.slerp(goal.copy(first).slerp(delta.fromArray(sample.evaluate(phase)), raise), part)
+    for (const { value, sample, first } of clip.moved)
+      value.lerp(offset.fromArray(sample.evaluate(phase)).lerp(first, 1 - raise), part)
+    for (const { weights, sample, first } of clip.expressions) {
+      const key = sample.evaluate(phase)
+      for (let i = 0; i < weights.length; i++)
+        weights[i] = lerp(weights[i], lerp(first[i], key[i], raise), part)
+    }
+  }
 
   return {
     /**
@@ -177,16 +208,13 @@ export function poseEllen(model: THREE.Group, idle: THREE.AnimationClip, shy: TH
      */
     shy(time: number, part: number, raise: number, spin: number, yaw: number) {
       model.rotation.y = lerp(model.rotation.y, deg(360 + yaw), spin)
-      const phase = time % shy.duration
-      for (const { value, sample, down } of turned)
-        value.slerp(goal.copy(down).slerp(delta.fromArray(sample.evaluate(phase)), raise), part)
-      for (const { value, sample, down } of moved)
-        value.lerp(offset.fromArray(sample.evaluate(phase)).lerp(down, 1 - raise), part)
-      for (const { weights, sample, down } of expressions) {
-        const key = sample.evaluate(phase)
-        for (let i = 0; i < weights.length; i++)
-          weights[i] = lerp(weights[i], lerp(down[i], key[i], raise), part)
-      }
+      blend(shyLayers, time % shy.duration, part, raise)
+    },
+    /** Moves the pose of `shy` this `part` of the way into Showcase, and her around to her left side, leaning back. */
+    showcase(time: number, part: number, spin: number) {
+      model.rotation.y = lerp(model.rotation.y, deg(360 - 118), spin)
+      model.rotation.z = deg(-15 * spin)
+      blend(showcaseLayers, time % showcase.duration, part, 1)
     },
     attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3) {
       forearm.getWorldQuaternion(parentFrame)
@@ -214,10 +242,13 @@ export function poseEllen(model: THREE.Group, idle: THREE.AnimationClip, shy: TH
       /** how far she is about to be spun by `shy`, for the tail to trail behind */
       spin: number,
     ) {
-      // what only Shy moves goes back first
-      for (const { value, rest } of turned) value.copy(rest)
-      for (const { value, rest } of moved) value.copy(rest)
+      // what only the clips move goes back first
+      for (const { turned, moved } of clips) {
+        for (const { value, rest } of turned) value.copy(rest)
+        for (const { value, rest } of moved) value.copy(rest)
+      }
       model.rotation.y = deg(awayYaw + lookYaw * turn)
+      model.rotation.z = 0
       const shoulders = turn ** 1.16
       const glance = 1 - (1 - turn) ** 1.25
       spine(-1.5 * shoulders, shoulders * 10, 1.5 * shoulders)
@@ -251,7 +282,7 @@ export function poseEllen(model: THREE.Group, idle: THREE.AnimationClip, shy: TH
         if (span) tailPoint.add(segment.copy(span).applyQuaternion(bend))
       }
 
-      for (const { weights } of expressions) weights.fill(0)
+      for (const { expressions } of clips) for (const { weights } of expressions) weights.fill(0)
       for (const expression of face) {
         expression.weights[expression.blink] = blink
         expression.weights[expression.smile] = turn * 0.26 * (1 - blink)

@@ -4,9 +4,9 @@
 
 The portfolio of Rezaa, a software engineer. A girl stands in pastel rain under a clear umbrella; wait a moment, and she looks back. Live at [pastelrain.com](https://pastelrain.com).
 
-This design is being built section by section. So far it has the opening, About, and a page per project at `/projects/<slug>`, filled from its GitHub README.
+This design is being built section by section. So far it has the opening, About, Skills, and a page per project at `/projects/<slug>`, filled from its GitHub README.
 
-The opening starts behind a fogged, rain-wet window that clears as the scene loads. When it is ready the last of the blur goes and “Re:” moves into place. If loading fails, takes more than twelve seconds, or you choose “Continue to site”, the rendered still stays until you enable full motion. One scroll, swipe or key press then plays the way to About: the rain stops, the umbrella floats out of her hand, and she turns around beside the text. Scrolling back up plays it in reverse. The umbrella at the top right switches between full and reduced motion. Reduced motion scrolls normally between two stills, the first with a gentle drizzle, without downloading the 3D model.
+The opening starts behind a fogged, rain-wet window that clears as the scene loads. When it is ready the last of the blur goes and “Re:” moves into place. If loading fails, takes more than twelve seconds, or you choose “Continue to site”, the rendered still stays until you enable full motion. One scroll, swipe or key press then plays the way to About: the rain stops, the umbrella floats out of her hand, and she turns around beside the text. The next one plays on to Skills: she turns her side to you, her tail sweeping in front, beside a menu of categories that open when you point at or tap them. Scrolling back up plays it all in reverse. The umbrella at the top right switches between full and reduced motion. Reduced motion scrolls normally between three stills, the first with a gentle drizzle, without downloading the 3D model.
 
 ## Other versions
 
@@ -57,7 +57,7 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm test && pnpm bu
 
 Measure performance with a production build (`pnpm build && pnpm preview`).
 
-`node scripts/build-ellen.mjs` rebuilds the opening's `ellen-scene.glb` from `ellen.glb`, `ellen-toon.glb`, `ellen-anim.glb`, and `ellen-anim-more.glb` in `src/assets/`. It packs only the toon maps, the hand poses, and the joints of the story idle and the Shy animation the scene uses.
+`node scripts/build-ellen.mjs` rebuilds the opening's `ellen-scene.glb` from `ellen.glb`, `ellen-toon.glb`, `ellen-anim.glb`, and `ellen-anim-more.glb` in `src/assets/`. It packs only the toon maps, the hand poses, and the joints of the story idle, the Shy animation and the Showcase pose the scene uses.
 
 ## Project layout
 
@@ -66,8 +66,10 @@ src/
   routes/                 __root.tsx (document shell), index.tsx (the page), projects.$slug.tsx (a project)
   content/                the data files (below)
   components/
-    rain-scene/           the opening: the girl, her umbrella, the rain, the turn into About, and the pastel palette
+    rain-scene/           the opening: the girl, her umbrella, the rain, the turns into About and Skills, and the pastel palette
     about/                the About text on its slip of glass
+    skills/               the Skills menu on its slip of glass
+    logo-mark.tsx         a skill's logo
     motion-toggle.tsx     the motion switch at the top right
     project-page/         /projects/<slug>: a project and its GitHub README
     halt-scene/           the not-found and error pages

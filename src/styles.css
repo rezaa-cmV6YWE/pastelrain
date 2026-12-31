@@ -20,6 +20,9 @@
 /* the same for a section as tall as its content, which can't be a size container */
 @custom-variant upright (@media (max-aspect-ratio: 9/10));
 
+/* room for an open category of Skills beside its slip; `beside` in `skills/index.tsx` matches it */
+@custom-variant beside (@media (min-width: 50rem) and (min-aspect-ratio: 901/1000));
+
 /* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads */
 .pr-rain-glass {
   backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
@@ -114,8 +117,8 @@
 }
 
 /*
- * The word behind About's glass (`about/index.tsx`) on a wide screen, the slip's right edge across
- * it. Out of focus through a shadow, not a filter.
+ * The words behind About's and Skills' glass on a wide screen, the right edge of About's slip across
+ * them. Out of focus through a shadow, not a filter.
  */
 .pr-rain-word {
   font-size: min(40cqh, 26cqw);
@@ -135,10 +138,18 @@
     left: auto;
     translate: none;
   }
+
+  /* over her tail, across from her head */
+  .pr-rain-word-skills {
+    font-size: min(26cqw, 20cqh);
+    top: 1.25rem;
+    right: auto;
+    left: 3cqw;
+  }
 }
 
 /*
- * About's slip of glass. Its layers are siblings: a blur inside a blurred element can't see the page.
+ * A slip of glass, About's and Skills'. Its layers are siblings: a blur inside a blurred element can't see the page.
  * All of it is clear and polished, which its rim leaves showing; the rest is under the fog.
  */
 .pr-slip {
@@ -180,9 +191,133 @@
   }
 }
 
+/* the soft lights drift behind Skills' text; `:where` lets the fallback below win */
+@media (min-aspect-ratio: 901/1000) {
+  :where(.pr-skills) .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 76%, transparent);
+  }
+}
+
 @supports not (backdrop-filter: blur(1px)) {
   .pr-slip-fog {
     background-color: color-mix(in srgb, var(--night) 90%, transparent);
+  }
+}
+
+/*
+ * A category's skills (`skills/index.tsx`), folded away under its name. Each layer of glass fades on
+ * its own: opacity on what holds them would cut them off from the page they blur.
+ */
+.pr-skill-list {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 300ms;
+}
+
+.pr-skill-list > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-open] > .pr-skill-list {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+[data-open] > .pr-skill-list,
+.pr-skill-glass > * {
+  animation: pr-skill-fade 200ms ease-out;
+}
+
+.pr-skill-glass {
+  display: none;
+}
+
+@keyframes pr-skill-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pr-skill-slide {
+  from {
+    translate: -0.5rem 0;
+  }
+}
+
+/* with room to the right of the slip, on a second pane there */
+@media (min-width: 50rem) and (min-aspect-ratio: 901/1000) {
+  .pr-skills {
+    --pane: min(16rem, calc(46cqw - var(--menu) - 1rem));
+  }
+
+  /* the slip is what they are placed by, so nothing between it and them can be positioned */
+  .pr-skill-list,
+  .pr-skill-glass {
+    position: absolute;
+    top: var(--top);
+    left: calc(100% + 0.5rem);
+    width: var(--pane);
+    height: var(--tall);
+  }
+
+  .pr-skill-list {
+    padding: 0.875rem clamp(1.1rem, 1.6cqw, 1.5rem);
+    transition: none;
+  }
+
+  [data-open] > .pr-skill-list {
+    animation:
+      pr-skill-fade 200ms ease-out,
+      pr-skill-slide 200ms ease-out;
+  }
+
+  .pr-skill-glass {
+    display: block;
+    animation: pr-skill-slide 200ms ease-out;
+    transition:
+      top 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      height 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* lets the pointer cross from the slip */
+  .pr-skill-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0 100% 0 -0.5rem;
+  }
+}
+
+.pr-calm :is(.pr-skill-list, .pr-skill-glass, .pr-skills button svg) {
+  transition: none;
+}
+
+.pr-calm .pr-skill-glass {
+  animation: none;
+}
+
+.pr-calm [data-open] > .pr-skill-list {
+  animation: pr-skill-fade 200ms ease-out;
+}
+
+@media (scripting: none) {
+  .pr-skill-list {
+    position: static;
+    grid-template-rows: 1fr;
+    width: auto;
+    height: auto;
+    padding: 0;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .pr-skills button svg {
+    display: none;
   }
 }
 

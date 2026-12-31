@@ -159,9 +159,19 @@
         "purpose": "She looks at the visitor (1.9s) and back to the rain (2.4s)."
       },
       {
-        "name": "to-about",
+        "name": "to-section",
         "value": "1.9s cubic-bezier(0.5, 0, 0.2, 1)",
-        "purpose": "One scroll plays the way between the opening and About, either way."
+        "purpose": "One scroll plays the way between the opening, About and Skills, either way."
+      },
+      {
+        "name": "skills-pane",
+        "value": "opacity and 8px slide 200ms; between categories, top and height 250ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "A category's skills on a second pane beside the menu."
+      },
+      {
+        "name": "skills-fold",
+        "value": "height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "A category's skills under its name, without room for the pane."
       },
       {
         "name": "splash-out",
@@ -192,6 +202,10 @@
       {
         "name": "upright",
         "value": "@media (max-aspect-ratio: 9/10)"
+      },
+      {
+        "name": "beside",
+        "value": "@media (min-width: 50rem) and (min-aspect-ratio: 901/1000)"
       },
       {
         "name": "md",
@@ -241,6 +255,13 @@
       "css": ".ds-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-slip { box-sizing: border-box; width: 374px; padding: 0 17px 4px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .7); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 15px/1.55 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-row { display: flex; align-items: center; justify-content: space-between; } .ds-slip strong { display: block; padding-top: 17px; font: 600 29px/1.15 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; } .ds-slip p { margin: 10px 0 16px; } .ds-actions { border-top: 1px dashed rgb(244 246 255 / .5); } .ds-actions a { display: flex; align-items: center; min-height: 44px; color: #f4f6ff; font-weight: 700; text-decoration: none; margin: 0 -6px; padding: 0 6px; border-radius: 3px; } .ds-actions a:hover { color: #f6cfe0; } .ds-actions a + a:hover { color: #c9efe2; } .ds-actions a:focus-visible { outline: 2px solid; outline-offset: -4px; }"
     },
     {
+      "name": "Skills' menu",
+      "kind": "custom",
+      "description": "The title “Skills” in Butter stands on the same glass with the categories, exactly as wide as it, its foot behind the glass. The fog is 76% Night here. One category is open onto a second pane beside it; without room for that the skills unfold under the name. 腕前 in Pink and the soft lights stand behind it, not part of this snippet.",
+      "html": "<div class=\"ds-menu-sky\"><div class=\"ds-menu\"><strong class=\"ds-title\">Skills</strong><div class=\"ds-pane\"><button type=\"button\">Languages</button><button type=\"button\" class=\"ds-open\">Web</button><button type=\"button\">Mobile</button></div></div><div class=\"ds-pane ds-skills\"><span>React</span><span>Next.js</span><span>Motion</span></div></div>",
+      "css": ".ds-menu-sky { display: flex; align-items: flex-end; gap: 8px; padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-menu { width: 317px; } .ds-title { display: block; margin: 0 0 -0.05em -0.04em; color: #fbecc4; font: 700 122px/.8 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.04em; white-space: nowrap; } .ds-menu .ds-pane { position: relative; width: 100%; } .ds-pane { box-sizing: border-box; width: 256px; padding: 5px 16px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .76); backdrop-filter: blur(18px); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); color: #f4f6ff; } .ds-pane button { display: block; width: 100%; height: 44px; padding: 0; border: 0; border-top: 1px dashed rgb(244 246 255 / .5); background: none; color: inherit; font: 600 21px/1 'Shippori Mincho', ui-serif, Georgia, serif; text-align: left; cursor: pointer; } .ds-pane button:first-child { border-top: 0; } .ds-pane button:is(:hover, .ds-open) { color: #c9efe2; } .ds-skills span { display: block; font: 500 15px/30px 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
       "name": "The mark and the line",
       "kind": "custom",
       "description": "The opening's text on its sky, as it stands before the scene loads.",
@@ -262,7 +283,7 @@
     "rules": [
       {
         "name": "The Rain Carries The Colour Rule",
-        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and About's 横顔, neither of them there to be read, are in Pink.",
+        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔 and 腕前, none of them there to be read, are in Pink.",
         "section": "colors"
       },
       {
@@ -291,7 +312,7 @@
     "donts": [
       "Don't use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.",
       "Don't put grain on text, the mark or the girl; it belongs to the sky.",
-      "Don't add glow (About's soft lights are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.",
+      "Don't add glow (the soft lights behind About and Skills are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.",
       "Don't add a site nav; the user decided against one.",
       "Don't draw Rezaa as a figure in the art."
     ]
