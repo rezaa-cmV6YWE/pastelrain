@@ -48,7 +48,7 @@ export async function contrast(page: Page, text: Locator) {
   })
   const hidden = await page.addStyleTag({
     content:
-      '#about *, #skills :not(h2) { color: transparent !important; transition: none !important }',
+      '#about *, #skills :not(h2), #projects :not(h2) { color: transparent !important; transition: none !important }',
   })
   const shot = await page.screenshot({ clip })
   await hidden.evaluate((style) => (style as Element).remove())
