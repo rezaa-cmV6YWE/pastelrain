@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { ring } from '../src/components/projects/ring'
 import { contrast, jumpTo, openCalm, openFull, scrolled, settled, swiper } from './page'
 
 // Node can't import `projects.ts`, which imports its pictures
@@ -161,6 +162,49 @@ test('circles her by itself, rests under the mouse, follows a drag and opens on 
   ])
 })
 
+// by its own clock: a slow machine can't look twice before the rest is over
+test('glides on once a finger lets go, rests for four seconds and goes on by itself', () => {
+  let now = 0
+  const clock = performance.now
+  performance.now = () => now
+  Object.assign(globalThis, { window: globalThis })
+  const finger = (x: number) =>
+    ({
+      pointerType: 'touch',
+      isPrimary: true,
+      button: 0,
+      clientX: x,
+      clientY: 0,
+      timeStamp: now,
+      currentTarget: { setPointerCapture() {} },
+    }) as unknown as React.PointerEvent
+  /** How far it turns in this many seconds. */
+  const turned = (seconds: number) => {
+    const from = ring.angle
+    for (const end = now + seconds * 1000; now < end; now += 10) ring.step(0.01)
+    return ring.angle - from
+  }
+  try {
+    ring.reach = 300
+    ring.press(finger(240))
+    for (let x = 220; x >= 40; x -= 20) {
+      now += 16
+      ring.move(finger(x))
+    }
+    expect(ring.angle).toBeCloseTo(-200 / 300)
+    ring.release(finger(40))
+    expect(turned(0.5)).toBeLessThan(-0.5)
+    turned(2.5)
+    expect(Math.abs(turned(0.9))).toBeLessThan(0.01)
+    turned(2)
+    expect(turned(1)).toBeGreaterThan(0.05)
+  } finally {
+    performance.now = clock
+    Reflect.deleteProperty(globalThis, 'window')
+    ring.reach = 0
+  }
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 300, height: 600 }, hasTouch: true, isMobile: true })
 
@@ -179,9 +223,9 @@ test.describe('on a phone', () => {
     await touch('touchStart', 240, 400)
     // further down than what leaves the section
     for (let i = 1; i <= 8; i++) await touch('touchMove', 240 - i * 25, 400 + i * 10)
+    // it stays with the finger, where it would have gone on by itself
+    await expect.poll(() => drift(page), { timeout: 20_000 }).toBeLessThan(0.5)
     await touch('touchEnd')
-    // it glides out and rests, where it would have gone on by itself
-    await expect.poll(() => drift(page), { timeout: 4000, intervals: [0] }).toBeLessThan(0.5)
     expect(await scrolled(page)).toBe(at)
 
     // on the way the cards' text stays pinned over the canvas, which doesn't scroll
