@@ -75,8 +75,8 @@ src/
     logo-mark.tsx         a skill's logo
     top-bar.tsx           the résumé and the motion switch at the top right
     motion-toggle.tsx     the motion switch
-    halt-scene/           the not-found and error pages
-    scene-kit/            motion modes, stable screen heights, and the old look's palette and paper shapes
+    halt-scene/           the not-found and error pages: her umbrella left in the rain
+    scene-kit/            motion modes and stable screen heights
   analytics.ts            Umami: its scripts and events
   styles.css              Tailwind entry, theme, scene animations
 ```

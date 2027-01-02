@@ -5,7 +5,6 @@ import { Contact } from '#/components/contact'
 import { Experience } from '#/components/experience'
 import { Projects } from '#/components/projects'
 import { RainOpening } from '#/components/rain-scene'
-import { pastel } from '#/components/rain-scene/pastel'
 import { useStableScreen } from '#/components/scene-kit/screen'
 import { Skills } from '#/components/skills'
 import { contacts } from '#/content/contacts'
@@ -58,11 +57,7 @@ const ldJson: MetaDescriptor = { 'script:ld+json': profile }
 
 export const Route = createFileRoute('/')({
   head: () => ({
-    meta: [
-      ldJson as React.JSX.IntrinsicElements['meta'],
-      { name: 'theme-color', content: pastel.night },
-      { name: 'color-scheme', content: 'dark' },
-    ],
+    meta: [ldJson as React.JSX.IntrinsicElements['meta']],
     links: [{ rel: 'canonical', href: `${site}/` }],
   }),
   component: Home,

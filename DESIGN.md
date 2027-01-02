@@ -79,7 +79,7 @@ The site takes its own name at its word. It is dark pastel blue, it is raining, 
 
 Colour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.
 
-The not-found and error pages still wear the old paper-cut look (`src/components/scene-kit/palette.ts`). They are not part of this system and will be redesigned into it.
+The not-found and error pages are the same rain with nobody in it: her umbrella, left open on the wet floor.
 
 **Key Characteristics:**
 
@@ -131,7 +131,7 @@ A sharp Mincho for the mark against a soft, round-shouldered gothic for everythi
 
 ### Named Rules
 
-**The One Giant Rule.** A screen has at most one oversized element. In the opening it is “Re:”; everything else stays at reading size.
+**The One Giant Rule.** A screen has at most one oversized element. In the opening it is “Re:”, and on the not-found and error pages their number; everything else stays at reading size.
 
 ## Layout
 
@@ -144,6 +144,7 @@ The opening is one `--screen` tall (the viewport with a phone's toolbar showing)
 - **Projects:** she stands in the middle, all of her in view, and the cards circle her, tilted so that the nearest is the lowest. The front card is at least 360px wide (240px on `compact:` screens) and its foot stays on the screen. The title is at the top left, 5.5cqw in and 9% down, or 16px from both edges on `compact:` screens. Lying still, the cards are in two columns with her between them, or on `compact:` screens in a row at the foot that scrolls sideways.
 - **Experience:** wide, she walks a little right of the middle, whole under her umbrella, with floor below her, and the jobs hang on either side of her from 30% and 37% down: the newest on the left (up to 24rem), the older on the right (up to 19.5rem). They grow downward as they open. Upright, she fills the upper two thirds and the jobs lie at the foot, up to 30rem wide, and grow upward. The title is where Projects' is. Both fade in as they scroll onto the screen, so that neither shows behind Safari's clear toolbar before its section does. Behind that toolbar every section goes on in the colour its scene ends in.
 - **Contact:** she stands in the middle, wide from her waist up, upright down to her skirt, the canopy across the top, tilted there so that its rim clears the top bar. “light fades” is left of her head and “to rain” right of it, a little lower; upright each half is in two lines beside her head. At the foot are “Say hi” at the left and the links at the right (5.5cqw in, or 16px under 40rem wide), in two columns of two, and the small print in the middle, which goes below them on low screens under 40rem wide. On phones held upright all three are rows from the left edge: “Say hi”, the links and the small print, the last two in the same two columns, half the screen each.
+- **Not found and error:** one screen that doesn't scroll. Wide, “404” or “500” is at the top left (`min(33cqw, 83cqh - 8.5rem)`, 5.5cqw in and 10cqh down), the umbrella lies right of the middle, 11cqh from the foot, and the text is at the bottom left. Upright they are in a column, 7cqw in: the number, the umbrella in what room is left, the text.
 - **Top bar:** “Résumé” and the motion switch, 8px from the top right corner, 16px from 768px up (8px from the top on screens under 30rem high). Under 22.5rem wide “Résumé” loses its icon, and under 20rem (a folded phone), where it would lie on her white cap, it is the icon alone. Titles beside it take the room it leaves (upright up to 2.75rem, 41.5px on a 390px phone), so that no section's title runs under it.
 
 ## Elevation & Depth
@@ -217,6 +218,10 @@ No glass: the text lies straight on the scene, which sinks into Night towards th
 
 Behind her stands his line “light fades to rain”, in the display font in Pink, half dimmed like the Japanese words before it. The soft lights are out here.
 
+### Not found and error
+
+The opening's layout without the girl. The number is the mark, in Pink, drifting in and out of focus; her clear umbrella lies open on its side on the wet floor, on two ribs and its hook, and rolls a few degrees in the wind as the rain falls around it, the soft lights behind. The text is straight on the scene: the heading (“Nothing here but rain.” or “The rain got in.”), a line, and the actions, which are About's: “Back to the start” after an arrow, in Pink under the pointer, and on the error page “Try again” before it, in Mint. Behind the text the scene sinks into Night (72%; at least 4.7:1 over the moving scene). Until the scene is ready, in reduced motion and if it fails, a cut-out picture of the umbrella lies in the same place.
+
 ### Button and link
 
 About's actions are plain bold text in Cloud, in one row under the slip's dashed line, 44px tall: “Say hello” after an envelope at the left, “Download résumé” before its icon at the right. Under 320px wide they stack. They are links, not buttons: hover turns the text and icon a pastel, Pink for the first and Mint for the second, with nothing behind them, and the icon tips or drops a little; keyboard focus draws a 2px Cloud line around them.
@@ -247,7 +252,6 @@ The last one plays on to Contact: the soft lights go out and the floor dries as 
 
 ### Don't:
 
-- **Don't** use the old paper-cut palette, its rough edges or its `PaperGrain` overlay in new sections.
 - **Don't** put grain on text, the mark or the girl; it belongs to the sky.
 - **Don't** add glow (the soft lights behind the sections after the opening are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.
 - **Don't** add a site nav; the user decided against one.

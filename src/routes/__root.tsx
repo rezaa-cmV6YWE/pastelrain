@@ -6,8 +6,8 @@ import { ReactLenis } from 'lenis/react'
 import { umami } from '#/analytics'
 
 import ogImage from '../assets/og.jpg?url'
+import { pastel } from '../components/rain-scene/pastel'
 import { calmScript, MotionMode } from '../components/scene-kit/motion-mode'
-import { palette } from '../components/scene-kit/palette'
 
 import appCss from '../styles.css?url'
 
@@ -27,12 +27,12 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: lost ? 'Not on this line · Re:' : title },
+      { title: lost ? 'Nothing here but rain · Re:' : title },
       { name: 'robots', content: lost ? 'noindex' : 'max-image-preview:large' },
       { name: 'description', content: description },
       { name: 'author', content: 'Rezaa' },
-      { name: 'theme-color', content: palette.sky },
-      { name: 'color-scheme', content: 'light' },
+      { name: 'theme-color', content: pastel.night },
+      { name: 'color-scheme', content: 'dark' },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'pastelrain' },
       { property: 'og:locale', content: 'en_US' },

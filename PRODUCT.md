@@ -29,7 +29,7 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
 - **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. One memorable character: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. From one section to the next, one scroll plays the whole transition with the same model (the user's decision, as on `coast`); the text itself never comes in a sequence. The character is Ellen Joe from _Zenless Zone Zero_.
-- **Built so far:** the opening, About, Skills, Projects, Experience and Contact, the footer. The not-found and error pages still have the old look.
+- **Built so far:** the opening, About, Skills, Projects, Experience and Contact, the footer. The not-found and error pages are in the same rain, without the character: only her umbrella, left behind.
 
 ## Capabilities and Constraints
 
@@ -44,7 +44,7 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 - **SEO:** a Person/ProfilePage JSON-LD built from the data files. The job title comes from the latest role, with no employer while he is between jobs. Social card: `src/assets/og.jpg`.
 - **Title:** "Software engineer" (web, mobile and servers), from `role` in `src/content/profile.ts`; the JSON-LD job title uses it too. His last job's title ("Frontend Developer") stays in the work history.
 - **Analytics:** self-hosted Umami, cookieless, production only, with the events listed in `AGENTS.md`; new sections add their own.
-- **Not-found and error pages** exist (`src/components/halt-scene/`).
+- **Not-found and error pages:** `src/components/halt-scene/`, one screen each, with the top bar and a way back to the start. They never load the character.
 
 ## Brand Commitments
 
