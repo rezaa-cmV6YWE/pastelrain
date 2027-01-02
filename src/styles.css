@@ -25,7 +25,12 @@
 @custom-variant beside (@media (min-width: 50rem) and (min-aspect-ratio: 901/1000));
 
 /* no room for the summaries of Projects; `compact` in `rain-scene/cards.ts` matches it */
-@custom-variant compact (@media (max-aspect-ratio: 9/10), (max-height: 37.4375rem));
+@custom-variant compact {
+  /* a block: the short form splits at the comma */
+  @media (max-aspect-ratio: 9/10), (max-height: 37.4375rem) {
+    @slot;
+  }
+}
 
 /* a section over the live scene and not a still (`RainOpening`) */
 @custom-variant live (&:is([data-live] *));
