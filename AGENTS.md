@@ -17,7 +17,7 @@ The not-found and error pages (`src/components/halt-scene/`) are in the same rai
 
 `README.md` is for people, in Rezaa's voice: what the site is, how to run it and where to change it. Keep it short enough to read in a minute (the user's request; it had grown a paragraph on every animation). How things work goes here instead.
 
-CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check and commitlint on pushes to `main` and `dev` and on pull requests. On `main`, semantic-release then bumps the version, writes `CHANGELOG.md` and publishes a GitHub release. It needs the `RELEASE_TOKEN` secret, a repository admin's PAT, since the branch ruleset lets only admins push to `main`.
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check, commitlint and the Playwright tests, split over four machines, on pushes to `main` and `dev` and on pull requests. A failed test's trace is in the run's artifacts. On `main`, semantic-release then bumps the version, writes `CHANGELOG.md` and publishes a GitHub release. It needs the `RELEASE_TOKEN` secret, a repository admin's PAT, since the branch ruleset lets only admins push to `main`.
 
 ## Architecture & Data Flow
 
