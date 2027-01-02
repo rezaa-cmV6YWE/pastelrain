@@ -1,23 +1,15 @@
 import { createFileRoute, type MetaDescriptor } from '@tanstack/react-router'
-import { motionValue, useMotionValue } from 'motion/react'
-import { useRef, type CSSProperties } from 'react'
 
-import { useMilestones } from '#/analytics'
 import { About } from '#/components/about'
-import { Contact, pullBack } from '#/components/contact'
-import { CrossingScene, trackScreens } from '#/components/crossing-scene'
-import { Journey } from '#/components/journey'
-import { MotionToggle } from '#/components/motion-toggle'
-import { useFlow } from '#/components/scene-kit/flow'
-import { useCalm } from '#/components/scene-kit/motion-mode'
-import { PaperGrain, SceneDefs } from '#/components/scene-kit/scene-svg'
+import { Contact } from '#/components/contact'
+import { Experience } from '#/components/experience'
+import { Projects } from '#/components/projects'
+import { RainOpening } from '#/components/rain-scene'
 import { useStableScreen } from '#/components/scene-kit/screen'
-import { useSteps } from '#/components/scene-kit/steps'
-import { Toolbox } from '#/components/toolbox'
-import { Work } from '#/components/work'
-import { WorkList } from '#/components/work/list'
+import { Skills } from '#/components/skills'
 import { contacts } from '#/content/contacts'
 import { role } from '#/content/profile'
+import { projects } from '#/content/projects'
 import { skills } from '#/content/skills'
 
 import { description, image, site, title } from './__root'
@@ -45,6 +37,15 @@ const profile = {
       isPartOf: { '@id': website },
       mainEntity: { '@id': person },
       primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1200, height: 630 },
+      // `site` is the page to visit; a project that isn't live has only its repo
+      hasPart: projects.map(({ title: name, summary, site: live, repo }) => ({
+        '@type': 'SoftwareSourceCode',
+        name,
+        description: summary,
+        codeRepository: `https://github.com/${repo}`,
+        url: live ?? `https://github.com/${repo}`,
+        author: { '@id': person },
+      })),
     },
     {
       '@type': 'Person',
@@ -72,55 +73,17 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-const sections = 5
-// Work to Contact plays the old beach's pull-back from the sun
-const between = { 4: pullBack }
-// each scene's section in the page flow
-const ids = ['crossing', 'about', 'toolbox', 'journey', 'projects-list', 'contact']
-// minimal motion: each scene stays at rest in the page flow, whatever the scroll
-const rest = Array.from({ length: sections }, (_, i) => motionValue(i))
-
 function Home() {
-  const handoff = useMotionValue(0)
-  const step = useMotionValue(0)
-  const track = useRef<HTMLDivElement>(null)
-  const calm = useCalm()
   useStableScreen()
-  useFlow({ ids, track, step, handoff })
-  const goTo = useSteps({ track, count: sections, step, handoff, between })
-  useMilestones(handoff, step)
   return (
-    // Safari's scroll anchoring followed the scenes' transforms and moved the page
-    <main className="[overflow-anchor:none]">
-      <SceneDefs />
-      <MotionToggle />
-      <CrossingScene handoff={calm ? rest[0] : handoff} />
-      {/* the steps' scroll track; the last screen is `--view-h` so it stays reachable */}
-      <div
-        ref={track}
-        aria-hidden
-        className="pointer-events-none mt-[calc(var(--screen)*-1)] calm:hidden"
-      >
-        {Array.from({ length: sections - 1 }, (_, i) => (
-          <div key={i} className="h-(--screen)" />
-        ))}
-        <div className="h-(--view-h)" />
-      </div>
-      <About handoff={calm ? rest[1] : handoff} step={calm ? rest[0] : step} goTo={goTo} />
-      <Toolbox step={calm ? rest[1] : step} />
-      <Journey step={calm ? rest[2] : step} />
-      {/* `/#work` (the project pages' way back): on Work's step, or in the page flow just above it */}
-      <div
-        id="work"
-        aria-hidden
-        className="absolute top-[calc(var(--screen)*var(--at))] calm:static"
-        style={{ '--at': trackScreens - 1 + 3 } as CSSProperties}
-      />
-      {/* CSS shows one of them, so the server's HTML is already as tall as the mode's page */}
-      <Work step={step} goTo={goTo} />
-      <WorkList />
-      <Contact step={calm ? rest[4] : step} />
-      <PaperGrain />
+    <main className="relative">
+      <RainOpening>
+        <About />
+        <Skills />
+        <Projects />
+        <Experience />
+        <Contact />
+      </RainOpening>
     </main>
   )
 }

@@ -3,9 +3,8 @@ import { useEffect } from 'react'
 /*
  * The page's two screen heights, as CSS custom properties on <html> (their
  * SSR fallbacks are in `src/styles.css`):
- * - `--screen`: one screen of scroll and of layout (track heights, the book,
- *   the phone, the title's spot), the viewport with a phone's toolbar
- *   showing (`100svh`).
+ * - `--screen`: one screen of scroll and of layout, the viewport with a
+ *   phone's toolbar showing (`100svh`).
  * - `--view-h`: the scenes' fixed views, tall enough for the viewport with
  *   the toolbar hidden (`100lvh`), so no strip below them is left blank.
  * On a phone both stay put as the toolbar collapses and comes back: only a

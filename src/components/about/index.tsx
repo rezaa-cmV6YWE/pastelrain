@@ -1,142 +1,74 @@
-import {
-  motion,
-  useTransform,
-  type MotionStyle,
-  type MotionValue,
-  type Variants,
-} from 'motion/react'
-import { useRef } from 'react'
-
-import { DownloadArrow } from '#/components/icons'
-import { useArrived } from '#/components/scene-kit/arrived'
-import { CutBox } from '#/components/scene-kit/cut-box'
-import { useFitHeight } from '#/components/scene-kit/fit'
-import { glassFade } from '#/components/scene-kit/handoff'
-import { palette } from '#/components/scene-kit/palette'
-import { usePointerParallax } from '#/components/scene-kit/parallax'
+import { pastel } from '#/components/rain-scene/pastel'
 import { contacts, resume } from '#/content/contacts'
-import { role } from '#/content/profile'
 
-import { AboutClouds } from './clouds'
+const email = contacts.find((contact) => contact.label === 'Email')!
+const action =
+  'group flex min-h-11 items-center gap-2 rounded-[3px] px-1.5 outline-(--cloud) transition-colors duration-200 hover:text-(--tint) active:text-(--tint) focus-visible:outline-2 focus-visible:-outline-offset-4'
 
-const email = contacts.find((c) => c.label === 'Email')!
-
-const focusRing = 'outline-offset-3 outline-(--fg) focus-visible:outline-2'
-
-const column: Variants = {
-  hidden: { transition: { duration: 0 } },
-  shown: { transition: { staggerChildren: 0.14, delayChildren: 0.08 } },
-}
-const rise: Variants = {
-  hidden: { opacity: 0, y: 56, transition: { duration: 0 } },
-  shown: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 150, damping: 19 } },
-}
-
-/** Step 0, beneath the crossing: the rush through the train window lands on it. */
-export function About({
-  handoff,
-  step,
-  goTo,
-}: {
-  handoff: MotionValue<number>
-  step: MotionValue<number>
-  goTo: (step: number) => void
-}) {
-  const shown = useArrived(handoff, 1, 0)
-
-  // the train's navy glass, so the cut-out panes don't flash
-  const veil = useTransform(handoff, glassFade, [1, 0])
-  const veilShown = useTransform(handoff, (h) => (h > 0 && h < 1 ? 'visible' : 'hidden'))
-
-  const leave = useTransform(step, [0, 1], [0, 1])
-  // Work covers everything; don't draw what can't be seen (a child set `visible` would override the section)
-  const covered = useTransform(step, (s) => (s >= 3 ? 'hidden' : 'visible'))
-  const sky = useTransform(() => (handoff.get() > 0 && step.get() < 3 ? 'visible' : 'hidden'))
-  const textY = useTransform(leave, [0, 1], [0, -70])
-  const textOpacity = useTransform(leave, [0, 0.9], [1, 0])
-
-  const pointer = usePointerParallax()
-  const area = useRef<HTMLDivElement>(null)
-  const content = useRef<HTMLDivElement>(null)
-  useFitHeight(area, content)
-
-  // a link tabbed to under the crossing: play the rush onto it
-  const reveal = () => {
-    if (handoff.get() > 0) return
-    requestAnimationFrame(() => goTo(0))
-  }
-
+/** Who he is, on a small slip of fogged glass beside her, across the word behind it (`.pr-rain-word`). */
+export function About() {
   return (
-    <motion.section
+    <section
       id="about"
       aria-labelledby="about-title"
-      data-lenis-prevent
-      className="fixed top-0 left-0 isolate h-(--view-h) w-full overflow-clip calm:relative calm:h-(--screen)"
-      style={
-        {
-          backgroundColor: palette.sky,
-          color: palette.navy,
-          visibility: covered,
-          '--fg': palette.navy,
-        } as MotionStyle
-      }
+      className="@container relative flex min-h-(--view-h) items-center py-6 upright:items-end upright:px-4 upright:pt-[calc(var(--screen)*0.5)] upright:pb-[calc(1rem+var(--view-h)-var(--screen))] [@media(max-height:30rem)_and_(min-aspect-ratio:901/1000)]:pt-14"
+      style={{ '--night': pastel.night, '--cloud': pastel.cloud } as React.CSSProperties}
     >
-      <motion.div aria-hidden className="absolute inset-0" style={{ visibility: sky }}>
-        <AboutClouds shown={shown} pointer={pointer} rise={leave} />
-      </motion.div>
-      <div ref={area} className="relative flex h-(--screen) flex-col items-center justify-center">
-        <motion.div
-          className="w-[min(760px,calc(100%-3rem))] shrink-0"
-          style={{ y: textY, opacity: textOpacity }}
+      <div className="pr-slip relative isolate ml-[54cqw] w-(--slip) text-(--cloud) upright:mx-auto upright:w-full upright:max-w-[30rem]">
+        <div aria-hidden className="pr-slip-glass absolute inset-0 -z-10" />
+        <div aria-hidden className="pr-slip-fog absolute inset-(--rim) -z-10" />
+        <h2
+          id="about-title"
+          className="m-0 px-(--pad) pt-(--pad) text-[clamp(1.625rem,2cqw,2.125rem)] leading-[1.15] font-semibold tracking-tight text-balance"
         >
-          <motion.div
-            ref={content}
-            variants={column}
-            initial="hidden"
-            animate={shown ? 'shown' : 'hidden'}
-          >
-            <h2
-              id="about-title"
-              className="font-title text-[clamp(2.75rem,6vw,5.25rem)] leading-[1.04] font-bold tracking-[-0.012em] text-balance"
+          A software engineer who leans front end.
+        </h2>
+        <p className="m-0 px-(--pad) pt-2.5 pb-4 text-[clamp(0.9375rem,1.05cqw,1.125rem)] leading-[1.55] font-medium text-pretty">
+          In three years at Doubler Studio, I mostly built web apps for BCA, a major Indonesian
+          bank: property and account-opening portals, a live prize draw and campaign sites. I also
+          build mobile and full-stack apps with React Native, Bun and Hono, including AI features.
+        </p>
+        <div className="pr-slip-foot mx-(--pad) pt-1 pb-[calc(var(--rim)+0.25rem)] text-[0.9375rem] font-bold">
+          {/* out by the links' own padding, so their text keeps the edges */}
+          <div className="-mx-1.5 flex flex-wrap justify-between">
+            <a
+              href={email.href}
+              data-umami-event="contact"
+              data-umami-event-contact={email.label}
+              className={action}
+              style={{ '--tint': pastel.pink } as React.CSSProperties}
             >
-              <motion.span className="block" variants={rise}>
-                Hi, I’m Rezaa.
-              </motion.span>
-              <motion.span className="block" variants={rise} style={{ color: palette.stripe }}>
-                I shape ideas into software that answers.
-              </motion.span>
-              <span className="sr-only"> {role}.</span>
-            </h2>
-            <motion.div className="mt-10 flex flex-wrap items-center gap-7" variants={rise}>
-              <a
-                href={resume.href}
-                download={resume.filename}
-                data-umami-event="resume"
-                onFocus={reveal}
-                className={`relative isolate inline-flex h-12 items-center gap-2.5 px-5 text-[15px] font-bold tracking-[0.03em] text-white transition-transform duration-200 hover:-translate-y-0.5 ${focusRing}`}
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                fillRule="evenodd"
+                className="size-[1.2em] transition-transform duration-200 group-hover:-rotate-6"
               >
-                Download résumé
-                <DownloadArrow />
-                <CutBox fill={palette.lamp} w={188} h={48} shadow={false} />
-              </a>
-              <a
-                href={email.href}
-                data-umami-event="contact"
-                data-umami-event-contact={email.label}
-                onFocus={reveal}
-                className={`inline-flex h-12 items-center border-b-2 border-current text-[15px] font-bold ${focusRing}`}
+                <path d={email.icon} />
+              </svg>
+              Say hello
+            </a>
+            <a
+              href={resume.href}
+              download={resume.filename}
+              data-umami-event="resume"
+              className={action}
+              style={{ '--tint': pastel.mint } as React.CSSProperties}
+            >
+              Download résumé
+              <svg
+                aria-hidden
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="size-[1.2em] transition-transform duration-200 group-hover:translate-y-0.5"
               >
-                Say hello
-              </a>
-            </motion.div>
-          </motion.div>
-        </motion.div>
+                <path d={resume.icon} />
+              </svg>
+            </a>
+          </div>
+        </div>
       </div>
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundColor: palette.navy, opacity: veil, visibility: veilShown }}
-      />
-    </motion.section>
+    </section>
   )
 }

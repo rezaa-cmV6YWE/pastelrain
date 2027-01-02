@@ -1,11 +1,12 @@
 @import 'tailwindcss';
 @import 'lenis/dist/lenis.css';
-@import '@fontsource/shippori-mincho/500.css';
+@import '@fontsource/shippori-mincho/latin-500.css';
+/* whole, for the scene's kanji: each weight's Japanese slices add about 130 KB of `@font-face` rules */
 @import '@fontsource/shippori-mincho/600.css';
-@import '@fontsource/shippori-mincho/700.css';
-@import '@fontsource/zen-kaku-gothic-new/400.css';
-@import '@fontsource/zen-kaku-gothic-new/500.css';
-@import '@fontsource/zen-kaku-gothic-new/700.css';
+@import '@fontsource/shippori-mincho/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @theme {
@@ -14,12 +15,1245 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* a container query: a media query's height moves with the phone's toolbar */
-@custom-variant short (@container (max-height: 44rem));
-/* the shortest: a small phone with its toolbar showing, a phone on its side */
-@custom-variant tiny (@container (max-height: 38rem));
-/* minimal motion (`scene-kit/motion-mode.tsx`): the home page is plain flow */
-@custom-variant calm (.pr-calm &);
+/* a tall screen; `tallAspect` in `rain-scene/weather.ts` matches it */
+@custom-variant tall (@container (max-aspect-ratio: 9/10));
+
+/* the same for a section as tall as its content, which can't be a size container */
+@custom-variant upright (@media (max-aspect-ratio: 9/10));
+
+/* room for an open category of Skills beside its slip; `beside` in `skills/index.tsx` matches it */
+@custom-variant beside (@media (min-width: 50rem) and (min-aspect-ratio: 901/1000));
+
+/* no room for the summaries of Projects; `compact` in `rain-scene/cards.ts` matches it */
+@custom-variant compact {
+  /* a block: the short form splits at the comma */
+  @media (max-aspect-ratio: 9/10), (max-height: 37.4375rem) {
+    @slot;
+  }
+}
+
+/* a section over the live scene and not a still (`RainOpening`) */
+@custom-variant live (&:is([data-live] *));
+
+/* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads, which also fills `.pr-splash-bar` */
+.pr-rain-glass {
+  backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
+  background-color: color-mix(in srgb, var(--night) calc(34% + 18% * var(--fog, 1)), transparent);
+  transition:
+    backdrop-filter 500ms ease-out,
+    background-color 500ms ease-out;
+}
+
+.pr-rain-glass > * {
+  transition: opacity 600ms ease-in-out;
+}
+
+.pr-rain-splash[data-phase='revealing'] .pr-rain-glass {
+  backdrop-filter: blur(0);
+  background-color: transparent;
+  transition-duration: 740ms;
+  transition-timing-function: ease-in-out;
+}
+
+.pr-rain-splash[data-phase='revealing'] .pr-rain-glass > * {
+  opacity: 0;
+}
+
+/* keeps the loading text readable once her pale sleeves show behind it */
+.pr-glass-shade {
+  background:
+    radial-gradient(
+      16rem 9rem at 50% calc(50% + 1.5rem),
+      color-mix(in srgb, var(--night) 68%, transparent) 35%,
+      transparent
+    ),
+    radial-gradient(
+      15rem 9rem at 50% 100%,
+      color-mix(in srgb, var(--night) 72%, transparent) 40%,
+      transparent
+    );
+}
+
+/* a drop at the foot of its own wet trail */
+.pr-glass-run {
+  animation: pr-glass-run 8s linear infinite;
+}
+
+.pr-glass-run::before {
+  content: '';
+  position: absolute;
+  inset: auto 25% 6px;
+  height: 22%;
+  border-radius: 99px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bead) 26%, transparent));
+}
+
+.pr-glass-run::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 1 / 1.35;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--night) 70%, transparent),
+    color-mix(in srgb, var(--bead) 80%, transparent)
+  );
+}
+
+/* it clings, slips, and clings again */
+@keyframes pr-glass-run {
+  0% {
+    transform: translateY(-100%);
+  }
+  18% {
+    transform: translateY(-74%);
+  }
+  30% {
+    transform: translateY(-70%);
+  }
+  46% {
+    transform: translateY(-38%);
+  }
+  60% {
+    transform: translateY(-33%);
+  }
+  100% {
+    transform: translateY(25%);
+  }
+}
+
+/* The width of About's slip of glass, which the word behind it is placed by. */
+:root {
+  --slip: clamp(20rem, 26cqw, 30rem);
+}
+
+/*
+ * The room the top bar takes at the right, for the titles beside it: “Experience”, the longest,
+ * is 5.25 times as wide as its font size.
+ */
+:root {
+  --bar: 9.75rem;
+  --beside-bar: min(2.75rem, calc((100cqw - 1rem - var(--bar)) / 5.25));
+}
+
+/* without the résumé's icon (`top-bar.tsx`) */
+@media (width < 22.5rem) {
+  :root {
+    --bar: 8rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --bar: 11.25rem;
+  }
+}
+
+/*
+ * The words behind About's and Skills' glass on a wide screen, the right edge of About's slip across
+ * them. Out of focus through a shadow, not a filter. On a low screen they stay below the top bar.
+ */
+.pr-rain-word {
+  font-size: min(40cqh, 26cqw, calc(50cqh - 2.75rem));
+  top: 50cqh;
+  left: min(calc(54cqw + var(--slip) - 0.52em), calc(98.8cqw - 1em));
+  translate: 0 -50%;
+  color: transparent;
+  text-shadow: 0 0 0.03em var(--pink);
+}
+
+/* on either side of her: `letter-spacing` also follows the last character */
+.pr-rain-word-projects {
+  --edge: 8cqw;
+  font-size: min(26cqw, 46cqh);
+  left: var(--edge);
+  letter-spacing: calc(100cqw - 2 * var(--edge) - 2em);
+}
+
+/*
+ * A title at the top of its section. Safari on iOS paints the page on behind its clear toolbar, but not the
+ * pinned scene, so the next section's title showed there: it stays hidden until it is well on the screen.
+ */
+@supports (animation-timeline: view()) {
+  .pr-top-title {
+    animation: pr-surface linear both;
+    animation-timeline: view(auto 4rem);
+    animation-range: entry 0% cover 20%;
+  }
+}
+
+@keyframes pr-surface {
+  from {
+    opacity: 0;
+  }
+}
+
+/* between her and the older job */
+.pr-rain-word-experience {
+  font-size: min(17cqw, 27cqh);
+  left: 66cqw;
+}
+
+/* a line in two halves, on either side of her */
+.pr-rain-word-contact {
+  top: 30cqh;
+  right: auto;
+  left: 5.5cqw;
+  font-size: min(7.4cqw, 17cqh);
+  letter-spacing: -0.02em;
+  translate: none;
+}
+
+.pr-rain-word-contact + .pr-rain-word-contact {
+  top: 46cqh;
+  right: 5.5cqw;
+  left: auto;
+  text-align: right;
+}
+
+/* on a tall one, beside her head, below the motion switch */
+@container (max-aspect-ratio: 9/10) {
+  .pr-rain-word {
+    font-size: min(30cqw, 22cqh);
+    top: 4.25rem;
+    right: 3cqw;
+    left: auto;
+    translate: none;
+  }
+
+  /* over her tail, across from her head */
+  .pr-rain-word-skills {
+    font-size: min(26cqw, 20cqh);
+    top: 1.25rem;
+    right: auto;
+    left: 3cqw;
+  }
+
+  .pr-rain-word-projects {
+    --edge: 3cqw;
+    font-size: min(28cqw, 18cqh);
+    top: 5rem;
+    right: auto;
+    left: var(--edge);
+  }
+
+  .pr-rain-word-experience {
+    font-size: min(26cqw, 14cqh);
+    top: 9rem;
+    left: auto;
+  }
+
+  .pr-rain-word-contact {
+    top: 12cqh;
+    right: auto;
+    left: 2.5cqw;
+    font-size: min(11cqw, 7cqh);
+  }
+
+  .pr-rain-word-contact + .pr-rain-word-contact {
+    top: 17.5cqh;
+    right: 2.5cqw;
+  }
+}
+
+/*
+ * A slip of glass, About's and Skills'. Its layers are siblings: a blur inside a blurred element can't see the page.
+ * All of it is clear and polished, which its rim leaves showing; the rest is under the fog.
+ */
+.pr-slip {
+  --rim: 7px;
+  --pad: 1.5rem;
+}
+
+.pr-slip-glass {
+  border-radius: 6px;
+  backdrop-filter: blur(1.5px) brightness(1.18) saturate(1.35);
+  background-image: linear-gradient(
+    128deg,
+    color-mix(in srgb, var(--cloud) 20%, transparent),
+    color-mix(in srgb, var(--cloud) 3%, transparent) 38% 72%,
+    color-mix(in srgb, var(--cloud) 12%, transparent)
+  );
+  box-shadow:
+    inset 1px 1px 0 color-mix(in srgb, var(--cloud) 62%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, var(--cloud) 26%, transparent),
+    3px 6px 12px -4px rgb(22 32 74 / 0.4),
+    20px 34px 60px -14px rgb(22 32 74 / 0.6);
+}
+
+.pr-slip-fog {
+  border: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+  border-radius: 2px;
+  backdrop-filter: blur(18px);
+  background-color: color-mix(in srgb, var(--night) 70%, transparent);
+}
+
+.pr-slip-foot {
+  border-top: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+}
+
+/* her white apron is behind the text here */
+@media (max-aspect-ratio: 9/10) {
+  .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 82%, transparent);
+  }
+}
+
+/* the soft lights drift behind Skills' text; `:where` lets the fallback below win */
+@media (min-aspect-ratio: 901/1000) {
+  :where(.pr-skills) .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 76%, transparent);
+  }
+}
+
+/* and Experience's, over the wet floor */
+:where(.pr-job) .pr-slip-fog {
+  background-color: color-mix(in srgb, var(--night) 82%, transparent);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .pr-slip-fog {
+    background-color: color-mix(in srgb, var(--night) 90%, transparent);
+  }
+}
+
+/*
+ * What a category of Skills or a job of Experience opens onto, folded away under its name. Each layer of
+ * glass fades on its own: opacity on what holds them would cut them off from the page they blur.
+ */
+.pr-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 300ms;
+}
+
+.pr-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+[data-open] > .pr-fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+[data-open] > .pr-fold,
+.pr-skill-glass > * {
+  animation: pr-skill-fade 200ms ease-out;
+}
+
+.pr-skill-glass {
+  display: none;
+}
+
+@keyframes pr-skill-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pr-skill-slide {
+  from {
+    translate: -0.5rem 0;
+  }
+}
+
+/* with room to the right of the slip, on a second pane there */
+@media (min-width: 50rem) and (min-aspect-ratio: 901/1000) {
+  .pr-skills {
+    --pane: min(16rem, calc(46cqw - var(--menu) - 1rem));
+  }
+
+  /* the slip is what they are placed by, so nothing between it and them can be positioned */
+  .pr-skill-list,
+  .pr-skill-glass {
+    position: absolute;
+    top: var(--top);
+    left: calc(100% + 0.5rem);
+    width: var(--pane);
+    height: var(--tall);
+  }
+
+  .pr-skill-list {
+    padding: 0.875rem clamp(1.1rem, 1.6cqw, 1.5rem);
+    transition: none;
+  }
+
+  [data-open] > .pr-skill-list {
+    animation:
+      pr-skill-fade 200ms ease-out,
+      pr-skill-slide 200ms ease-out;
+  }
+
+  .pr-skill-glass {
+    display: block;
+    animation: pr-skill-slide 200ms ease-out;
+    transition:
+      top 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      height 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* lets the pointer cross from the slip */
+  .pr-skill-glass::before {
+    content: '';
+    position: absolute;
+    inset: 0 100% 0 -0.5rem;
+  }
+}
+
+.pr-calm :is(.pr-fold, .pr-skill-glass, .pr-skills button svg) {
+  transition: none;
+}
+
+.pr-calm .pr-skill-glass {
+  animation: none;
+}
+
+.pr-calm [data-open] > .pr-fold {
+  animation: pr-skill-fade 200ms ease-out;
+}
+
+@media (scripting: none) {
+  .pr-fold {
+    position: static;
+    grid-template-rows: 1fr;
+    width: auto;
+    height: auto;
+    padding: 0;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  :is(.pr-skills, .pr-job) button svg {
+    display: none;
+  }
+}
+
+/*
+ * The projects (`projects/index.tsx`), in ems of a 26th of a card's width. Lying still: two columns with her
+ * between them, or a row at the foot that scrolls. Over the live scene each lies on its card there
+ * (`rain-scene/cards.ts`), which draws the glass and the picture.
+ */
+.pr-ring-list {
+  --card: min(30cqw, calc(var(--screen) * 0.4));
+  display: grid;
+  grid-template-columns: repeat(2, var(--card));
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0 5.5cqw;
+  list-style: none;
+}
+
+.pr-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: var(--card);
+  padding: 0 1.43em;
+  color: var(--cloud);
+  font-size: calc(var(--card) / 26);
+}
+
+.pr-card .pr-slip-fog {
+  background-color: color-mix(in srgb, var(--night) 87%, transparent);
+}
+
+.pr-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: max(var(--least, 0.75rem), 0.88em);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pr-card-head {
+  height: 2.8em;
+  padding-top: 0.5em;
+}
+
+.pr-card-picture {
+  display: block;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
+.pr-card-title {
+  margin: 0.45em 0 0;
+  font-size: 1.62em;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.pr-card-title a,
+.pr-card-more {
+  transition: color 200ms;
+}
+
+.pr-card:not(:has(.pr-card-more:hover)):hover .pr-card-title a,
+.pr-card-more:hover {
+  color: var(--tint);
+}
+
+/* above the title's link, which covers the card */
+.pr-card-more {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  height: 100%;
+  margin-right: -0.5em;
+  padding: 0 0.5em;
+  border-radius: 2px;
+  outline: 0 solid var(--cloud);
+}
+
+.pr-card-more:focus-visible {
+  outline-width: 2px;
+}
+
+/* the cursor over a card (`projects/raindrop.tsx`), hidden only while the drop stands in for it */
+.pr-ring[data-raindrop] [data-drop] {
+  cursor: none;
+}
+
+.pr-raindrop {
+  display: block;
+  padding: 0.5rem 1rem 0.5625rem;
+  /* its point is at the pointer */
+  border-radius: 0.1875rem 1.25rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pr-raindrop[data-left] {
+  border-radius: 1.25rem 0.1875rem 1.25rem 1.25rem;
+  translate: -100% 0;
+}
+
+.pr-card-summary {
+  margin: 0.35em 0 0.7em;
+  font-size: max(var(--least, 0.8125rem), 0.91em);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-card-foot {
+  height: 3.3em;
+  margin-top: auto;
+  padding-bottom: 0.45em;
+}
+
+.pr-ring-area {
+  display: none;
+}
+
+@media (max-aspect-ratio: 9/10), (max-height: 37.4375rem) {
+  .pr-ring-list {
+    --card: 15.625rem;
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    overflow-x: auto;
+    /* room for the shadows, which it clips */
+    margin-bottom: -4rem;
+    padding: 0.5rem 1rem 5rem;
+    scroll-padding: 1rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .pr-card {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .pr-card-row {
+    font-size: 1.25em;
+  }
+
+  .pr-card-head {
+    height: 2.4em;
+  }
+
+  .pr-card-title {
+    margin: 0.35em 0 0.3em;
+    font-size: 2.05em;
+  }
+
+  .pr-card-summary {
+    display: none;
+  }
+
+  .pr-card-foot {
+    height: 2.7em;
+  }
+}
+
+[data-live] {
+  /* a screen past the section at both ends, so that `.pr-ring-view` is pinned all the way in and out, as the canvas is */
+  .pr-ring {
+    position: absolute;
+    inset: calc(-1 * var(--view-h)) 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .pr-ring-view {
+    position: sticky;
+    top: 0;
+    height: var(--view-h);
+  }
+
+  .pr-ring-area {
+    display: block;
+    position: absolute;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .pr-ring:active :is(.pr-ring-area, .pr-card a) {
+    cursor: grabbing;
+  }
+
+  .pr-ring-list {
+    display: block;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pr-card {
+    --least: 0px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transform-origin: 0 0;
+    touch-action: pan-y;
+    will-change: transform;
+  }
+
+  .pr-card .pr-slip-glass {
+    display: none;
+  }
+
+  .pr-card .pr-slip-fog {
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .pr-card-picture {
+    visibility: hidden;
+  }
+}
+
+/* The jobs (`experience/index.tsx`), on either side of her, or at the foot of a tall screen. */
+.pr-jobs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 5.5cqw;
+  list-style: none;
+}
+
+.pr-job {
+  --wide: 24rem;
+  position: relative;
+  isolation: isolate;
+  /* up to her hands */
+  width: min(var(--wide), calc(44.5cqw - var(--screen) * 0.12 - 1rem));
+  padding: 0.75rem 1.5rem 0.9rem;
+  color: var(--cloud);
+}
+
+.pr-job + .pr-job {
+  --wide: 19.5rem;
+  margin-top: calc(var(--screen) * 0.07);
+}
+
+.pr-job h3 {
+  margin: 0;
+}
+
+.pr-job button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.pr-job button:focus-visible {
+  outline-width: 2px;
+}
+
+/* closed, all of the card opens it */
+.pr-job button::after {
+  content: '';
+  position: absolute;
+  inset: var(--rim);
+}
+
+/* not removed: Chrome doesn't report a mouse leaving in the frame that what it was on goes */
+.pr-job[data-open] button::after {
+  pointer-events: none;
+}
+
+.pr-job button svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: rotate 300ms;
+}
+
+.pr-job[data-open] button {
+  color: var(--tint);
+}
+
+.pr-job[data-open] button svg {
+  rotate: 180deg;
+}
+
+.pr-job-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pr-job-what {
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pr-job-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0.15rem;
+  border-top: 1px dashed color-mix(in srgb, var(--cloud) 50%, transparent);
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.pr-job-list strong {
+  color: var(--tint);
+  font-weight: 700;
+}
+
+.pr-calm .pr-job button svg {
+  transition: none;
+}
+
+@media (max-aspect-ratio: 9/10) {
+  .pr-jobs {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+  }
+
+  .pr-job,
+  .pr-job + .pr-job {
+    width: min(100%, 30rem);
+    margin: 0;
+    padding: 0.5rem 1.25rem 0.75rem;
+  }
+
+  .pr-job button {
+    font-size: 1.5rem;
+  }
+
+  .pr-job-what {
+    display: none;
+  }
+}
+
+/* The footer (`contact/index.tsx`), its text straight on the scene; what is behind it sinks into the dark. */
+.pr-contact {
+  --side: 1rem;
+  --foot: calc(0.75rem + var(--view-h) - var(--screen));
+  --rise: calc(var(--screen) * 0.16);
+  /** how high the text at the foot is */
+  --band: 5rem;
+  --dark: color-mix(in srgb, var(--night) 86%, transparent);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 'title links' 'print print' / 1fr auto;
+  align-items: end;
+  align-items: last baseline;
+  padding: 0 var(--side) var(--foot);
+}
+
+.pr-contact::before,
+.pr-contact-links::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pr-contact::before {
+  inset: auto 0 0;
+  height: calc(var(--foot) + var(--band) + var(--rise));
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--night) 50%, transparent) calc(var(--rise) * 0.55),
+    var(--dark) var(--rise),
+    color-mix(in srgb, var(--night) 94%, transparent)
+  );
+}
+
+.pr-contact-title {
+  grid-area: title;
+  margin: 0 0 0 -0.05em;
+  font-size: max(2.75rem, 9cqw);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+/* the line under it says it is a link */
+.pr-contact-title a {
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  text-decoration: underline color-mix(in srgb, currentColor 50%, transparent) 0.03em;
+  text-underline-offset: 0.12em;
+  transition: color 200ms;
+}
+
+.pr-contact-links {
+  position: relative;
+  grid-area: links;
+  justify-self: end;
+  columns: 2;
+  column-gap: 0;
+  margin: 0 -0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* they reach higher than the dark at the foot */
+.pr-contact-links::before {
+  inset: calc(var(--rise) / -2) calc(0.375rem - var(--side)) calc(-1 * var(--foot)) -7rem;
+  background: linear-gradient(to right, transparent, var(--dark) 7rem);
+  mask-image: linear-gradient(transparent, #000 calc(var(--rise) / 2));
+}
+
+.pr-contact-links a {
+  display: block;
+  padding: 0 0.375rem;
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  line-height: 2.25rem;
+  transition: color 200ms;
+}
+
+.pr-contact a:is(:hover, :active) {
+  color: var(--tint);
+}
+
+.pr-contact a:focus-visible {
+  outline-width: 2px;
+}
+
+.pr-contact-print {
+  grid-area: print;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pr-contact-print span {
+  display: inline-block;
+  margin: 0 0.5rem;
+}
+
+/* a phone: each on its own row, the links and the small print in the same two columns */
+@media (max-width: 39.9375rem) and (max-aspect-ratio: 9/10) {
+  .pr-contact {
+    --band: 11.5rem;
+    grid-template: 'title' 'links' 'print';
+  }
+
+  .pr-contact-title {
+    font-size: min(3.25rem, 13cqw);
+  }
+
+  .pr-contact-links {
+    justify-self: stretch;
+    margin: 0.75rem 0.375rem 0 -0.375rem;
+    text-align: left;
+  }
+
+  .pr-contact-links::before {
+    display: none;
+  }
+
+  .pr-contact-links a {
+    line-height: 2.75rem;
+  }
+
+  .pr-contact-print {
+    justify-self: stretch;
+    columns: 2;
+    column-gap: 0;
+    text-align: left;
+  }
+
+  .pr-contact-print span {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* with room for the small print between the two */
+@media (min-width: 40rem) {
+  .pr-contact {
+    --side: 5.5cqw;
+    --foot: calc(var(--screen) * 0.055);
+    --band: 3.5rem;
+    grid-template: 'title print links' / 1fr auto 1fr;
+  }
+
+  .pr-contact-links {
+    column-gap: 0.75rem;
+  }
+
+  /* the other sections' titles' size */
+  .pr-contact-title {
+    font-size: clamp(2.75rem, 5.4cqw, 6rem);
+  }
+
+  .pr-contact-print span {
+    display: block;
+    margin: 0;
+  }
+}
+
+/*
+ * The not-found and error pages (`halt-scene/index.tsx`): one screen, her umbrella left in the rain. The scene
+ * is lined up with the still in `.pr-halt-spot`, so this is the layout of both.
+ */
+.pr-halt {
+  --dark: color-mix(in srgb, var(--night) 72%, transparent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: var(--view-h);
+  background: linear-gradient(var(--night), var(--dusk));
+  color: var(--cloud);
+}
+
+/* named, since `.pr-halt-room` is a container too */
+.pr-halt-view {
+  container: halt / size;
+  position: relative;
+  height: var(--screen);
+}
+
+/* leaves the text its room on low screens; no kerning, so that the scene can redraw it */
+.pr-halt-mark {
+  position: absolute;
+  top: 10cqh;
+  left: 5.5cqw;
+  margin: 0;
+  font-size: min(33cqw, calc(83cqh - 8.5rem));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-kerning: none;
+}
+
+.pr-halt-spot {
+  position: absolute;
+  right: max(5cqw, calc(30cqw - 12.5rem));
+  bottom: 11cqh;
+  height: min(46cqh, 32cqw);
+  aspect-ratio: 17 / 16;
+}
+
+.pr-halt-spot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* its shade on the floor */
+.pr-halt-spot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: -2%;
+  left: -26%;
+  width: 160%;
+  height: 19%;
+  background: radial-gradient(closest-side, rgb(15 20 36 / 0.3), transparent);
+}
+
+/* above the canvas */
+.pr-halt-note {
+  --foot: max(0.25rem, 7cqh);
+  position: absolute;
+  z-index: 20;
+  bottom: var(--foot);
+  left: 5.5cqw;
+  /* the heading's line, with room for systems that draw it wider */
+  max-width: max(56cqw, 17.5rem);
+}
+
+/* the scene sinks into the dark behind the text: a drop passing there is brighter than the sky */
+.pr-halt-note::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: max(-14rem, -26cqh) -24rem calc(var(--screen) - var(--view-h) - var(--foot)) -5.5cqw;
+  background: radial-gradient(
+    farthest-side at 0 100%,
+    var(--dark) 64%,
+    color-mix(in srgb, var(--dark) 45%, transparent) 83%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.pr-halt-note h1 {
+  margin: 0;
+  font-size: clamp(1.625rem, 2cqw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.pr-halt-note p {
+  margin: 0.25rem 0 0;
+  font-size: clamp(0.9375rem, 1.05cqw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* out by the actions' own padding, so their text keeps the edge */
+.pr-halt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0.25rem -0.375rem 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* a tall screen: the mark, the umbrella in what room is left, the text */
+@container halt (max-aspect-ratio: 9/10) {
+  .pr-halt-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: max(4.25rem, 9cqh) 7cqw max(1rem, 5cqh);
+  }
+
+  .pr-halt-mark {
+    position: relative;
+    top: auto;
+    left: auto;
+    font-size: min(50cqw, 26cqh);
+  }
+
+  .pr-halt-room {
+    container-type: size;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 0;
+  }
+
+  .pr-halt-spot {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    height: min(88cqh, 92cqw);
+  }
+
+  .pr-halt-note {
+    --foot: max(1rem, 5cqh);
+    position: relative;
+    bottom: auto;
+    left: auto;
+    max-width: none;
+  }
+
+  .pr-halt-note::before {
+    inset: -6rem -7cqw calc(var(--screen) - var(--view-h) - var(--foot));
+    background: linear-gradient(
+      transparent,
+      color-mix(in srgb, var(--dark) 45%, transparent) 3rem,
+      var(--dark) 6rem
+    );
+  }
+}
+
+.pr-splash-note {
+  transition: opacity 120ms ease-out;
+}
+
+.pr-rain-splash[data-phase='revealing'] .pr-splash-note {
+  opacity: 0;
+}
+
+/* as far as the glass has cleared */
+.pr-splash-bar > div {
+  translate: calc(-100% * var(--fog, 1));
+  transition: translate 250ms ease-out;
+}
+
+/* no scene to wait for */
+.pr-calm .pr-splash-bar {
+  display: none;
+}
+
+.pr-rain-glimpse {
+  animation: pr-splash-expire 16s step-end forwards;
+  transition: opacity 200ms ease-out;
+}
+
+.pr-rain-glimpse[hidden] {
+  display: block;
+  opacity: 0;
+}
+
+/* the splash's mark stands in for the title's; as long as the splash can stay */
+.pr-rain-splash:not([data-phase='open']) ~ section .pr-rain-mark {
+  animation: pr-mark-wait 16s step-end;
+}
+
+@keyframes pr-mark-wait {
+  from {
+    opacity: 0;
+  }
+}
+
+.pr-rain-splash[data-phase='loading'] {
+  animation: pr-splash-expire 16s step-end forwards;
+}
+
+.pr-rain-splash:not([data-phase='loading']) {
+  pointer-events: none;
+}
+
+.pr-rain-splash[data-phase='open'] {
+  visibility: hidden;
+}
+
+@keyframes pr-splash-expire {
+  to {
+    visibility: hidden;
+  }
+}
+
+.pr-rain-splash[data-phase='loading'] .pr-splash-rain {
+  animation: pr-splash-rain 1.6s ease-in-out infinite;
+}
+
+@keyframes pr-splash-rain {
+  0% {
+    opacity: 0.22;
+    translate: 0 -2px;
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.22;
+    translate: 0 5px;
+  }
+}
+
+.pr-calm .pr-rain-splash {
+  transition: visibility 0s linear 180ms;
+}
+
+/* each part on its own: a faded parent cuts the glass off from the page it blurs */
+.pr-calm .pr-rain-splash > * {
+  transition: opacity 180ms ease-out;
+}
+
+.pr-calm .pr-rain-splash[data-phase='open'] > * {
+  opacity: 0;
+}
+
+.pr-calm .pr-rain-splash .pr-splash-rain {
+  animation: none;
+}
+
+.pr-calm :is(.pr-rain-glimpse, .pr-glass-run) {
+  display: none;
+}
+
+.pr-drizzle {
+  animation: pr-drizzle-fall 4.8s linear infinite;
+}
+
+@keyframes pr-drizzle-fall {
+  to {
+    transform: translateY(200px);
+  }
+}
+
+@media (scripting: none) {
+  .pr-rain-splash,
+  .pr-rain-glimpse {
+    display: none;
+  }
+
+  .pr-rain-splash ~ section .pr-rain-mark {
+    animation: none !important;
+  }
+}
 
 @layer base {
   h1,
@@ -37,13 +1271,24 @@
 }
 
 html,
-body,
-#app {
+body {
   min-height: 100%;
+}
+
+/* `pastel.night`, so overscroll isn't white */
+html {
+  background: #2c3a66;
 }
 
 body {
   margin: 0;
+}
+
+/* while a scroll plays (`rain-scene/play.ts`): only this stops a phone's fling */
+@media (pointer: coarse) {
+  html.pr-playing {
+    overflow: hidden;
+  }
 }
 
 /*
@@ -55,406 +1300,4 @@ body {
 :root {
   --screen: 100svh;
   --view-h: 100lvh;
-}
-
-/*
- * Scrolling is held (`lenis.stop()`) during the opening camera move and the
- * rush into the train window. Lenis holds it with `overflow: clip`, which
- * removes a classic (always-shown) scrollbar and widens the page mid-motion.
- * With a mouse, hold it with `overflow: hidden` in a reserved gutter instead,
- * so the width never changes; touch devices keep Lenis's `clip`.
- */
-@media (pointer: fine) {
-  html {
-    scrollbar-gutter: stable;
-  }
-
-  html.lenis:not(.lenis-autoToggle).lenis-stopped {
-    overflow: hidden;
-  }
-}
-
-/*
- * While the sections own the page (`useSteps`), the root doesn't scroll natively: on an iPhone a
- * fling out of the crossing kept scrolling the page for seconds after the rush, past the snaps
- * back. Programmatic scrolling and pinch-zoom still work. It out-ranks Lenis's `clip` during a step.
- */
-html.pr-still,
-html.lenis.pr-still:not(.lenis-autoToggle) {
-  overflow: hidden;
-}
-
-/*
- * The paper's drop shadow. Its blur is `--pr-paper-blur` (2px), which a view
- * sets to 0 while its camera zooms (`usePaperBlur` in
- * `scene-kit/camera.tsx`): a zooming layer is redrawn at every new scale,
- * and the blur made each redraw cost more than a frame.
- */
-.pr-paper {
-  filter: drop-shadow(-3px 4px var(--pr-paper-blur, 2px) rgb(13 40 80 / 0.28));
-}
-
-/* HTML text cut from paper: the scene's rough-edge filter plus its shadow */
-.pr-cut-text {
-  filter: url(#pr-cut) drop-shadow(-3px 4px 2px rgb(13 40 80 / 0.28));
-}
-
-/*
- * Safari (WebKit) draws these filters in software, again whenever the
- * filtered art repaints, and a zooming camera repaints it every frame at its
- * new scale: the crossing's zoom ran at 3–6 fps in WebKit (iPhone viewport,
- * M2) and the rushes at 2–3 fps. A lone drop-shadow on an element with its
- * own layer is drawn by Core Animation instead, so in WebKit the paper art
- * gets layers, and the cut text keeps only its shadow: the `#pr-cut` displacement is
- * software-only. Text gets no layer: it measured no faster with one.
- * Scoped to WebKit (`-apple-system-body` is WebKit-only): in Chromium a
- * will-change layer zoomed stays drawn at its largest scale (see
- * `ParallaxLayer`).
- */
-@supports (font: -apple-system-body) {
-  .pr-paper {
-    will-change: transform;
-  }
-
-  .pr-cut-text {
-    filter: drop-shadow(-3px 4px 2px rgb(13 40 80 / 0.28));
-  }
-}
-
-/*
- * iOS (every browser there is WebKit): no paper shadows at all. Either way
- * of drawing them costs memory iOS doesn't have: the layers above doubled
- * the layer memory (the reverse rush out of the train window peaked at
- * ~1.2 GB of layers against ~0.45 GB without, in WebKit at iPhone size),
- * and in software the shadows of the art zoomed into the rush needed huge
- * buffers. Both crashed the page on an iPhone 15 ("A problem repeatedly
- * occurred") during the rush.
- */
-@supports (-webkit-touch-callout: none) {
-  .pr-paper {
-    will-change: auto;
-  }
-
-  .pr-paper,
-  .pr-cut-text {
-    filter: none;
-  }
-}
-
-/*
- * Scene animations. Each scene's view sets `--pr-play` to `paused` while it
- * is hidden, so an off-screen scene does no animation work.
- */
-.pr-drift {
-  animation: pr-drift var(--drift-duration, 90s) ease-in-out infinite alternate;
-  animation-delay: var(--drift-delay, 0s);
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-drift {
-  from {
-    transform: translateX(calc(var(--drift) * -1));
-  }
-  to {
-    transform: translateX(var(--drift));
-  }
-}
-
-.pr-glint {
-  animation: pr-glint var(--glint-duration, 4s) ease-in-out infinite;
-  animation-delay: var(--glint-delay, 0s);
-  animation-play-state: var(--pr-play, running);
-  opacity: 0;
-}
-
-@keyframes pr-glint {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
-.pr-lamp-a,
-.pr-lamp-b {
-  animation: pr-blink 1s steps(1, end) infinite;
-  animation-play-state: var(--pr-play, running);
-}
-
-.pr-lamp-b {
-  animation-delay: -0.5s;
-}
-
-@keyframes pr-blink {
-  0% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-/* the motion switch's pinwheel; it is only drawn turning while motion is on */
-.pr-spin {
-  animation: pr-spin 9s linear infinite;
-}
-
-@keyframes pr-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-/* the opening's scroll hint: the arrow dips the way to go */
-.pr-nudge {
-  animation: pr-nudge 1.1s ease-in-out infinite alternate;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-nudge {
-  to {
-    transform: translateY(8px);
-  }
-}
-
-/* a platform lamp's failing tube */
-.pr-flicker {
-  animation: pr-flicker 5s steps(1, end) infinite;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  62% {
-    opacity: 0.55;
-  }
-  64% {
-    opacity: 1;
-  }
-  66% {
-    opacity: 0.4;
-  }
-  69% {
-    opacity: 1;
-  }
-}
-
-/* Contact's foam, washing up the beach and back */
-.pr-wash {
-  animation: pr-wash 5s ease-in-out infinite alternate;
-  animation-play-state: var(--pr-play, running);
-}
-
-@keyframes pr-wash {
-  from {
-    transform: translateX(-18px);
-    opacity: 0.45;
-  }
-  to {
-    transform: translateX(18px);
-    opacity: 0.8;
-  }
-}
-
-/* fireworks: a rocket rises to the burst, the burst opens and droops as it fades */
-.pr-rocket,
-.pr-burst,
-.pr-flash {
-  animation-duration: var(--burst-duration, 4.8s);
-  animation-delay: var(--burst-delay, 0s);
-  animation-iteration-count: infinite;
-  animation-fill-mode: backwards;
-  animation-play-state: var(--pr-play, running);
-}
-
-.pr-rocket {
-  animation-name: pr-rocket;
-}
-
-@keyframes pr-rocket {
-  0% {
-    transform: translateY(var(--rise));
-    opacity: 0;
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-  }
-  2% {
-    opacity: 1;
-  }
-  18% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  20%,
-  100% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-}
-
-.pr-burst {
-  animation-name: pr-burst;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes pr-burst {
-  0%,
-  18% {
-    transform: scale(0.1);
-    opacity: 0;
-  }
-  19% {
-    transform: scale(0.2);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  55% {
-    transform: scale(1.03) translateY(4px);
-    opacity: 1;
-  }
-  80%,
-  100% {
-    transform: scale(1.08) translateY(14px);
-    opacity: 0;
-  }
-}
-
-.pr-flash {
-  animation-name: pr-flash;
-  opacity: 0;
-}
-
-@keyframes pr-flash {
-  0%,
-  18% {
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.55;
-  }
-  60%,
-  100% {
-    opacity: 0;
-  }
-}
-
-/* a project page's README, rendered from GitHub's markdown */
-.readme {
-  font-size: 1.0625rem;
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-.readme > :first-child {
-  margin-top: 0;
-}
-.readme :is(h2, h3, h4, h5, h6) {
-  font-family: var(--font-title);
-  font-weight: 700;
-  line-height: 1.2;
-  text-wrap: balance;
-  margin: 2.2em 0 0.6em;
-}
-.readme h2 {
-  font-size: 2rem;
-}
-.readme h3 {
-  font-size: 1.5rem;
-}
-.readme :is(h4, h5, h6) {
-  font-size: 1.2rem;
-}
-.readme :is(p, ul, ol, pre, table, blockquote, details) {
-  margin: 1em 0;
-}
-.readme :is(ul, ol) {
-  padding-left: 1.4em;
-}
-.readme ul {
-  list-style: disc;
-}
-.readme ol {
-  list-style: decimal;
-}
-.readme li + li {
-  margin-top: 0.3em;
-}
-.readme a {
-  color: var(--stripe);
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.readme img {
-  display: inline-block;
-  max-width: 100%;
-  height: auto;
-}
-.readme :not(pre) > code {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: 0.1em 0.35em;
-  background: var(--shade);
-}
-.readme pre {
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  line-height: 1.6;
-  padding: 1rem 1.25rem;
-  overflow-x: auto;
-  background: var(--navy);
-  color: var(--cloud);
-}
-.readme table {
-  display: block;
-  overflow-x: auto;
-  border-collapse: collapse;
-  font-size: 0.95rem;
-}
-.readme :is(th, td) {
-  border: 1px solid var(--shade);
-  padding: 0.45em 0.8em;
-  text-align: left;
-}
-.readme th {
-  background: var(--shade);
-}
-.readme blockquote {
-  padding-left: 1.2em;
-  font-style: italic;
-  color: var(--stripe);
-}
-.readme hr {
-  border: 0;
-  height: 2px;
-  margin: 2.5em 0;
-  background: var(--shade);
-}
-
-/* minimal motion (`scene-kit/motion-mode.tsx` sets `pr-calm`): the ambient loops hold still */
-.pr-calm :is(.pr-drift, .pr-flicker, .pr-wash, .pr-glint, .pr-nudge) {
-  animation: none;
-}
-
-/* the fireworks hold still, open */
-.pr-calm .pr-rocket {
-  display: none;
-}
-
-.pr-calm .pr-burst {
-  animation: none;
-  opacity: 1;
-}
-
-.pr-calm .pr-flash {
-  animation: none;
-  opacity: 0.3;
 }

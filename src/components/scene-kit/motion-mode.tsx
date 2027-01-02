@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 
 import { track } from '#/analytics'
 
-export type MotionChoice = 'full' | 'minimal'
+type MotionChoice = 'full' | 'minimal'
 export type MotionModeState = {
   /** the toggle's saved choice; beats everything */
   choice: MotionChoice | null

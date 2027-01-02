@@ -1,107 +1,46 @@
-![The title "Re:" in a summer sky over a paper-cut seaside railway crossing](src/assets/og.jpg)
-
-<p align="center"><em>Noon by the sea. The road is empty,<br>and the summer is almost over.</em></p>
+![An anime girl under a clear umbrella in pastel rain, looking back over her shoulder beside the word "Re:"](src/assets/og.jpg)
 
 # pastelrain
 
-The portfolio of Rezaa, a software engineer, drawn in paper-cut scenes of a Japanese seaside town at the end of summer. It opens on a railway crossing: scroll, and a train pulls in and the camera rushes through its window onto the site. Live at [pastelrain.com](https://pastelrain.com).
+I'm Rezaa, a software engineer, and this is my portfolio: an anime girl, a clear umbrella and a lot of pastel rain. Scroll, and she takes you through who I am and what I've built.
 
-## The ride
+See it at [pastelrain.com](https://pastelrain.com). If it's too much for your device, the little umbrella at the top right turns the motion down.
 
-1. **The crossing:** the opening. The signals flash, a local train stops, and the camera goes in through its window.
-2. **About:** a short hello in the sky behind the glass, with the résumé.
-3. **Toolbox:** the languages and tools, as paper chips under the waves.
-4. **Journey:** the work history, as stops on a coastal line.
-5. **Work:** the projects, as polaroids and the cars of a train. Each has a page at `/projects/<slug>`, filled from its GitHub README.
-6. **Contact:** the last stop, a beach at night with fireworks.
+## Older versions
 
-From About on, each section is one screen, and one scroll, swipe or key press plays the transition to the next. Work scrolls sideways through its projects first.
+- [summer](https://summer.pastelrain.com), a scroll story by the sea ([code](https://github.com/rezaa-cmV6YWE/summer))
+- [pastelrain-lite](https://re.pastelrain.com), one glass card in the rain ([code](https://github.com/rezaa-cmV6YWE/pastelrain-lite))
+- [rezaa.me](https://rezaa.me), my first one ([code](https://github.com/rezaa-cmV6YWE/me))
 
-The pinwheel at the top right switches between two motion modes. Full is the ride above. Minimal is an ordinary page that scrolls, with no ride through the window and no transitions. Minimal is the default if the system asks for reduced motion, and on devices too slow for the opening.
+## Built with
 
-## Other versions
+[TanStack Start](https://tanstack.com/start), [three.js](https://threejs.org), [Motion](https://motion.dev), [Lenis](https://lenis.darkroom.engineering) and Tailwind CSS, on Cloudflare Workers. Analytics are self-hosted [Umami](https://umami.is): no cookies, but it does record some visits for replays and heatmaps.
 
-- [rezaa.me](https://rezaa.me): the personal site from 2023–2024
-- [re.pastelrain.com](https://re.pastelrain.com): [pastelrain-lite](https://github.com/rezaa-cmV6YWE/pastelrain-lite), the portfolio before this one
-- [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `summer` branch
+## Run it
 
-## Stack
-
-- [TanStack Start](https://tanstack.com/start) (React 19, SSR) on Cloudflare Workers
-- [Motion](https://motion.dev) for animation and [Lenis](https://lenis.darkroom.engineering) for smooth scrolling
-- Tailwind CSS v4
-- Scene art is hand-written SVG, with the rough paper edges baked into its geometry. The only images are project screenshots and the social card.
-- [Umami](https://umami.is), self-hosted, for analytics, session replays and heatmaps, cookieless and only in production
-
-## Getting started
-
-Requirements: Node ≥ 26.13.1 (see `.node-version`) and pnpm 12 (pinned in `package.json`; Corepack picks it up).
+You need Node 26.13.1 or newer and pnpm 12.
 
 ```bash
 pnpm install
 pnpm dev        # http://localhost:3000
 ```
 
-## Scripts
-
-| Command                  | What it does                      |
-| ------------------------ | --------------------------------- |
-| `pnpm dev`               | Dev server on port 3000           |
-| `pnpm build`             | Production build into `dist/`     |
-| `pnpm preview`           | Serve the production build        |
-| `pnpm run deploy`        | Build and `wrangler deploy`       |
-| `pnpm generate-routes`   | Regenerate `src/routeTree.gen.ts` |
-| `pnpm exec tsc --noEmit` | Typecheck                         |
-| `pnpm lint`              | Lint with oxlint                  |
-| `pnpm lint:fix`          | Lint and apply fixes              |
-| `pnpm format`            | Format with oxfmt                 |
-| `pnpm format:check`      | Check formatting                  |
-
-Run this before you push:
+Before you push:
 
 ```bash
-pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm build
+pnpm exec tsc --noEmit && pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
 
-Measure performance with a production build (`pnpm build && pnpm preview`).
+The tests need Chromium once: `pnpm exec playwright install chromium`. The other scripts are in `package.json`.
 
-## Project layout
+## Change it
 
-```
-src/
-  routes/                 __root.tsx (document shell), index.tsx (the page), projects.$slug.tsx (a project)
-  content/                the data files (below)
-  components/
-    scene-kit/            shared: palette, SVG stage, rough shapes, cameras, the steps, motion modes
-    crossing-scene/       the opening: the railway crossing and the train
-    motion-toggle.tsx     the Full / Minimal motion switch at the top right
-    about/                the first section, under the train window
-    toolbox/              the second section: the tools, under the waves
-    journey/              the third section: the work history, as a coastal line
-    work/                 the fourth section: the projects, as polaroids and the cars of a train
-    contact/              the last section: the contacts and the other versions, on a beach at night
-    project-page/         /projects/<slug>: a project and its GitHub README
-    halt-scene/           the not-found and error pages
-  analytics.ts            Umami: its scripts, events and scroll milestones
-  styles.css              Tailwind entry, theme, scene animations
-```
+The text lives in `src/content/`: skills, jobs, projects and contacts. The résumé is `public/resume.pdf`. Each section of the page has its own folder in `src/components/`, and the 3D scene is in `rain-scene/`.
 
-Content lives in plain data files:
+Read [`AGENTS.md`](AGENTS.md) before you touch the scene. It has all the details, including what makes iPhones crash.
 
-- Role: `src/content/profile.ts`
-- Skills: `src/content/skills.ts`
-- Work history: `src/content/experience.ts`
-- Projects: `src/content/projects.ts`, with screenshots in `./images/`; each project's page shows the READMEs of the repos it lists
-- Contacts: `src/content/contacts.ts`
-- Other versions of the site: `src/content/versions.ts`
-- Résumé: `public/resume.pdf` (served at `/resume.pdf`; replace the file to update it)
+Commits follow [Conventional Commits](https://www.conventionalcommits.org). Cloudflare deploys whatever lands on `main`, and features and fixes get a release.
 
-Read `AGENTS.md` before changing the scenes. It covers the architecture and the limits the scenes work within: GPU memory, Safari's filters and the toolbars on phones.
+## Credits
 
-## Commits and releases
-
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org). A Husky `commit-msg` hook runs commitlint on each commit, and CI lints them again.
-
-CI (`.github/workflows/ci.yml`) runs typecheck, lint, format check and commitlint on pushes to `main` and `dev` and on pull requests. On `main`, semantic-release then bumps the version, writes `CHANGELOG.md` and publishes a GitHub release. It needs a `RELEASE_TOKEN` secret: a repository admin's PAT, since the branch ruleset lets only admins push to `main`.
-
-Cloudflare Workers Builds deploys the site.
+The opening features Ellen Joe from _Zenless Zone Zero_. Model source: [Skowt](https://skowt.cc/a/C7sbRpSCm). © All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.

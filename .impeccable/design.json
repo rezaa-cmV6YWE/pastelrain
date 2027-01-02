@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T07:32:57Z",
+  "title": "Design System: pastelrain",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#2c3a66",
+        "tonalRamp": [
+          "oklch(15% 0.044 269)",
+          "oklch(27% 0.054 269)",
+          "oklch(39% 0.065 269)",
+          "oklch(50% 0.074 269)",
+          "oklch(62% 0.072 269)",
+          "oklch(73% 0.063 269)",
+          "oklch(84% 0.053 269)",
+          "oklch(95% 0.044 269)"
+        ]
+      },
+      "dusk": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "#4b5f98",
+        "tonalRamp": [
+          "oklch(15% 0.053 268)",
+          "oklch(27% 0.066 268)",
+          "oklch(39% 0.078 268)",
+          "oklch(50% 0.090 268)",
+          "oklch(62% 0.087 268)",
+          "oklch(73% 0.076 268)",
+          "oklch(84% 0.065 268)",
+          "oklch(95% 0.053 268)"
+        ]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "Cloud",
+        "canonical": "#f4f6ff",
+        "tonalRamp": [
+          "oklch(15% 0.007 276)",
+          "oklch(27% 0.008 276)",
+          "oklch(39% 0.010 276)",
+          "oklch(50% 0.012 276)",
+          "oklch(62% 0.011 276)",
+          "oklch(73% 0.010 276)",
+          "oklch(84% 0.008 276)",
+          "oklch(95% 0.007 276)"
+        ]
+      },
+      "pink": {
+        "role": "primary",
+        "displayName": "Pink",
+        "canonical": "#f6cfe0",
+        "tonalRamp": [
+          "oklch(15% 0.027 350)",
+          "oklch(27% 0.034 350)",
+          "oklch(39% 0.040 350)",
+          "oklch(50% 0.046 350)",
+          "oklch(62% 0.045 350)",
+          "oklch(73% 0.039 350)",
+          "oklch(84% 0.033 350)",
+          "oklch(95% 0.027 350)"
+        ]
+      },
+      "lilac": {
+        "role": "secondary",
+        "displayName": "Lilac",
+        "canonical": "#d5cdf6",
+        "tonalRamp": [
+          "oklch(15% 0.032 294)",
+          "oklch(27% 0.039 294)",
+          "oklch(39% 0.047 294)",
+          "oklch(50% 0.054 294)",
+          "oklch(62% 0.052 294)",
+          "oklch(73% 0.046 294)",
+          "oklch(84% 0.039 294)",
+          "oklch(95% 0.032 294)"
+        ]
+      },
+      "mint": {
+        "role": "secondary",
+        "displayName": "Mint",
+        "canonical": "#c9efe2",
+        "tonalRamp": [
+          "oklch(15% 0.024 173)",
+          "oklch(27% 0.030 173)",
+          "oklch(39% 0.036 173)",
+          "oklch(50% 0.041 173)",
+          "oklch(62% 0.040 173)",
+          "oklch(73% 0.035 173)",
+          "oklch(84% 0.029 173)",
+          "oklch(95% 0.024 173)"
+        ]
+      },
+      "butter": {
+        "role": "secondary",
+        "displayName": "Butter",
+        "canonical": "#fbecc4",
+        "tonalRamp": [
+          "oklch(15% 0.030 90)",
+          "oklch(27% 0.038 90)",
+          "oklch(39% 0.045 90)",
+          "oklch(50% 0.051 90)",
+          "oklch(62% 0.050 90)",
+          "oklch(73% 0.044 90)",
+          "oklch(84% 0.037 90)",
+          "oklch(95% 0.030 90)"
+        ]
+      },
+      "sky": {
+        "role": "secondary",
+        "displayName": "Sky",
+        "canonical": "#c4dcfa",
+        "tonalRamp": [
+          "oklch(15% 0.027 254)",
+          "oklch(27% 0.034 254)",
+          "oklch(39% 0.040 254)",
+          "oklch(50% 0.046 254)",
+          "oklch(62% 0.045 254)",
+          "oklch(73% 0.039 254)",
+          "oklch(84% 0.033 254)",
+          "oklch(95% 0.027 254)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The mark “Re:” only."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The line of introduction."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "A section's heading."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "A section's paragraphs."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "The one-off notice."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The tooltip."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "turn",
+        "value": "cubic-bezier(0.6, 0, 0.2, 1)",
+        "purpose": "She looks at the visitor (1.9s) and back to the rain (2.4s)."
+      },
+      {
+        "name": "to-section",
+        "value": "1.9s cubic-bezier(0.5, 0, 0.2, 1)",
+        "purpose": "One scroll plays the way between the opening, About, Skills, Projects, Experience and Contact, either way. At Experience she turns her back to us and walks away, the umbrella straight up and the camera behind her as in a third-person game."
+      },
+      {
+        "name": "top-title",
+        "value": "opacity, with the scroll, over the title's first fifth of the way up the screen",
+        "purpose": "Projects' and Experience's titles fade in as they scroll onto the screen, so that neither shows behind Safari's clear toolbar before its section does."
+      },
+      {
+        "name": "toolbar-strip",
+        "value": "#475a92; #576998 at Experience; Night at Contact; changes with the scroll",
+        "purpose": "Behind Safari's clear toolbar each section goes on in the colour its scene ends in."
+      },
+      {
+        "name": "projects-ring",
+        "value": "one turn in 48s; eases to a stop under the mouse",
+        "purpose": "The projects circle her, facing outward, and follow a drag."
+      },
+      {
+        "name": "skills-pane",
+        "value": "opacity and 8px slide 200ms; between categories, top and height 250ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "A category's skills on a second pane beside the menu."
+      },
+      {
+        "name": "skills-fold",
+        "value": "height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "A category's skills under its name, without room for the pane."
+      },
+      {
+        "name": "experience-fold",
+        "value": "height 300ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "What he did at a job, under its name."
+      },
+      {
+        "name": "splash-out",
+        "value": "blur 40px to 10px with loading, then to 0 in 740ms; opacity 180ms in minimal motion",
+        "purpose": "The fogged window clears onto the rain or the HTML introduction."
+      },
+      {
+        "name": "splash-bar",
+        "value": "fills from the left with loading, 250ms ease-out a step; none in minimal motion",
+        "purpose": "How much of the scene has loaded, as a 3px Pink line under the loading text."
+      },
+      {
+        "name": "splash-title",
+        "value": "position and scale 740ms",
+        "purpose": "The splash title becomes the opening title as the glass clears."
+      },
+      {
+        "name": "tooltip-in",
+        "value": "opacity 150ms",
+        "purpose": "The switch's tooltip."
+      },
+      {
+        "name": "notice-in",
+        "value": "opacity and 6px drop, 300ms",
+        "purpose": "The one-off notice."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tall",
+        "value": "@container (max-aspect-ratio: 9/10)"
+      },
+      {
+        "name": "upright",
+        "value": "@media (max-aspect-ratio: 9/10)"
+      },
+      {
+        "name": "beside",
+        "value": "@media (min-width: 50rem) and (min-aspect-ratio: 901/1000)"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Résumé link",
+      "kind": "button",
+      "description": "In the top bar, left of the motion switch. Downloads the résumé.",
+      "html": "<a class=\"ds-resume\" href=\"#\">Résumé <svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M11 3h2v9.17l3.59-3.58L18 10l-6 6-6-6 1.41-1.41L11 12.17V3Zm-6 15h14v2H5v-2Z\"/></svg></a>",
+      "css": ".ds-resume { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 9999px; color: #f4f6ff; font: 700 15px 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-resume:hover { color: #c9efe2; } .ds-resume:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Motion switch, full",
+      "kind": "button",
+      "refersTo": "motion-switch",
+      "description": "The open umbrella shows full motion. Press it for reduced motion.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"true\" aria-label=\"Full motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.5V4M3 13a9 9 0 0 1 18 0c-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0-1.4-1.5-3.1-1.5-4.5 0ZM12 13v6a2 2 0 0 0 4 0\"/></svg></button>",
+      "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Motion switch, reduced",
+      "kind": "button",
+      "refersTo": "motion-switch",
+      "description": "The furled umbrella shows reduced motion. Press it for full motion.",
+      "html": "<button class=\"ds-switch\" type=\"button\" role=\"switch\" aria-checked=\"false\" aria-label=\"Full motion\"><svg viewBox=\"0 0 24 24\" width=\"26\" height=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v2M12 4 9 16h6ZM12 16v3.5a2 2 0 0 0 4 0\"/></svg></button>",
+      "css": ".ds-switch { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #f4f6ff; cursor: pointer; } .ds-switch:focus-visible { box-shadow: 0 0 0 2px #f4f6ff; outline: 2px solid #2c3a66; outline-offset: 2px; }"
+    },
+    {
+      "name": "Tooltip",
+      "kind": "custom",
+      "refersTo": "tooltip",
+      "description": "The switch's state, on hover or focus.",
+      "html": "<span class=\"ds-tooltip\">Motion: full</span>",
+      "css": ".ds-tooltip { display: inline-block; padding: 6px 12px; border-radius: 8px; background: #2c3a66; color: #f4f6ff; font: 700 13px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Shown once when a slow device turned motion down.",
+      "html": "<p class=\"ds-notice\">Animations turned down: this device was struggling to play them smoothly. Press the umbrella to bring them back.</p>",
+      "css": ".ds-notice { width: 304px; margin: 0; padding: 12px 16px; border-radius: 8px; background: #2c3a66; color: #f4f6ff; font: 400 14px/1.375 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "About's slip",
+      "kind": "custom",
+      "refersTo": "button",
+      "description": "A small slip of fogged glass with a clear, polished rim: heading, prose and a row of two actions, with a dashed line around it and above the actions. On a wide screen a vertical, half-dimmed 横顔 in Pink stands across its right edge, with soft lights in the rain's five tints. Upright, 横顔 stands small beside her head and the lights are half as strong. Word and lights are decoration, not part of this snippet.",
+      "html": "<div class=\"ds-sky\"><div class=\"ds-slip\"><strong>A software engineer who leans front end.</strong><p>I also build mobile and full-stack apps with React Native, Bun and Hono, including AI features.</p><div class=\"ds-row ds-actions\"><a href=\"#\">Say hello</a><a href=\"#\">Download résumé</a></div></div></div>",
+      "css": ".ds-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-slip { box-sizing: border-box; width: 374px; padding: 0 17px 4px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .7); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 15px/1.55 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-row { display: flex; align-items: center; justify-content: space-between; } .ds-slip strong { display: block; padding-top: 17px; font: 600 29px/1.15 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; } .ds-slip p { margin: 10px 0 16px; } .ds-actions { border-top: 1px dashed rgb(244 246 255 / .5); } .ds-actions a { display: flex; align-items: center; min-height: 44px; color: #f4f6ff; font-weight: 700; text-decoration: none; margin: 0 -6px; padding: 0 6px; border-radius: 3px; } .ds-actions a:hover { color: #f6cfe0; } .ds-actions a + a:hover { color: #c9efe2; } .ds-actions a:focus-visible { outline: 2px solid; outline-offset: -4px; }"
+    },
+    {
+      "name": "Skills' menu",
+      "kind": "custom",
+      "description": "The title “Skills” in Butter stands on the same glass with the categories, exactly as wide as it, its foot behind the glass. The fog is 76% Night here. One category is open onto a second pane beside it; without room for that the skills unfold under the name. 腕前 in Pink and the soft lights stand behind it, not part of this snippet.",
+      "html": "<div class=\"ds-menu-sky\"><div class=\"ds-menu\"><strong class=\"ds-title\">Skills</strong><div class=\"ds-pane\"><button type=\"button\">Languages</button><button type=\"button\" class=\"ds-open\">Web</button><button type=\"button\">Mobile</button></div></div><div class=\"ds-pane ds-skills\"><span>React</span><span>Next.js</span><span>Motion</span></div></div>",
+      "css": ".ds-menu-sky { display: flex; align-items: flex-end; gap: 8px; padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-menu { width: 317px; } .ds-title { display: block; margin: 0 0 -0.05em -0.04em; color: #fbecc4; font: 700 122px/.8 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.04em; white-space: nowrap; } .ds-menu .ds-pane { position: relative; width: 100%; } .ds-pane { box-sizing: border-box; width: 256px; padding: 5px 16px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .76); backdrop-filter: blur(18px); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); color: #f4f6ff; } .ds-pane button { display: block; width: 100%; height: 44px; padding: 0; border: 0; border-top: 1px dashed rgb(244 246 255 / .5); background: none; color: inherit; font: 600 21px/1 'Shippori Mincho', ui-serif, Georgia, serif; text-align: left; cursor: pointer; } .ds-pane button:first-child { border-top: 0; } .ds-pane button:is(:hover, .ds-open) { color: #c9efe2; } .ds-skills span { display: block; font: 500 15px/30px 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    },
+    {
+      "name": "Projects' card",
+      "kind": "custom",
+      "description": "One of the cards that circle her: the same glass under 87% Night, with the number and year, the picture, a serif title, the summary, a dashed line, then the kind and the action. The card links to the project's site or its GitHub repo, and hover turns its title a pastel; “Read more” links to its GitHub repo. The picture is a plain ground in this snippet.",
+      "html": "<div class=\"ds-card-sky\"><a href=\"#\" class=\"ds-card\"><span class=\"ds-card-row\"><span>01</span><span>2026</span></span><span class=\"ds-card-picture\"></span><strong>pastelrain-lite</strong><span class=\"ds-card-summary\">The portfolio before this one: pastel rain falling over a single glass card.</span><span class=\"ds-card-row ds-card-foot\"><span>Website</span><span>Read more ↗</span></span></a></div>",
+      "css": ".ds-card-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-card { box-sizing: border-box; display: block; width: 360px; padding: 0 13px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .87); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 13px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-card-row { display: flex; align-items: center; justify-content: space-between; height: 36px; font-size: 12px; font-weight: 700; } .ds-card-picture { display: block; aspect-ratio: 16 / 9; background: #4b5f98; } .ds-card strong { display: block; margin-top: 10px; font: 600 22px/1.2 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; transition: color 200ms; } .ds-card:hover strong { color: #c4dcfa; } .ds-card:focus-visible { outline: 2px solid #f4f6ff; } .ds-card-summary { display: block; margin: 5px 0 10px; } .ds-card-foot { height: 40px; border-top: 1px dashed rgb(244 246 255 / .5); }"
+    },
+    {
+      "name": "Raindrop cursor",
+      "kind": "custom",
+      "description": "It stands in for the mouse over a project's card, in the card's pastel, its square corner where the pointer is.",
+      "html": "<span class=\"ds-raindrop\">visit site</span>",
+      "css": ".ds-raindrop { display: inline-block; padding: 8px 16px 9px; border-radius: 3px 20px 20px; background: #f6cfe0; color: #2c3a66; font: 700 15px/1.25 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
+    },
+    {
+      "name": "Experience's job",
+      "kind": "custom",
+      "description": "A job on the same glass under 82% Night, open: the company, his role and the dates, a line on what he worked on, then under a dashed line what he did there, the products' names in the slip's pastel. Closed, it ends above the dashed line and the company's name is in Cloud. 足跡 in Pink and the soft lights stand behind it, not part of this snippet.",
+      "html": "<div class=\"ds-job-sky\"><div class=\"ds-job\"><button type=\"button\">Doubler Studio</button><p class=\"ds-job-row\"><span>Front-End Developer</span><span>Dec 2023 – Dec 2026</span></p><p>Portals, onboarding flows and a page builder for a major Indonesian bank.</p><ul><li><strong>Gebyar Hadiah BCA</strong> A prize draw run live at an event streamed on YouTube.</li><li><strong>Rumahsaya BCA</strong> Upload and approval flows for a home-loan property portal.</li></ul></div></div>",
+      "css": ".ds-job-sky { padding: 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-job { box-sizing: border-box; width: 384px; padding: 5px 17px 7px; border: 7px solid rgb(196 220 250 / .28); border-radius: 6px; background: rgb(44 58 102 / .82); outline: 1px dashed rgb(244 246 255 / .5); outline-offset: -8px; box-shadow: 20px 34px 60px -14px rgb(22 32 74 / .6); backdrop-filter: blur(18px); color: #f4f6ff; font: 500 15px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-job button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #f6cfe0; font: 600 28px/1.15 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.02em; text-align: left; cursor: pointer; } .ds-job p { margin: 8px 0 0; } .ds-job .ds-job-row { display: flex; justify-content: space-between; margin: 0; font-size: 14px; font-weight: 700; } .ds-job ul { display: grid; gap: 8px; margin: 12px 0 0; padding: 12px 0 2px; border-top: 1px dashed rgb(244 246 255 / .5); list-style: none; line-height: 1.4; } .ds-job strong { color: #f6cfe0; font-weight: 700; }"
+    },
+    {
+      "name": "Contact's footer",
+      "kind": "custom",
+      "description": "The page's end, straight on the scene, which sinks into Night behind it: “Say hi” in Butter, thinly underlined, with an arrow after it, is the email link at the left; the small print is in the middle; the other contacts are names with the same arrow, in two columns at the right. Under the pointer each turns a pastel. “light fades to rain” in Pink stands behind her, not part of this snippet.",
+      "html": "<div class=\"ds-footer\"><a href=\"#\" class=\"ds-hi\">Say hi <svg viewBox=\"0 0 24 24\" width=\"47\" height=\"47\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M8 7h9v9\"/></svg></a><p>© pastelrain<br>Ellen Joe © miHoYo</p><ul><li><a href=\"#\">GitHub <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M8 7h9v9\"/></svg></a></li><li><a href=\"#\">LinkedIn <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M8 7h9v9\"/></svg></a></li><li><a href=\"#\">X/Twitter <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M8 7h9v9\"/></svg></a></li><li><a href=\"#\">Instagram <svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17 17 7M8 7h9v9\"/></svg></a></li></ul></div>",
+      "css": ".ds-footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: last baseline; padding: 64px 32px 24px; background: linear-gradient(transparent, rgb(44 58 102 / .86) 60%, rgb(44 58 102 / .94)), linear-gradient(#2c3a66, #4b5f98); color: #f4f6ff; font: 700 16px/36px 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-footer a { color: inherit; text-decoration: none; } .ds-footer .ds-hi { color: #fbecc4; font: 700 78px/1 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.04em; white-space: nowrap; text-decoration: underline rgb(251 236 196 / .5) 0.03em; text-underline-offset: 0.12em; } .ds-footer .ds-hi:hover { color: #f6cfe0; } .ds-footer ul { justify-self: end; columns: 2; column-gap: 24px; margin: 0; padding: 0; list-style: none; text-align: right; } .ds-footer li a { display: block; } .ds-footer li a:hover { color: #c4dcfa; } .ds-footer p { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; text-align: center; }"
+    },
+    {
+      "name": "Not found and error",
+      "kind": "custom",
+      "description": "The opening's layout without the girl: the number as the mark, and at the foot a heading, a line and the actions, straight on the scene, which sinks into Night behind them. Her umbrella lies open on the wet floor at the right, not part of this snippet.",
+      "html": "<div class=\"ds-halt\"><strong class=\"ds-number\">404</strong><div class=\"ds-halt-note\"><strong>Nothing here but rain.</strong><p>This page is gone, or it was never here.</p><a href=\"#\">← Back to the start</a></div></div>",
+      "css": ".ds-halt { padding: 24px 32px; background: radial-gradient(farthest-side at 0 100%, rgb(44 58 102 / .72) 64%, transparent), linear-gradient(#2c3a66, #4b5f98); color: #f4f6ff; } .ds-number { display: block; color: #f6cfe0; font: 600 160px/1 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; } .ds-halt-note { margin-top: 24px; font: 500 15px/1.5 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; } .ds-halt-note strong { font: 600 26px/1.2 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; } .ds-halt-note p { margin: 4px 0; } .ds-halt-note a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; text-decoration: none; } .ds-halt-note a:hover { color: #f6cfe0; }"
+    },
+    {
+      "name": "The mark and the line",
+      "kind": "custom",
+      "description": "The opening's text on its sky, as it stands before the scene loads.",
+      "html": "<div class=\"ds-opening\"><strong class=\"ds-mark\">Re:</strong><p class=\"ds-line\">I’m Rezaa, a software engineer.</p></div>",
+      "css": ".ds-opening { padding: 24px 32px; background: linear-gradient(#2c3a66, #4b5f98); } .ds-mark { display: block; color: #f6cfe0; font: 600 160px/1 'Shippori Mincho', ui-serif, Georgia, serif; letter-spacing: -0.025em; font-kerning: none; } .ds-line { margin: 24px 0 0; color: #f4f6ff; font: 500 18px/1.4 'Zen Kaku Gothic New', ui-sans-serif, system-ui, sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Someone in the Rain",
+    "overview": "The site takes its own name at its word. It is dark pastel blue, it is raining, and the rain is pastel. The sky is a slow vertical fade under a still paper grain, and everything on it is either soft light or falling water.\n\nColour stays milky: no pure white, no black, no neon. One huge pink mark carries the brand, and the text beside it is small, quiet and near-white. Whatever moves, moves like weather. Reduced motion keeps the character and camera still.\n\nThe not-found and error pages are the same rain with nobody in it: her umbrella, left open on the wet floor.",
+    "keyCharacteristics": [
+      "Dark pastel blue ground with paper grain, heavier at the top",
+      "Pastel rain in five tints",
+      "One oversized pink mark",
+      "Small near-white text, set straight on the sky",
+      "Thin drawn line icons",
+      "Complete in HTML before any 3D loads"
+    ],
+    "rules": [
+      {
+        "name": "The Rain Carries The Colour Rule",
+        "body": "Lilac, mint, butter and sky belong to things that fall, shine or are worn. Text and controls use Cloud, and an action under the pointer turns a pastel; only the mark and the words behind the glass, 横顔, 腕前, 作品 and 足跡, none of them there to be read, are in Pink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Milky Rule",
+        "body": "No pure white and no pure black. The lightest value is Cloud and the darkest ground is Night.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Giant Rule",
+        "body": "A screen has at most one oversized element. In the opening it is “Re:”, and on the not-found and error pages their number; everything else stays at reading size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Weather Rule",
+        "body": "Depth comes from soft cast shadow and from focus, as it would through rain. Controls and text have neither.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take colours from `src/components/rain-scene/pastel.ts`; it is the only source.",
+      "Do keep text in Cloud on the Night to Dusk ground (10.2:1 at the top, 5.7:1 at the bottom).",
+      "Do make every section readable in plain HTML before its scene loads, and if it never does.",
+      "Do keep the character and camera still in reduced motion, through `useCalm`.",
+      "Do size a section from its own container (`cqw`, `cqh`) and `--screen`, never from viewport units."
+    ],
+    "donts": [
+      "Don't put grain on text, the mark or the girl; it belongs to the sky.",
+      "Don't add glow (the soft lights behind the sections after the opening are the exception), neon or hard-edged shadows, and don't blur anything that has to be read; only the mark is big enough to lose focus.",
+      "Don't add a site nav; the user decided against one.",
+      "Don't draw Rezaa as a figure in the art."
+    ]
+  }
+}

@@ -6,8 +6,8 @@ import { ReactLenis } from 'lenis/react'
 import { umami } from '#/analytics'
 
 import ogImage from '../assets/og.jpg?url'
+import { pastel } from '../components/rain-scene/pastel'
 import { calmScript, MotionMode } from '../components/scene-kit/motion-mode'
-import { palette } from '../components/scene-kit/palette'
 
 import appCss from '../styles.css?url'
 
@@ -18,7 +18,7 @@ export const description =
   'Rezaa is a software engineer in Indonesia building for the web, mobile and servers with TypeScript, React and TanStack.'
 export const image = new URL(ogImage, site).href
 const imageAlt =
-  'A paper-cut seaside railway crossing under a summer sky, with the title “Re:” over the clouds.'
+  'An anime girl under a clear umbrella in pastel rain, looking back over her shoulder beside the word “Re:”.'
 
 export const Route = createRootRoute({
   // `_notFound` (router-core's only flag for it): no route matched, so the
@@ -27,12 +27,12 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: lost ? 'Not on this line · Re:' : title },
+      { title: lost ? 'Nothing here but rain · Re:' : title },
       { name: 'robots', content: lost ? 'noindex' : 'max-image-preview:large' },
       { name: 'description', content: description },
       { name: 'author', content: 'Rezaa' },
-      { name: 'theme-color', content: palette.sky },
-      { name: 'color-scheme', content: 'light' },
+      { name: 'theme-color', content: pastel.night },
+      { name: 'color-scheme', content: 'dark' },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'pastelrain' },
       { property: 'og:locale', content: 'en_US' },
