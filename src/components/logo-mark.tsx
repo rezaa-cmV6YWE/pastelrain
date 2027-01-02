@@ -31,9 +31,7 @@ export function LogoMark({ logo, className = 'size-[1em]' }: { logo: Logo; class
           {paths}
         </g>
       ) : (
-        <g fill="currentColor" fillRule={logo.evenOdd ? 'evenodd' : undefined}>
-          {paths}
-        </g>
+        <g fill="currentColor">{paths}</g>
       )}
     </svg>
   )

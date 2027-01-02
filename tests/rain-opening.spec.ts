@@ -44,7 +44,7 @@ test.describe('phone layout before hydration', () => {
 
   test('has the About text and a résumé link that can be clicked', async ({ page }) => {
     await page.goto('/')
-    const title = page.getByRole('heading', { level: 2, name: /^I shape ideas/ })
+    const title = page.getByRole('heading', { level: 2, name: /^A software engineer who/ })
     await title.scrollIntoViewIfNeeded()
     await expect(title).toBeInViewport()
     const link = page.locator('#about').getByRole('link', { name: 'Download résumé' })

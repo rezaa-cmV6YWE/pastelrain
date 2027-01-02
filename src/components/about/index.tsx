@@ -21,12 +21,12 @@ export function About() {
           id="about-title"
           className="m-0 px-(--pad) pt-(--pad) text-[clamp(1.625rem,2cqw,2.125rem)] leading-[1.15] font-semibold tracking-tight text-balance"
         >
-          I shape ideas into software that answers.
+          A software engineer who leans front end.
         </h2>
         <p className="m-0 px-(--pad) pt-2.5 pb-4 text-[clamp(0.9375rem,1.05cqw,1.125rem)] leading-[1.55] font-medium text-pretty">
-          I’ve spent three years on the front end of a major Indonesian bank at Doubler Studio. What
-          I make for myself runs from the phone in your hand to the server behind it. Elix, my
-          thesis, turns your days into an RPG.
+          In three years at Doubler Studio, I mostly built web apps for BCA, a major Indonesian
+          bank: property and account-opening portals, a live prize draw and campaign sites. I also
+          build mobile and full-stack apps with React Native, Bun and Hono, including AI features.
         </p>
         <div className="pr-slip-foot mx-(--pad) pt-1 pb-[calc(var(--rim)+0.25rem)] text-[0.9375rem] font-bold">
           {/* out by the links' own padding, so their text keeps the edges */}

@@ -49,14 +49,14 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 ## Brand Commitments
 
 - **Name:** pastelrain. The visible mark is "Re:".
-- **Voice:** first person, poetic, short and to the point; not melancholy, not formal. It says "software engineer". Facts come only from the résumé (`../resume/resume.tex`). The site's own text is English.
+- **Voice:** first person, poetic, short and to the point; not melancholy, not formal. It says "software engineer". About is the exception: it states the résumé's summary plainly (the user's request). Facts come only from the résumé (`public/resume.pdf`, built from `../career-ops/cv.md`). The site's own text is English.
 - **Standing requests from earlier work:**
   - don't draw Rezaa as a figure in the art;
   - in the old platform scene, don't name his last job on the name board's line band. Whether this still applies after the revamp is unconfirmed.
 
 ## Evidence on Hand
 
-- **Story:** the old book's four chapters of first-person prose were removed with the train scene (see git history); 22 skills in five groups are in `src/content/skills.ts`.
+- **Story:** the old book's four chapters of first-person prose were removed with the train scene (see git history); 29 skills in five groups, picked from the résumé's, are in `src/content/skills.ts`.
 - **Work history:**
   - Doubler Studio, Frontend Developer, Dec 2023 – Dec 2026
   - PT. Arkamaya, Intern, Oct 2019 – Jan 2020
@@ -66,7 +66,7 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
   - Elix (mobile app, 2026)
   - rezaa.me (website, 2023–2024)
 - **Contacts:** Email, GitHub, LinkedIn, X/Twitter, Instagram.
-- **Résumé:** `public/resume.pdf`, linked from the top bar of the home page and from About. Its LaTeX source is kept outside the repo.
+- **Résumé:** `public/resume.pdf`, linked from the top bar of the home page and from About. Its source, `../career-ops/cv.md`, is kept outside the repo.
 - **Absent, never fabricate:** testimonials, client or employer quotes, metrics, awards, press, and freelance or availability claims.
 
 ## Product Principles

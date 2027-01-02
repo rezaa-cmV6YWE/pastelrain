@@ -50,7 +50,8 @@ export const projects: readonly Project[] = [
     title: 'Elix',
     kind: 'Mobile app',
     year: '2026',
-    summary: 'A self-management app that turns your days into an RPG: quests, XP, gold and guilds.',
+    summary:
+      'Turns your days into an RPG: quests, XP, gold, guilds, and an AI that asks for proof.',
     repo: 'rezaa-cmV6YWE/elix-mobile',
     image: elix,
   },
@@ -68,7 +69,7 @@ export const projects: readonly Project[] = [
     kind: 'Web app',
     year: '2024–2025',
     summary:
-      'A game shop inspired by Steam, from the wishlist and checkout to the admin’s dashboard.',
+      'A game shop inspired by Steam, built in a team, from the checkout to the admin’s dashboard.',
     site: 'https://cosmic-bunny.rezaa.me',
     repo: 'rezaa-cmV6YWE/cosmic-bunny',
     image: cosmicBunny,
