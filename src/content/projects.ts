@@ -12,6 +12,7 @@ import maimaiCharting from './images/maimai-charting.webp'
 import me from './images/me.webp'
 import pastelrainLite from './images/pastelrain-lite.webp'
 import performaiApi from './images/performai-api.webp'
+import summer from './images/summer.webp'
 
 export type Project = {
   title: string
@@ -29,6 +30,15 @@ export type Project = {
 }
 
 export const projects: readonly Project[] = [
+  {
+    title: 'summer',
+    kind: 'Website',
+    year: '2026',
+    summary: 'This site as it first was: the end of a summer by the sea, told in paper-cut scenes.',
+    site: 'https://summer.pastelrain.com',
+    repo: 'rezaa-cmV6YWE/summer',
+    image: summer,
+  },
   {
     title: 'pastelrain-lite',
     kind: 'Website',

@@ -200,7 +200,7 @@ export function createCards(
       const front = (perMetre * away) / (away - nearest)
       width = Math.max(upright ? 0.5 : 0.62, least / front)
       // wide enough that no card cuts into the next, even where the sides are off the screen
-      radius = Math.max(1.25 * width, upright ? 0.74 : Math.min(1.05, room * 0.97 - width / 2))
+      radius = Math.max(1.45 * width, upright ? 0.74 : Math.min(1.05, room * 0.97 - width / 2))
       tall = width * shape.tall
       const rise = Math.sin(tilt.x) * depth
       const drop = rise + tall / 2

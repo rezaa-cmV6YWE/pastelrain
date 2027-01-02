@@ -1,5 +1,5 @@
 /** radians a second */
-const cruise = (Math.PI * 2) / 48
+const cruise = (Math.PI * 2) / 56
 const fastest = 5
 /** how long it rests after a finger has let go of it */
 const restMs = 4000

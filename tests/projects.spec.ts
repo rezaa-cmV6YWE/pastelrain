@@ -4,6 +4,7 @@ import { contrast, openCalm, openFull, scrolled, settled, swiper } from './page'
 
 // Node can't import `projects.ts`, which imports its pictures
 const repos = [
+  'summer',
   'pastelrain-lite',
   'performai-api',
   'elix-mobile',
@@ -13,10 +14,11 @@ const repos = [
 ].map((name) => `https://github.com/rezaa-cmV6YWE/${name}`)
 /** What each card opens: its site if it is live, or else its repo. */
 const opens = [
+  'https://summer.pastelrain.com',
   'https://re.pastelrain.com',
-  repos[1],
   repos[2],
   repos[3],
+  repos[4],
   'https://cosmic-bunny.rezaa.me',
   'https://rezaa.me',
 ]
