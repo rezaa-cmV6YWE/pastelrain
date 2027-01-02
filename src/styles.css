@@ -1041,7 +1041,8 @@
   z-index: 20;
   bottom: var(--foot);
   left: 5.5cqw;
-  max-width: 56cqw;
+  /* the heading's line, with room for systems that draw it wider */
+  max-width: max(56cqw, 17.5rem);
 }
 
 /* the scene sinks into the dark behind the text: a drop passing there is brighter than the sky */
