@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { contacts } from '../src/content/contacts'
-import { contrast, openCalm, openFull, scrolled } from './page'
+import { contrast, jumpTo, openCalm, openFull, scrolled } from './page'
 
 const section = (page: Page) => page.locator('#contact')
 const sayHi = (page: Page) => section(page).getByRole('link', { name: 'Say hi by email' })
@@ -175,12 +175,14 @@ test('plays on from Experience to where she waits, and back', async ({ page }) =
   const last = await page
     .locator('#contact')
     .evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY))
-  await page.evaluate(() => document.querySelector('#experience')!.scrollIntoView())
-  // it is taller than this screen, so keys scroll through it first
-  await expect(async () => {
-    if ((await scrolled(page)) < last) await page.keyboard.press('ArrowDown')
-    await expect.poll(() => scrolled(page), { timeout: 4000 }).toBe(last)
-  }).toPass({ timeout: 180_000 })
+  await jumpTo(page, page.locator('#experience'))
+  // it is taller than this screen, so a key plays on only from its end
+  await page.evaluate((y) => window.scrollTo(0, y), last - 300)
+  await expect.poll(() => scrolled(page)).toBe(last - 300)
+  // it has to rest before a key counts again
+  await page.waitForTimeout(400)
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => scrolled(page), { timeout: 20_000 }).toBe(last)
   const at = await page.screenshot()
   await page.waitForTimeout(1500)
   expect((await page.screenshot()).equals(at)).toBe(false)

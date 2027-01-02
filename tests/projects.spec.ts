@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { contrast, openCalm, openFull, scrolled, settled, swiper } from './page'
+import { contrast, jumpTo, openCalm, openFull, scrolled, settled, swiper } from './page'
 
 // Node can't import `projects.ts`, which imports its pictures
 const repos = [
@@ -46,11 +46,7 @@ const frontCard = (page: Page) =>
 
 async function openRing(page: Page) {
   await openFull(page)
-  await expect(async () => {
-    // one press too many would go on to Experience
-    if ((await scrolled(page)) < (await top(page))) await page.keyboard.press('ArrowDown')
-    await expect.poll(() => scrolled(page), { timeout: 4000 }).toBe(await top(page))
-  }).toPass({ timeout: 90_000 })
+  await jumpTo(page, section(page))
   await expect.poll(() => drift(page), { timeout: 20_000 }).toBeGreaterThan(1)
 }
 

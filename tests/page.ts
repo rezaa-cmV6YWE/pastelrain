@@ -19,6 +19,16 @@ export async function openFull(page: Page) {
 
 export const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 
+/** Jumps to the section: a slow machine drops many of the key presses that scroll through a tall one. */
+export async function jumpTo(page: Page, section: Locator) {
+  const top = await section.evaluate((el) => {
+    const y = Math.round(el.getBoundingClientRect().top + window.scrollY)
+    window.scrollTo({ top: y, behavior: 'instant' })
+    return y
+  })
+  await expect.poll(() => scrolled(page), { timeout: 15_000 }).toBe(top)
+}
+
 /** Drags one finger up or down the middle of a 300 px wide screen. */
 export async function swiper(page: Page) {
   const client = await page.context().newCDPSession(page)

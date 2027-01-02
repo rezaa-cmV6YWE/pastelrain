@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { experience } from '../src/content/experience'
-import { contrast, openCalm, openFull, scrolled, settled } from './page'
+import { contrast, jumpTo, openCalm, openFull, scrolled, settled } from './page'
 
 const section = (page: Page) => page.locator('#experience')
 const job = (page: Page, i: number) => section(page).locator('.pr-job').nth(i)
@@ -147,10 +147,7 @@ test('plays on from Projects, whose cards stay on their glass, and back', async 
   page.on('pageerror', (error) => errors.push(error))
   await openFull(page)
   const [projects, last] = [await top(page, '#projects'), await top(page, '#experience')]
-  await expect(async () => {
-    if ((await scrolled(page)) < projects) await page.keyboard.press('ArrowDown')
-    await expect.poll(() => scrolled(page), { timeout: 4000 }).toBe(projects)
-  }).toPass({ timeout: 90_000 })
+  await jumpTo(page, page.locator('#projects'))
   // it has to rest before a key counts again
   await page.waitForTimeout(400)
 
