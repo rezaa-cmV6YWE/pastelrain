@@ -161,7 +161,17 @@
       {
         "name": "to-section",
         "value": "1.9s cubic-bezier(0.5, 0, 0.2, 1)",
-        "purpose": "One scroll plays the way between the opening, About, Skills, Projects, Experience and Contact, either way."
+        "purpose": "One scroll plays the way between the opening, About, Skills, Projects, Experience and Contact, either way. At Experience she turns her back to us and walks away, the umbrella straight up and the camera behind her as in a third-person game."
+      },
+      {
+        "name": "top-title",
+        "value": "opacity, with the scroll, over the title's first fifth of the way up the screen",
+        "purpose": "Projects' and Experience's titles fade in as they scroll onto the screen, so that neither shows behind Safari's clear toolbar before its section does."
+      },
+      {
+        "name": "toolbar-strip",
+        "value": "#475a92; #576998 at Experience; Night at Contact; changes with the scroll",
+        "purpose": "Behind Safari's clear toolbar each section goes on in the colour its scene ends in."
       },
       {
         "name": "projects-ring",
