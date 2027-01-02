@@ -2,7 +2,7 @@ import { clamp, useMotionValue, useScroll, useTransform, type MotionValue } from
 import { useEffect, type RefObject } from 'react'
 
 /** The scroll between two rests: at `from` a section has ended, at `to` the next one covers the stage. */
-export type Leg = { from: number; to: number }
+type Leg = { from: number; to: number }
 
 /** One for each section of `below`, which has to be positioned. */
 export function legsOf(stage: HTMLElement, below: HTMLElement): Leg[] {

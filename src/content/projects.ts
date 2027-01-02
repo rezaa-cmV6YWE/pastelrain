@@ -14,7 +14,7 @@ import pastelrainLite from './images/pastelrain-lite.webp'
 import performaiApi from './images/performai-api.webp'
 import summer from './images/summer.webp'
 
-export type Project = {
+type Project = {
   title: string
   /** at the card's foot, e.g. 'Web app' */
   kind: string

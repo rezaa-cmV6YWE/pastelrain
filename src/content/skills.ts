@@ -1,6 +1,6 @@
 import { logos, type Logo } from './logos'
 
-export type Skill = { name: string; logo: Logo }
+type Skill = { name: string; logo: Logo }
 
 /** From the résumé; seven at most in a group, or its pane outgrows the menu. */
 export const skillGroups: readonly { name: string; skills: readonly Skill[] }[] = [

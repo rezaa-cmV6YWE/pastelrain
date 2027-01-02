@@ -1,4 +1,4 @@
-export type Contact = {
+type Contact = {
   label: string
   href: string
   /** path data in a 24×24 box, for the even-odd rule */
