@@ -8,7 +8,7 @@ import { RainOpening } from '#/components/rain-scene'
 import { useStableScreen } from '#/components/scene-kit/screen'
 import { Skills } from '#/components/skills'
 import { contacts } from '#/content/contacts'
-import { role } from '#/content/profile'
+import { fullName, role } from '#/content/profile'
 import { projects } from '#/content/projects'
 import { skills } from '#/content/skills'
 
@@ -50,10 +50,11 @@ const profile = {
     {
       '@type': 'Person',
       '@id': person,
-      name: 'Rezaa',
-      alternateName: 'Reza Ageng Trihandoko',
+      name: fullName,
+      alternateName: 'Rezaa',
       url: `${site}/`,
       jobTitle: role,
+      description,
       address: { '@type': 'PostalAddress', addressCountry: 'ID' },
       email: 'mailto:rezaa@pastelrain.com',
       sameAs: contacts.filter((c) => c.href.startsWith('https://')).map((c) => c.href),
