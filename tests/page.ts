@@ -46,9 +46,10 @@ export async function contrast(page: Page, text: Locator) {
     const { x, y, width, height } = range.getBoundingClientRect()
     return { colour: getComputedStyle(el).color, clip: { x, y, width, height } }
   })
+  // the fixed controls and the devtools' badge are over the text, not behind it
   const hidden = await page.addStyleTag({
     content:
-      '#about *, #skills :not(h2), #projects :not(h2), #experience :not(h2) { color: transparent !important; transition: none !important }',
+      '#about *, #skills :not(h2), #projects :not(h2), #experience :not(h2), #contact :not(h2) { color: transparent !important; transition: none !important } .fixed, [data-testid="tanstack_devtools"] { opacity: 0 !important }',
   })
   const shot = await page.screenshot({ clip })
   await hidden.evaluate((style) => (style as Element).remove())

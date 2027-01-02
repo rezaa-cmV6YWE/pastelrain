@@ -33,6 +33,7 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
     clip('Showcase'),
     clip('Thinking'),
     clip('Walk'),
+    clip('AFK'),
   )
   const rigBone = (name: string) => scene.getObjectByName(`Bip001_R_${name}`)!
   const hand = rigBone('Hand')
@@ -92,6 +93,7 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
   rig.showcase(1, 1, 1)
   rig.thinking(1, 1, 1)
   rig.walk(0.3, 1, 1)
+  rig.afk(1, 1, 1)
   for (const turn of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
     for (let time = 0; time < 4; time += 0.25) {
       rig.update(turn, time, 0, pointer, 0, true, 0)
@@ -108,5 +110,16 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
     rig.thinking(time, 1, 1)
     rig.walk(time, 1, 1)
     checkGrip(5, -13, 12, `walk ${time}s`)
+  }
+
+  const wait = clip('AFK').duration
+  for (let i = 0; i < 25; i++) {
+    const time = (i / 25) * wait
+    rig.update(0, time, 0, pointer, 0, true, 1)
+    rig.thinking(time, 1, 1)
+    rig.walk(time, 1, 1)
+    rig.afk(time, 1, 1)
+    checkGrip(4, -5, 12, `AFK ${time}s`)
+    checkGrip(4, 3, 20, `AFK ${time}s, on a tall screen`)
   }
 })

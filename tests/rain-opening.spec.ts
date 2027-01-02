@@ -45,7 +45,7 @@ test.describe('phone layout before hydration', () => {
     const title = page.getByRole('heading', { level: 2, name: /^I shape ideas/ })
     await title.scrollIntoViewIfNeeded()
     await expect(title).toBeInViewport()
-    const link = page.getByRole('link', { name: 'Download résumé' })
+    const link = page.locator('#about').getByRole('link', { name: 'Download résumé' })
     await expect(link).toHaveAttribute('href', '/resume.pdf')
     await link.click({ trial: true })
   })
@@ -217,7 +217,7 @@ test('lets a phone scroll all the way to the last section with its toolbar colla
     style.setProperty('--screen', '800px')
     style.setProperty('--view-h', '932px')
     window.scrollTo(0, document.documentElement.scrollHeight)
-    return document.querySelector('#experience')!.getBoundingClientRect().top
+    return document.querySelector('#contact')!.getBoundingClientRect().top
   })
   expect(past).toBeLessThanOrEqual(0)
 })
