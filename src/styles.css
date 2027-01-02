@@ -1,11 +1,12 @@
 @import 'tailwindcss';
 @import 'lenis/dist/lenis.css';
-@import '@fontsource/shippori-mincho/500.css';
+@import '@fontsource/shippori-mincho/latin-500.css';
+/* whole, for the scene's kanji: each weight's Japanese slices add about 130 KB of `@font-face` rules */
 @import '@fontsource/shippori-mincho/600.css';
-@import '@fontsource/shippori-mincho/700.css';
-@import '@fontsource/zen-kaku-gothic-new/400.css';
-@import '@fontsource/zen-kaku-gothic-new/500.css';
-@import '@fontsource/zen-kaku-gothic-new/700.css';
+@import '@fontsource/shippori-mincho/latin-700.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
 @theme {
