@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v2.0.0...v2.1.0) (2027-01-02)
+
+### Features
+
+* **seo:** put his full name where people search for it ([a7475f6](https://github.com/rezaa-cmV6YWE/pastelrain/commit/a7475f6328e5b5eaf6b123351f0825017cac7160))
+
 ## [2.0.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.4.2...v2.0.0) (2027-01-02)
 
 ### ⚠ BREAKING CHANGES
