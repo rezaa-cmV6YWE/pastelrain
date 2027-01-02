@@ -9,6 +9,7 @@ import { useStableScreen } from '#/components/scene-kit/screen'
 import { Skills } from '#/components/skills'
 import { contacts } from '#/content/contacts'
 import { role } from '#/content/profile'
+import { projects } from '#/content/projects'
 import { skills } from '#/content/skills'
 
 import { description, image, site, title } from './__root'
@@ -36,6 +37,15 @@ const profile = {
       isPartOf: { '@id': website },
       mainEntity: { '@id': person },
       primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1200, height: 630 },
+      // `site` is the page to visit; a project that isn't live has only its repo
+      hasPart: projects.map(({ title: name, summary, site: live, repo }) => ({
+        '@type': 'SoftwareSourceCode',
+        name,
+        description: summary,
+        codeRepository: `https://github.com/${repo}`,
+        url: live ?? `https://github.com/${repo}`,
+        author: { '@id': person },
+      })),
     },
     {
       '@type': 'Person',
