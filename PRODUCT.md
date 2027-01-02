@@ -25,7 +25,7 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 ## Operating Context
 
 - Visitors come through links (résumé, LinkedIn, GitHub, X/Twitter, Instagram) on phones and desktops of every grade, including iPhones.
-- **A complete redesign is under way** (branch `redesign`), section by section: each is concepted, approved by the user and only then built. The paper-cut seaside design before it is kept on the branch `coast`, and the scroll-driven story before that on `summer`. What those taught:
+- **A complete redesign is under way** (branch `redesign`), section by section: each is concepted, approved by the user and only then built. The paper-cut seaside design before it is kept on the branch `coast`, and the scroll-driven story before that in its own repo, `summer`. What those taught:
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
 - **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. One memorable character: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. From one section to the next, one scroll plays the whole transition with the same model (the user's decision, as on `coast`); the text itself never comes in a sequence. The character is Ellen Joe from _Zenless Zone Zero_.

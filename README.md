@@ -12,8 +12,8 @@ The opening starts behind a fogged, rain-wet window that clears as the scene loa
 
 - [rezaa.me](https://rezaa.me): the personal site from 2023–2024
 - [re.pastelrain.com](https://re.pastelrain.com): [pastelrain-lite](https://github.com/rezaa-cmV6YWE/pastelrain-lite), the portfolio before this one
-- [summer.pastelrain.com](https://summer.pastelrain.com): this site as it first was, a story told by scrolling, kept on the `summer` branch
-- the `coast` branch: the paper-cut seaside town after it
+- [summer.pastelrain.com](https://summer.pastelrain.com): [summer](https://github.com/rezaa-cmV6YWE/summer), this site as it first was, a story told by scrolling
+- the paper-cut seaside town after it, still at [pastelrain.com](https://pastelrain.com) until this design replaces it
 
 ## Stack
 
@@ -89,6 +89,8 @@ Content lives in plain data files:
 - Projects: `src/content/projects.ts`, with screenshots in `./images/`
 - Contacts: `src/content/contacts.ts`
 - Résumé: `public/resume.pdf` (served at `/resume.pdf`; replace the file to update it)
+
+`public/_redirects` sends the previous design's project pages to the home page, and `public/_headers` sets how long browsers keep the built assets.
 
 Read `AGENTS.md` before changing the scene. It covers the architecture and the limits it works within: GPU memory, shader compiling and the toolbars on phones.
 
