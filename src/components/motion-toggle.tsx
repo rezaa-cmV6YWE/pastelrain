@@ -48,7 +48,7 @@ function Umbrella({ open }: { open: boolean }) {
 const bubble = 'pointer-events-none absolute top-full right-0 mt-2 rounded-lg'
 const bubbleColours = { backgroundColor: pastel.night, color: pastel.cloud }
 
-/** Top right of the home page: full or minimal motion, with a one-off note when the device was too slow. */
+/** In the top bar: full or minimal motion, with a one-off note when the device was too slow. */
 export function MotionToggle({ deferred, resume }: { deferred: boolean; resume: () => void }) {
   const mode = useMotionMode()
   const full = !deferred && !calmOf(mode)
@@ -61,7 +61,7 @@ export function MotionToggle({ deferred, resume }: { deferred: boolean; resume: 
   }, [mode.notice])
 
   return (
-    <div className="fixed top-2 right-2 z-30 md:top-4 md:right-4">
+    <div className="relative">
       <button
         type="button"
         role="switch"
@@ -76,7 +76,6 @@ export function MotionToggle({ deferred, resume }: { deferred: boolean; resume: 
         data-umami-event-mode={full ? 'minimal' : 'full'}
         // two rings: one of them shows on any scene
         className="peer grid size-11 cursor-pointer place-items-center rounded-full text-(--cloud) outline-offset-2 outline-(--night) focus-visible:ring-2 focus-visible:ring-(--cloud) focus-visible:outline-2"
-        style={{ '--night': pastel.night, '--cloud': pastel.cloud } as React.CSSProperties}
       >
         <Umbrella open={full} />
       </button>

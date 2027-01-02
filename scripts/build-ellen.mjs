@@ -389,7 +389,13 @@ const walk = packClip(
   /Wpn|Prop|^Bip001_R_(?:UpperArm|Forearm|Hand|Finger)/,
   false,
 )
-json.animations = [motion, gesture, showcase, thinking, walk]
+// it starts and ends in the same pose; the umbrella has her right arm
+const afk = packClip(
+  game.clip('Idle (AFK)'),
+  'AFK',
+  /Wpn|Prop|^Bip001_R_(?:UpperArm|Forearm|Hand|Finger)/,
+)
+json.animations = [motion, gesture, showcase, thinking, walk, afk]
 
 const binData = Buffer.concat([...chunks, Buffer.alloc(-size & 3)])
 json.buffers[0].byteLength = binData.length
@@ -409,5 +415,5 @@ writeFileSync(
   Buffer.concat([header, paddedText, binHeader, binData]),
 )
 console.log(
-  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy, ${showcase.channels.length} Showcase, ${thinking.channels.length} Thinking and ${walk.channels.length} Walk tracks into ellen-scene.glb`,
+  `Packed seven toon maps, two hand poses, ${motion.channels.length} idle, ${gesture.channels.length} Shy, ${showcase.channels.length} Showcase, ${thinking.channels.length} Thinking, ${walk.channels.length} Walk and ${afk.channels.length} AFK tracks into ellen-scene.glb`,
 )

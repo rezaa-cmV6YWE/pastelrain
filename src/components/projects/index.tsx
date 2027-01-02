@@ -35,7 +35,7 @@ export function Projects() {
     >
       <h2
         id="projects-title"
-        className="m-0 px-[5.5cqw] text-[clamp(2.75rem,5.4cqw,6rem)] leading-none font-bold tracking-[-0.04em] compact:px-4 compact:text-[2.75rem] live:absolute live:top-[calc(var(--screen)*0.09)] compact:live:top-4"
+        className="m-0 px-[5.5cqw] text-[clamp(2.75rem,5.4cqw,6rem)] leading-none font-bold tracking-[-0.04em] compact:px-4 compact:text-(length:--beside-bar) live:absolute live:top-[calc(var(--screen)*0.09)] compact:live:top-4"
         style={{ color: pastel.butter }}
       >
         Projects

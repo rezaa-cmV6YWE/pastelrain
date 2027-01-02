@@ -20,7 +20,7 @@ export function Experience() {
     >
       <h2
         id="experience-title"
-        className="absolute top-[calc(var(--screen)*0.09)] left-0 m-0 px-[5.5cqw] text-[clamp(2.75rem,5.4cqw,6rem)] leading-none font-bold tracking-[-0.04em] upright:top-4 upright:px-4 upright:text-[2.75rem]"
+        className="absolute top-[calc(var(--screen)*0.09)] left-0 m-0 px-[5.5cqw] text-[clamp(2.75rem,5.4cqw,6rem)] leading-none font-bold tracking-[-0.04em] upright:top-4 upright:px-4 upright:text-(length:--beside-bar)"
         style={{ color: pastel.butter }}
       >
         Experience

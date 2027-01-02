@@ -17,10 +17,12 @@ import portrait from '#/assets/rain-portrait.webp'
 import showcaseStill from '#/assets/showcase.webp'
 import shyStill from '#/assets/shy.webp'
 import thinkingStill from '#/assets/thinking.webp'
+import waitingLandscape from '#/assets/waiting-landscape.webp'
+import waitingPortrait from '#/assets/waiting-portrait.webp'
 import walkingLandscape from '#/assets/walking-landscape.webp'
 import walkingPortrait from '#/assets/walking-portrait.webp'
-import { MotionToggle } from '#/components/motion-toggle'
 import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
+import { TopBar } from '#/components/top-bar'
 import { role } from '#/content/profile'
 
 import { Glass } from './glass'
@@ -40,13 +42,15 @@ const milestones = [
   { at: 1.9, event: 'reach-skills' },
   { at: 2.9, event: 'reach-projects' },
   { at: 3.9, event: 'reach-experience' },
+  { at: 4.9, event: 'reach-contact' },
 ]
 
 /**
  * The opening: a girl under a clear umbrella in pastel rain, in front of the mark. It stays pinned
  * while `children`, one section each, scroll over it: the rain stops and she turns around into a
  * close-up beside the first, shows her left side and her tail beside the second, stands thinking in the
- * middle of the third and, as the rain comes back, walks off under her umbrella in the fourth.
+ * middle of the third, walks off under her umbrella in the fourth, as the rain comes back, and waits
+ * under it, close up, behind the last.
  */
 export function RainOpening({ children }: { children: ReactNode }) {
   const stage = useRef<HTMLElement>(null)
@@ -73,20 +77,21 @@ export function RainOpening({ children }: { children: ReactNode }) {
   // the stills change hands halfway, where the mist is solid
   const shown = useTransform(() => Math.round(progress.get()))
   const opening = useTransform(() => (shown.get() === 0 ? 1 : 0))
-  // the walk's picture has the lights in it
-  const lit = useTransform(() => (shown.get() === 0 || shown.get() === 4 ? 0 : 1))
+  // the walk's picture has the lights in it, and at the end they are out
+  const lit = useTransform(() => (shown.get() === 0 || shown.get() >= 4 ? 0 : 1))
   const shy = useTransform(() => (shown.get() === 1 ? 1 : 0))
   const showcase = useTransform(() => (shown.get() === 2 ? 1 : 0))
   const thinking = useTransform(() => (shown.get() === 3 ? 1 : 0))
   const walk = useTransform(() => (shown.get() === 4 ? 1 : 0))
+  const wait = useTransform(() => (shown.get() === 5 ? 1 : 0))
   const wordOpacity = useTransform(() => shy.get() / 2)
   const nextWordOpacity = useTransform(() => showcase.get() / 2)
   const lastWordOpacity = useTransform(() => thinking.get() / 2)
   const rainfall = useTransform(progress, [0.02, 0.4, 3.6, 3.9], [1, 0, 0, 1])
   const mist = useTransform(
     progress,
-    [0, 1, 2, 3].flatMap((leg) => [0.12, 0.45, 0.55, 0.85].map((at) => leg + at)),
-    [0, 1, 2, 3].flatMap(() => [0, 1, 1, 0]),
+    [0, 1, 2, 3, 4].flatMap((leg) => [0.12, 0.45, 0.55, 0.85].map((at) => leg + at)),
+    [0, 1, 2, 3, 4].flatMap(() => [0, 1, 1, 0]),
   )
 
   // An effect rather than a prop: without JavaScript the links have to work.
@@ -214,9 +219,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
           </span>
         </div>
       </div>
-      <div hidden={phase !== 'open'}>
-        <MotionToggle deferred={deferred} resume={() => setDeferred(false)} />
-      </div>
+      <TopBar open={phase === 'open'} deferred={deferred} resumeMotion={() => setDeferred(false)} />
       <section
         ref={stage}
         className="sticky top-0 isolate h-(--view-h) overflow-hidden"
@@ -246,6 +249,24 @@ export function RainOpening({ children }: { children: ReactNode }) {
               />
               <img
                 src={walkingLandscape}
+                width="1440"
+                height="900"
+                alt=""
+                loading="lazy"
+                className="absolute inset-x-0 top-0 h-(--view-h) w-full object-cover object-top"
+              />
+            </motion.picture>
+          )}
+          {still && (
+            <motion.picture style={{ opacity: wait }}>
+              <source
+                media="(max-aspect-ratio: 9/10)"
+                srcSet={waitingPortrait}
+                width="600"
+                height="1100"
+              />
+              <img
+                src={waitingLandscape}
                 width="1440"
                 height="900"
                 alt=""
@@ -287,6 +308,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
           <div ref={words} lang="ja" aria-hidden className="contents">
             {/* yokogao, “side face”: a profile */}
             <motion.span
+              data-section={1}
               className="pr-rain-word absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
               style={{ '--pink': pastel.pink, opacity: live ? 0 : wordOpacity } as MotionStyle}
             >
@@ -294,6 +316,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
             </motion.span>
             {/* udemae, skill, written with “arm” */}
             <motion.span
+              data-section={2}
               className="pr-rain-word pr-rain-word-skills absolute font-title leading-none font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
               style={{ '--pink': pastel.pink, opacity: live ? 0 : nextWordOpacity } as MotionStyle}
             >
@@ -301,6 +324,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
             </motion.span>
             {/* sakuhin, works: a character on either side of her */}
             <motion.span
+              data-section={3}
               className="pr-rain-word pr-rain-word-projects absolute font-title leading-none font-semibold whitespace-nowrap [font-kerning:none]"
               style={{ '--pink': pastel.pink, opacity: live ? 0 : lastWordOpacity } as MotionStyle}
             >
@@ -308,10 +332,30 @@ export function RainOpening({ children }: { children: ReactNode }) {
             </motion.span>
             {/* ashiato, footprints; the still has it painted in */}
             <span
+              data-section={4}
               className="pr-rain-word pr-rain-word-experience absolute font-title leading-none font-semibold whitespace-nowrap opacity-0 [writing-mode:vertical-rl]"
               style={{ '--pink': pastel.pink } as CSSProperties}
             >
               足跡
+            </span>
+            {/* his own line, in two halves on either side of her; the still has it painted in */}
+            <span
+              data-section={5}
+              lang="en"
+              className="pr-rain-word pr-rain-word-contact absolute font-title leading-none font-semibold whitespace-nowrap opacity-0 [font-kerning:none]"
+              style={{ '--pink': pastel.pink } as CSSProperties}
+            >
+              light <br className="hidden tall:inline" />
+              fades
+            </span>
+            <span
+              data-section={5}
+              lang="en"
+              className="pr-rain-word pr-rain-word-contact absolute font-title leading-none font-semibold whitespace-nowrap opacity-0 [font-kerning:none]"
+              style={{ '--pink': pastel.pink } as CSSProperties}
+            >
+              to <br className="hidden tall:inline" />
+              rain
             </span>
           </div>
           {!live && (
@@ -369,7 +413,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
             />
           )}
           <motion.p
-            className="absolute bottom-[8cqh] left-[7.2cqw] z-20 m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(1rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
+            className="absolute bottom-[8cqh] left-[7.2cqw] z-20 m-0 text-[clamp(1.125rem,1.8cqw,1.75rem)] leading-[1.4] font-medium tall:top-[max(3.25rem,8cqh)] tall:bottom-auto tall:left-[9.4cqw] tall:text-[1.0625rem]"
             style={{ color: pastel.cloud, opacity: intro }}
           >
             {`I’m Rezaa, a ${job}.`}

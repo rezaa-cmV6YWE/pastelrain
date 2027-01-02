@@ -1,6 +1,7 @@
 import { createFileRoute, type MetaDescriptor } from '@tanstack/react-router'
 
 import { About } from '#/components/about'
+import { Contact } from '#/components/contact'
 import { Experience } from '#/components/experience'
 import { Projects } from '#/components/projects'
 import { RainOpening } from '#/components/rain-scene'
@@ -76,6 +77,7 @@ function Home() {
         <Skills />
         <Projects />
         <Experience />
+        <Contact />
       </RainOpening>
     </main>
   )

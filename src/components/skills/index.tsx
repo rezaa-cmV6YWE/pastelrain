@@ -31,7 +31,7 @@ export function Skills() {
     <section
       id="skills"
       aria-labelledby="skills-title"
-      className="@container relative flex min-h-(--view-h) items-center overflow-clip py-[calc(var(--title)*0.8)] [--menu:min(20rem,calc(46cqw-1rem))] [--title:max(2rem,min(calc(var(--menu)*0.386),calc((var(--screen)/2-7.625rem)*1.2)))] upright:items-end upright:px-4 upright:pt-[calc(var(--screen)*0.5-min(29cqw,8.7rem))] upright:pb-[calc(1rem+var(--view-h)-var(--screen))] beside:[--menu:min(20rem,22cqw,calc(46cqw-12.5rem))]"
+      className="@container relative flex min-h-(--view-h) items-center overflow-clip pt-[max(3.5rem,calc(var(--title)*0.8))] pb-[clamp(0.5rem,calc(var(--title)*1.6-3.5rem),calc(var(--title)*0.8))] [--menu:min(20rem,calc(46cqw-1rem))] [--title:max(2rem,min(calc(var(--menu)*0.386),calc((var(--screen)/2-7.625rem)*1.2)))] upright:items-end upright:px-4 upright:pt-[calc(var(--screen)*0.5-min(29cqw,8.7rem))] upright:pb-[calc(1rem+var(--view-h)-var(--screen))] beside:[--menu:min(20rem,22cqw,calc(46cqw-12.5rem))] [@media(max-height:35rem)]:[--title:max(1.5rem,min(calc(var(--menu)*0.386),calc((var(--screen)/2-7.625rem)*1.2),calc((46cqw-var(--bar))/2.6)))]"
       style={{ '--night': pastel.night, '--cloud': pastel.cloud } as CSSProperties}
     >
       <div className="relative ml-[54cqw] upright:mx-auto upright:w-full upright:max-w-[30rem]">

@@ -16,11 +16,11 @@ export function LiveRain({
   fail,
 }: {
   mark: RefObject<HTMLSpanElement | null>
-  /** the words behind the sections' glass, in order */
+  /** the words behind the sections, each for the one in its `data-section` */
   words: RefObject<HTMLDivElement | null>
   landed: boolean
   progress: (part: number) => void
-  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects, 4 at Experience */
+  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects, 4 at Experience, 5 at Contact */
   scroll: MotionValue<number>
   reveal: () => void
   fail: () => void

@@ -36,6 +36,11 @@ const walking = {
   wide: { span: 2.5, eye: 1.5, mid: 1.02, x: 0.015 },
   tall: { span: 3.75, eye: 1.5, mid: 0.79, x: -0.02 },
 }
+/** the camera on her at Contact, half her body, or down to her skirt on a tall screen */
+const waiting = {
+  wide: { span: 1.02, eye: 1.4, mid: 1.33 },
+  tall: { span: 1.3, eye: 1.35, mid: 1.05 },
+}
 /** how fast her feet pass under her, in metres a second of the clip, and how much of its speed she walks at */
 const walkSpeed = 1.13
 const pace = 0.85
@@ -856,12 +861,19 @@ function drawMark(el: HTMLElement, pad: number, ratio: number) {
     return canvas
   }
   const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText(text)
-  const baseline = pad + (box.height - ascent - descent) / 2 + ascent
-  // letter by letter: Safari's canvas has no dependable letterSpacing (kerning is off in the HTML)
-  let x = pad
-  for (const letter of text) {
-    ctx.fillText(letter, x, baseline)
-    x += ctx.measureText(letter).width + Number.parseFloat(style.letterSpacing)
+  const spacing = Number.parseFloat(style.letterSpacing)
+  const lines = text.split('\n').map((line) => [...line.trim()])
+  const tall = box.height / lines.length
+  for (const [i, line] of lines.entries()) {
+    const baseline = pad + tall * i + (tall - ascent - descent) / 2 + ascent
+    // letter by letter: Safari's canvas has no dependable letterSpacing (kerning is off in the HTML)
+    const widths = line.map((letter) => ctx.measureText(letter).width + spacing)
+    let x = pad
+    if (style.textAlign === 'right') x += box.width - widths.reduce((sum, width) => sum + width, 0)
+    for (const [j, letter] of line.entries()) {
+      ctx.fillText(letter, x, baseline)
+      x += widths[j]
+    }
   }
   return canvas
 }
@@ -919,9 +931,10 @@ async function downloadEllen(signal: AbortSignal, progress: (part: number) => vo
  * `scrolled` goes from 0 at the opening to 1 at About: the rain stops, the umbrella lifts out of her hand and she turns
  * around into the close-up. On to 2, at Skills, the camera backs off while she turns her left side to us and leans, her
  * tail swept in front. All of it is placed by `scrolled` alone, so it plays back the same way. `mark` melts away, and
- * the section's own of `words` comes up behind its slip of glass, or beside her head on a tall screen. At 3
- * she thinks, facing us, and the projects circle her (`cards.ts`). At 4 the rain is back, the umbrella has come down
- * into her hand and she walks under it over a wet floor.
+ * the section's own of `words` (`data-section`) come up behind its slip of glass, or beside her head on a tall screen.
+ * At 3 she thinks, facing us, and the projects circle her (`cards.ts`). At 4 the rain is back, the umbrella has come
+ * down into her hand and she walks under it over a wet floor. At 5 she has stopped, still under it, and faces us close
+ * up; the soft lights are out.
  */
 export async function createRainScene(
   canvas: HTMLCanvasElement,
@@ -980,6 +993,7 @@ export async function createRainScene(
     clip('Showcase'),
     clip('Thinking'),
     clip('Walk'),
+    clip('AFK'),
   )
   model.traverse((o) => {
     o.frustumCulled = false
@@ -1011,7 +1025,7 @@ export async function createRainScene(
     const drawn = createLetters()
     const plane = createMark(drawn.texture, shared)
     plane.material.uniforms.weather.value = 1
-    return { el, letters: drawn, plane }
+    return { el, section: Number(el.dataset.section), letters: drawn, plane }
   })
   const backdrop = new THREE.Group().add(sky, markPlane, ...signs.map(({ plane }) => plane))
   scene.add(backdrop)
@@ -1098,12 +1112,14 @@ export async function createRainScene(
   let showTime = 0
   let thinkTime = 0
   let walkTime = 0
+  let afkTime = 0
 
   /**
    * At 0 she stands right of the middle, or low on a tall screen, clear of the mark; at 1 her
    * shoulders and head fill the left, or the top of a tall screen, clear of the text; at 2 she is
    * there down to her tail; at 3 all of her stands in the middle, the projects around her; at 4 it is
-   * further off and looks down on her a little, the jobs on either side of her, or below on a tall screen.
+   * further off and looks down on her a little, the jobs on either side of her, or below on a tall screen;
+   * at 5 it has closed in on her head and waist, in the middle.
    */
   function frameCamera(p: number) {
     framed = p
@@ -1111,6 +1127,7 @@ export async function createRainScene(
     const out = smoothstep(p, 1.05, 2)
     const stand = smoothstep(p, 2.05, 3)
     const stroll = smoothstep(p, 3.05, 4)
+    const settle = smoothstep(p, 4.05, 5)
     const fov = lerp(lerp(lerp(26, 20, closeness), 30, out), standing.fov, stand)
     // the height of the world on screen, closing in and backing off at a steady rate
     const close = tall ? 1.431 * (1.02 / 1.431) ** closeness : 1.27 * (0.5 / 1.27) ** closeness
@@ -1120,22 +1137,31 @@ export async function createRainScene(
     const shown = close * (wide / close) ** out
     const view = standingView()
     const walk = tall ? walking.tall : walking.wide
-    const span = shown * (view.span / shown) ** stand * (walk.span / view.span) ** stroll
+    const wait = tall ? waiting.tall : waiting.wide
+    const span =
+      shown *
+      (view.span / shown) ** stand *
+      (walk.span / view.span) ** stroll *
+      (wait.span / walk.span) ** settle
     camera.fov = fov
     camera.position.set(
       lerp(lerp(0.03 * closeness, 0.2, out), 0, stand),
       lerp(
         lerp(
           lerp(
-            tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
-            (tall ? 1.69 : 1.57) - wide / 2,
-            out,
+            lerp(
+              tall ? lerp(1.3, 1.14, closeness) : lerp(1.42, 1.38, closeness),
+              (tall ? 1.69 : 1.57) - wide / 2,
+              out,
+            ),
+            view.eye,
+            stand,
           ),
-          view.eye,
-          stand,
+          walk.eye,
+          stroll,
         ),
-        walk.eye,
-        stroll,
+        wait.eye,
+        settle,
       ),
       span / 2 / Math.tan(deg(fov / 2)),
     )
@@ -1145,8 +1171,12 @@ export async function createRainScene(
     camera.setViewOffset(
       w,
       h,
-      lerp(x, -walk.x, stroll) * w,
-      lerp(y, (walk.eye - walk.mid) / walk.span, stroll) * h,
+      lerp(lerp(x, -walk.x, stroll), 0, settle) * w,
+      lerp(
+        lerp(y, (walk.eye - walk.mid) / walk.span, stroll),
+        (wait.eye - wait.mid) / wait.span,
+        settle,
+      ) * h,
       w,
       h,
     )
@@ -1180,10 +1210,11 @@ export async function createRainScene(
 
   function advance(dt: number) {
     const p = scrolled()
-    /** the way from About to Skills, from there to Projects and on to Experience */
+    /** the way from About to Skills, from there to Projects, on to Experience and to Contact */
     const q = p - 1
     const r = p - 2
     const s = p - 3
+    const t = p - 4
     if (p !== framed) frameCamera(p)
     // a scroll position can rest a fraction of a pixel short
     detail = touch.matches && Math.abs(p - Math.round(p)) > 0.002 ? movingDetail : 1
@@ -1198,9 +1229,12 @@ export async function createRainScene(
     gone.value = smoothstep(p, 0.04, 0.45)
     haze.value = Math.min(1, gone.value * 1.6)
     markPlane.visible = gone.value < 1
-    shared.lit.value = smoothstep(p, 0.45, 0.98) * (tall ? tallLight : 1)
-    for (const [i, { plane }] of signs.entries())
+    shared.lit.value =
+      smoothstep(p, 0.45, 0.98) * (1 - smoothstep(t, 0.1, 0.7)) * (tall ? tallLight : 1)
+    for (const { section, plane } of signs) {
+      const i = section - 1
       bringUp(plane, smoothstep(p - i, i ? 0.5 : 0.45, 0.98) * (1 - smoothstep(p - i, 1.02, 1.5)))
+    }
     /** the umbrella's way up out of the frame, and back down into her hand at Experience */
     const lift = Math.min(clamp((p - 0.04) / 0.5, 0, 1), 1 - clamp((s - 0.5) / 0.45, 0, 1)) ** 2
     umbrella.visible = canopy.visible = lift < 1
@@ -1228,10 +1262,14 @@ export async function createRainScene(
     thinkTime = r > 0 ? thinkTime + dt : 0
     if (r > 0) ellen.thinking(thinkTime, smoothstep(r, 0.04, 0.85), smoothstep(r, 0.05, 0.9))
     walkTime = s > 0 ? walkTime + dt * pace : 0
+    afkTime = t > 0 ? afkTime + dt : 0
     if (s > 0) {
       const into = smoothstep(s, 0.05, 0.8)
       ellen.walk(walkTime, into, into)
-      holdUmbrella(5, -13, into)
+      const stop = smoothstep(t, 0.05, 0.85)
+      if (t > 0) ellen.afk(afkTime, stop, stop)
+      // upright, so the pole passes beside her face as she turns; on a tall screen the rim also clears the top bar
+      holdUmbrella(lerp(5, 4, stop), lerp(-13, tall ? 3 : -5, stop), into)
     }
     if (lift > 0) {
       umbrella.position.x -= lift * 0.25
@@ -1242,7 +1280,7 @@ export async function createRainScene(
     }
     const { walked, wet: wetness } = floor.material.uniforms
     walked.value = walkSpeed * walkTime
-    wetness.value = smoothstep(s, 0.35, 0.9)
+    wetness.value = smoothstep(s, 0.35, 0.9) * (1 - smoothstep(t, 0.05, 0.5))
     floor.visible = wetness.value > 0
     /** how far the projects have come; they are gone again before the umbrella is back */
     const come = smoothstep(r, 0.4, 0.98) * (1 - smoothstep(s, 0.02, 0.45))
@@ -1293,10 +1331,11 @@ export async function createRainScene(
     mist.uniforms.aspect.value = w / h
     // they stand still in the world, each where its own section's camera sees it; `pad` is for the blur
     setSign(0, mark, letters, markPlane, mark.getBoundingClientRect().height * 0.12)
-    for (const [i, { el, letters: into, plane }] of signs.entries()) {
-      const box = el.getBoundingClientRect()
+    for (const { section, el, letters: into, plane } of signs) {
+      const { fontSize, writingMode } = getComputedStyle(el)
       // half of what a line of vertical text is padded by at each end, for as soft a blur
-      setSign(i + 1, el, into, plane, box.width > box.height ? box.height * 0.6 : box.width * 0.2)
+      const pad = Number.parseFloat(fontSize) * (writingMode === 'vertical-rl' ? 0.2 : 0.6)
+      setSign(section, el, into, plane, pad)
     }
     cards.layout(w, h, tall, input.clientHeight - 24, standingView())
     frameCamera(scrolled())

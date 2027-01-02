@@ -24,12 +24,12 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
 
 ## Operating Context
 
-- Visitors come through links (résumé, LinkedIn, GitHub, X, Instagram, Discord) on phones and desktops of every grade, including iPhones.
+- Visitors come through links (résumé, LinkedIn, GitHub, X/Twitter, Instagram) on phones and desktops of every grade, including iPhones.
 - **A complete redesign is under way** (branch `redesign`), section by section: each is concepted, approved by the user and only then built. The paper-cut seaside design before it is kept on the branch `coast`, and the scroll-driven story before that on `summer`. What those taught:
   - visitors won't follow, or even read, text that comes in a scroll-driven sequence;
   - heavy scenes cost devices too much: iPhones crashed in ways desktop browsers didn't show.
 - **Direction (decided):** pastel, for the name, on dark pastel blue with a paper grain, with rain as the motif. One memorable character: an anime girl under a clear umbrella, her back to the visitor, lifts it and looks over her shoulder. "Re:" stands huge behind her. From one section to the next, one scroll plays the whole transition with the same model (the user's decision, as on `coast`); the text itself never comes in a sequence. The character is Ellen Joe from _Zenless Zone Zero_.
-- **Built so far:** the opening, About, Skills, Projects and Experience. The not-found and error pages still have the old look.
+- **Built so far:** the opening, About, Skills, Projects, Experience and Contact, the footer. The not-found and error pages still have the old look.
 
 ## Capabilities and Constraints
 
@@ -65,8 +65,8 @@ Success means a visitor downloads the résumé or gets in touch, and that leads 
   - performai-api (API, 2026)
   - Elix (mobile app, 2026)
   - rezaa.me (website, 2023–2024)
-- **Contacts:** Email, GitHub, LinkedIn, X, Instagram, Discord.
-- **Résumé:** `public/resume.pdf`. Its LaTeX source is kept outside the repo.
+- **Contacts:** Email, GitHub, LinkedIn, X/Twitter, Instagram.
+- **Résumé:** `public/resume.pdf`, linked from the top bar of the home page and from About. Its LaTeX source is kept outside the repo.
 - **Absent, never fabricate:** testimonials, client or employer quotes, metrics, awards, press, and freelance or availability claims.
 
 ## Product Principles
@@ -83,7 +83,7 @@ No formal standard has been confirmed. From the current code, keep these:
 
 - `prefers-reduced-motion` is honoured: smooth scrolling and the big moves turn off.
 - A Motion switch at the top right of the home page turns the same minimal motion on or off by choice, and a load that can't play the opening smoothly turns it on by itself, saying so once.
-- In minimal motion the opening, About, Skills, Projects and Experience are one still picture each, the projects lie still around her, and the page scrolls normally.
+- In minimal motion the opening, About, Skills, Projects, Experience and Contact are one still picture each, the projects lie still around her, and the page scrolls normally.
 - Content drawn into the art has screen-reader text alongside it.
 - Contact hit areas are at least WCAG 2.2's 24px.
 - Keyboard focus reaches every link.

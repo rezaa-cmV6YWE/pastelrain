@@ -27,6 +27,7 @@ export function poseEllen(
   showcase: THREE.AnimationClip,
   thinking: THREE.AnimationClip,
   walk: THREE.AnimationClip,
+  afk: THREE.AnimationClip,
 ) {
   // she leans after she has turned
   model.rotation.order = 'ZYX'
@@ -186,7 +187,7 @@ export function poseEllen(
     }
     return { turned, moved, expressions }
   }
-  /** her umbrella arm as the opening poses it, for the walk */
+  /** her umbrella arm as the opening poses it, for the walk and after */
   const umbrellaArm: { joint: THREE.Object3D; rest: THREE.Quaternion; at: THREE.Vector3 }[] = []
   model.traverse((joint) => {
     if (/^Bip001_R_(?:UpperArm|Forearm|Hand|Finger)/.test(joint.name))
@@ -196,7 +197,14 @@ export function poseEllen(
   const showcaseLayers = layersOf(showcase)
   const thinkingLayers = layersOf(thinking)
   const walkLayers = layersOf(walk)
-  const clips = [shyLayers, showcaseLayers, thinkingLayers, walkLayers]
+  const afkLayers = layersOf(afk)
+  const clips = [shyLayers, showcaseLayers, thinkingLayers, walkLayers, afkLayers]
+  const umbrellaShoulder = bone('R_Clavicle')
+  const umbrellaUpperArm = bone('R_UpperArm')
+  for (const { value, first } of afkLayers.turned) value.copy(first)
+  /** her umbrella shoulder as AFK starts, seen from the model */
+  const shoulderWaiting = rotation(model).invert().multiply(rotation(umbrellaShoulder))
+  for (const { value, rest } of afkLayers.turned) value.copy(rest)
   const goal = new THREE.Quaternion()
   const offset = new THREE.Vector3()
   /** how far shut her eyes are */
@@ -252,6 +260,15 @@ export function poseEllen(
           const goes = i === blink ? lids : i === smile ? 0.35 * (1 - lids) : 0
           weights[i] = lerp(weights[i], goes, part)
         }
+    },
+    /** Moves the pose of `walk` this `part` of the way into AFK, her umbrella arm as it is, and her around to face us. */
+    afk(time: number, part: number, spin: number) {
+      model.rotation.y = lerp(model.rotation.y, deg(360), spin)
+      blend(afkLayers, time % afk.duration, part, 1)
+      // steady while her chest turns, which would swing the pole across her eyes
+      umbrellaShoulder.getWorldQuaternion(shoulderFrame).invert()
+      shoulderFrame.multiply(model.getWorldQuaternion(goal)).multiply(shoulderWaiting)
+      umbrellaUpperArm.quaternion.premultiply(delta.identity().slerp(shoulderFrame, part))
     },
     /** Puts the handle in her hand and its place in `origin`, her wrist this much `held` to the shaft. */
     attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3, held = 1) {

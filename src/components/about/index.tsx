@@ -11,7 +11,7 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-title"
-      className="@container relative flex min-h-(--view-h) items-center py-6 upright:items-end upright:px-4 upright:pt-[calc(var(--screen)*0.5)] upright:pb-[calc(1rem+var(--view-h)-var(--screen))]"
+      className="@container relative flex min-h-(--view-h) items-center py-6 upright:items-end upright:px-4 upright:pt-[calc(var(--screen)*0.5)] upright:pb-[calc(1rem+var(--view-h)-var(--screen))] [@media(max-height:30rem)_and_(min-aspect-ratio:901/1000)]:pt-14"
       style={{ '--night': pastel.night, '--cloud': pastel.cloud } as React.CSSProperties}
     >
       <div className="pr-slip relative isolate ml-[54cqw] w-(--slip) text-(--cloud) upright:mx-auto upright:w-full upright:max-w-[30rem]">

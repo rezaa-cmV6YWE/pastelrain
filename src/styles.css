@@ -123,11 +123,33 @@
 }
 
 /*
+ * The room the top bar takes at the right, for the titles beside it: “Experience”, the longest,
+ * is 5.25 times as wide as its font size.
+ */
+:root {
+  --bar: 9.75rem;
+  --beside-bar: min(2.75rem, calc((100cqw - 1rem - var(--bar)) / 5.25));
+}
+
+/* without the résumé's icon (`top-bar.tsx`) */
+@media (width < 22.5rem) {
+  :root {
+    --bar: 8rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --bar: 11.25rem;
+  }
+}
+
+/*
  * The words behind About's and Skills' glass on a wide screen, the right edge of About's slip across
- * them. Out of focus through a shadow, not a filter.
+ * them. Out of focus through a shadow, not a filter. On a low screen they stay below the top bar.
  */
 .pr-rain-word {
-  font-size: min(40cqh, 26cqw);
+  font-size: min(40cqh, 26cqw, calc(50cqh - 2.75rem));
   top: 50cqh;
   left: min(calc(54cqw + var(--slip) - 0.52em), calc(98.8cqw - 1em));
   translate: 0 -50%;
@@ -147,6 +169,23 @@
 .pr-rain-word-experience {
   font-size: min(17cqw, 27cqh);
   left: 66cqw;
+}
+
+/* a line in two halves, on either side of her */
+.pr-rain-word-contact {
+  top: 30cqh;
+  right: auto;
+  left: 5.5cqw;
+  font-size: min(7.4cqw, 17cqh);
+  letter-spacing: -0.02em;
+  translate: none;
+}
+
+.pr-rain-word-contact + .pr-rain-word-contact {
+  top: 46cqh;
+  right: 5.5cqw;
+  left: auto;
+  text-align: right;
 }
 
 /* on a tall one, beside her head, below the motion switch */
@@ -179,6 +218,18 @@
     font-size: min(26cqw, 14cqh);
     top: 9rem;
     left: auto;
+  }
+
+  .pr-rain-word-contact {
+    top: 12cqh;
+    right: auto;
+    left: 2.5cqw;
+    font-size: min(11cqw, 7cqh);
+  }
+
+  .pr-rain-word-contact + .pr-rain-word-contact {
+    top: 17.5cqh;
+    right: 2.5cqw;
   }
 }
 
@@ -727,6 +778,174 @@
 
   .pr-job-what {
     display: none;
+  }
+}
+
+/* The footer (`contact/index.tsx`), its text straight on the scene; what is behind it sinks into the dark. */
+.pr-contact {
+  --side: 1rem;
+  --foot: calc(0.75rem + var(--view-h) - var(--screen));
+  --rise: calc(var(--screen) * 0.16);
+  /** how high the text at the foot is */
+  --band: 5rem;
+  --dark: color-mix(in srgb, var(--night) 86%, transparent);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: 'title links' 'print print' / 1fr auto;
+  align-items: end;
+  align-items: last baseline;
+  padding: 0 var(--side) var(--foot);
+}
+
+.pr-contact::before,
+.pr-contact-links::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pr-contact::before {
+  inset: auto 0 0;
+  height: calc(var(--foot) + var(--band) + var(--rise));
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--night) 50%, transparent) calc(var(--rise) * 0.55),
+    var(--dark) var(--rise),
+    color-mix(in srgb, var(--night) 94%, transparent)
+  );
+}
+
+.pr-contact-title {
+  grid-area: title;
+  margin: 0 0 0 -0.05em;
+  font-size: max(2.75rem, 9cqw);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+/* the line under it says it is a link */
+.pr-contact-title a {
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  text-decoration: underline color-mix(in srgb, currentColor 50%, transparent) 0.03em;
+  text-underline-offset: 0.12em;
+  transition: color 200ms;
+}
+
+.pr-contact-links {
+  position: relative;
+  grid-area: links;
+  justify-self: end;
+  columns: 2;
+  column-gap: 0;
+  margin: 0 -0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+  text-align: right;
+}
+
+/* they reach higher than the dark at the foot */
+.pr-contact-links::before {
+  inset: calc(var(--rise) / -2) calc(0.375rem - var(--side)) calc(-1 * var(--foot)) -7rem;
+  background: linear-gradient(to right, transparent, var(--dark) 7rem);
+  mask-image: linear-gradient(transparent, #000 calc(var(--rise) / 2));
+}
+
+.pr-contact-links a {
+  display: block;
+  padding: 0 0.375rem;
+  border-radius: 3px;
+  outline: 0 solid var(--cloud);
+  line-height: 2.25rem;
+  transition: color 200ms;
+}
+
+.pr-contact a:is(:hover, :active) {
+  color: var(--tint);
+}
+
+.pr-contact a:focus-visible {
+  outline-width: 2px;
+}
+
+.pr-contact-print {
+  grid-area: print;
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pr-contact-print span {
+  display: inline-block;
+  margin: 0 0.5rem;
+}
+
+/* a phone: each on its own row, the links and the small print in the same two columns */
+@media (max-width: 39.9375rem) and (max-aspect-ratio: 9/10) {
+  .pr-contact {
+    --band: 11.5rem;
+    grid-template: 'title' 'links' 'print';
+  }
+
+  .pr-contact-title {
+    font-size: min(3.25rem, 13cqw);
+  }
+
+  .pr-contact-links {
+    justify-self: stretch;
+    margin: 0.75rem 0.375rem 0 -0.375rem;
+    text-align: left;
+  }
+
+  .pr-contact-links::before {
+    display: none;
+  }
+
+  .pr-contact-links a {
+    line-height: 2.75rem;
+  }
+
+  .pr-contact-print {
+    justify-self: stretch;
+    columns: 2;
+    column-gap: 0;
+    text-align: left;
+  }
+
+  .pr-contact-print span {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* with room for the small print between the two */
+@media (min-width: 40rem) {
+  .pr-contact {
+    --side: 5.5cqw;
+    --foot: calc(var(--screen) * 0.055);
+    --band: 3.5rem;
+    grid-template: 'title print links' / 1fr auto 1fr;
+  }
+
+  .pr-contact-links {
+    column-gap: 0.75rem;
+  }
+
+  /* the other sections' titles' size */
+  .pr-contact-title {
+    font-size: clamp(2.75rem, 5.4cqw, 6rem);
+  }
+
+  .pr-contact-print span {
+    display: block;
+    margin: 0;
   }
 }
 
