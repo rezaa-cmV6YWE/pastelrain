@@ -111,13 +111,15 @@ export function RainOpening({ children }: { children: ReactNode }) {
 
   const reached = useRef(0)
   useEffect(() => {
+    // under the splash nothing has been seen yet, even where the scroll was restored to
+    if (phase !== 'open') return
     const check = (part: number) => {
       while (reached.current < milestones.length && part >= milestones[reached.current].at)
         track(milestones[reached.current++].event)
     }
     check(progress.get())
     return progress.on('change', check)
-  }, [progress])
+  }, [progress, phase])
 
   const showProgress = useCallback((part: number) => {
     splash.current?.style.setProperty('--fog', `${1 - part}`)

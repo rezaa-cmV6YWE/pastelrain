@@ -124,6 +124,11 @@ test('circles her by itself, rests under the mouse, follows a drag and opens on 
 }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 480, height: 420 })
+  const events: unknown[][] = []
+  await page.exposeFunction('count', (...event: unknown[]) => events.push(event))
+  await page.addInitScript({
+    content: 'window.umami = { track: (...args) => window.count(...args) }',
+  })
   await openRing(page)
 
   await page.mouse.move(240, 200)
@@ -139,6 +144,8 @@ test('circles her by itself, rests under the mouse, follows a drag and opens on 
   await page.mouse.up()
   await expect.poll(() => drift(page), { timeout: 20_000 }).toBeLessThan(0.5)
   expect(page.context().pages()).toHaveLength(1)
+  // the click a drag ends with is not a visit
+  expect(events.filter(([event]) => event === 'project-link')).toEqual([])
 
   await page.mouse.move(5, 5)
   await expect.poll(() => drift(page), { timeout: 20_000 }).toBeGreaterThan(1)
@@ -151,6 +158,9 @@ test('circles her by itself, rests under the mouse, follows a drag and opens on 
   const opened = page.waitForEvent('popup')
   await page.keyboard.press('Enter')
   await expect(await opened).toHaveURL(opens[2])
+  expect(events.filter(([event]) => event === 'project-link')).toEqual([
+    ['project-link', { project: expect.any(String), link: 'code' }],
+  ])
 })
 
 test.describe('on a phone', () => {

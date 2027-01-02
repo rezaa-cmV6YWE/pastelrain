@@ -1,5 +1,6 @@
-import type { CSSProperties, FocusEvent } from 'react'
+import type { CSSProperties, FocusEvent, MouseEvent } from 'react'
 
+import { track } from '#/analytics'
 import { pastel } from '#/components/rain-scene/pastel'
 import { projects } from '#/content/projects'
 
@@ -17,6 +18,14 @@ const toFront = (i: number) => ({
     if (ring.reach) document.getElementById('projects-title')?.scrollIntoView({ block: 'nearest' })
   },
   onBlur: ring.blur,
+})
+
+/** Not `data-umami-event`: that would count the click a drag ends with, and miss a middle click. */
+const opened = (project: string, link: 'site' | 'code') => ({
+  onClick: () => track('project-link', { project, link }),
+  onAuxClick: (e: MouseEvent) => {
+    if (e.button === 1) track('project-link', { project, link })
+  },
 })
 
 /**
@@ -93,9 +102,7 @@ export function Projects() {
                     target="_blank"
                     rel="noreferrer"
                     data-drop={site ? 'visit site' : 'view on GitHub'}
-                    data-umami-event="project-link"
-                    data-umami-event-project={title}
-                    data-umami-event-link={site ? 'site' : 'code'}
+                    {...opened(title, site ? 'site' : 'code')}
                     {...toFront(i)}
                     className="outline-none after:absolute after:inset-(--rim) after:rounded-[2px] after:outline-(--cloud) focus-visible:after:outline-2"
                   >
@@ -111,9 +118,7 @@ export function Projects() {
                     rel="noreferrer"
                     aria-label={`Read more about ${title} on GitHub`}
                     data-drop="view on GitHub"
-                    data-umami-event="project-link"
-                    data-umami-event-project={title}
-                    data-umami-event-link="code"
+                    {...opened(title, 'code')}
                     {...toFront(i)}
                     className="pr-card-more group"
                   >
