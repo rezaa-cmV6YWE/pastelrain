@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test'
 import { Euler, MathUtils, SkinnedMesh, Vector2, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
-import { handleRadius, poseEllen } from '../src/components/rain-scene/ellen'
+import { poseEllen } from '../src/components/rain-scene/ellen'
+import { handleRadius } from '../src/components/rain-scene/weather'
 
 async function loadRig() {
   const model = readFileSync(new URL('../src/assets/ellen-scene.glb', import.meta.url))

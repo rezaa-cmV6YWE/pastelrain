@@ -1,28 +1,20 @@
 import { cn } from 'cn'
-import type { MotionValue } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { getMotionMode, isCalm, markSlow, probeFrames } from '#/components/scene-kit/motion-mode'
 
-import type { RainScene } from './scene'
+import type { RainScene } from './weather'
 
 export function LiveRain({
-  mark,
-  words,
+  load,
   landed,
-  progress,
-  scroll,
   reveal,
   fail,
 }: {
-  mark: RefObject<HTMLSpanElement | null>
-  /** the words behind the sections, each for the one in its `data-section` */
-  words: RefObject<HTMLDivElement | null>
+  /** prepares the scene on the canvas; null if `left` was aborted first */
+  load: (canvas: HTMLCanvasElement, left: AbortSignal) => Promise<RainScene | null>
   landed: boolean
-  progress: (part: number) => void
-  /** 0 at the opening, 1 at About, 2 at Skills, 3 at Projects, 4 at Experience, 5 at Contact */
-  scroll: MotionValue<number>
-  reveal: () => void
+  reveal?: () => void
   fail: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -44,25 +36,16 @@ export function LiveRain({
 
     const left = new AbortController()
     let prepared: RainScene | null = null
-    const load = async () => {
-      const { createRainScene } = await import('./scene')
-      if (left.signal.aborted || !canvas.current || !mark.current) return
-      if (!words.current) return
-      prepared = await createRainScene(
-        canvas.current,
-        mark.current,
-        [...words.current.children] as HTMLElement[],
-        left.signal,
-        progress,
-        () => scroll.get(),
-      )
+    const prepare = async () => {
+      if (!canvas.current) return
+      prepared = await load(canvas.current, left.signal)
       if (left.signal.aborted) prepared?.dispose()
       else if (prepared) {
         setScene(prepared)
-        reveal()
+        reveal?.()
       }
     }
-    void load().catch((error: unknown) => {
+    void prepare().catch((error: unknown) => {
       if (left.signal.aborted) return
       console.error(error)
       fail()
@@ -71,7 +54,7 @@ export function LiveRain({
       left.abort()
       prepared?.dispose()
     }
-  }, [mark, words, progress, scroll, reveal, fail])
+  }, [load, reveal, fail])
 
   return (
     <canvas

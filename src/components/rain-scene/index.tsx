@@ -25,6 +25,7 @@ import { isCalm, useCalm } from '#/components/scene-kit/motion-mode'
 import { TopBar } from '#/components/top-bar'
 import { role } from '#/content/profile'
 
+import { Drizzle } from './drizzle'
 import { Glass } from './glass'
 import { lightsBackground } from './lights'
 import { LiveRain } from './live'
@@ -139,6 +140,22 @@ export function RainOpening({ children }: { children: ReactNode }) {
     setDeferred(true)
     reveal()
   }, [reveal])
+
+  const loadScene = useCallback(
+    async (canvas: HTMLCanvasElement, left: AbortSignal) => {
+      const { createRainScene } = await import('./scene')
+      if (left.aborted || !mark.current || !words.current) return null
+      return createRainScene(
+        canvas,
+        mark.current,
+        [...words.current.children] as HTMLElement[],
+        left,
+        showProgress,
+        () => progress.get(),
+      )
+    },
+    [showProgress, progress],
+  )
 
   useEffect(() => {
     if (phase !== 'loading') return
@@ -433,11 +450,8 @@ export function RainOpening({ children }: { children: ReactNode }) {
           )}
           {!calm && !deferred && (
             <LiveRain
-              mark={mark}
-              words={words}
+              load={loadScene}
               landed={phase === 'open'}
-              progress={showProgress}
-              scroll={progress}
               reveal={showLive}
               fail={useStill}
             />
@@ -468,32 +482,5 @@ export function RainOpening({ children }: { children: ReactNode }) {
         {children}
       </div>
     </>
-  )
-}
-
-function Drizzle() {
-  return (
-    <svg
-      aria-hidden
-      className="pr-drizzle pointer-events-none absolute inset-x-0 -top-[200px] h-[calc(100%+200px)] w-full"
-    >
-      <defs>
-        <pattern id="pr-drizzle-tile" width="270" height="200" patternUnits="userSpaceOnUse">
-          <g fill="none" strokeLinecap="round">
-            <path
-              d="m24 9-3 15m71 42-2 12m88-40-3 17m58 12-3 15m-94 38-2 13m-75-11-3 16m148 26-2 12"
-              stroke={pastel.sky}
-              strokeOpacity=".34"
-            />
-            <path
-              d="m47 54-2 12m86-58-3 17m112 62-2 14m-77 11-3 17m-126 22-2 12m74 10-2 12"
-              stroke={pastel.lilac}
-              strokeOpacity=".24"
-            />
-          </g>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#pr-drizzle-tile)" />
-    </svg>
   )
 }

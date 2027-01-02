@@ -5,7 +5,6 @@ const awayYaw = 198
 const lookYaw = 22
 /** the most the tail trails her, in looks over her shoulder */
 const maxLag = 1.6
-export const handleRadius = 0.0117
 /** which way she walks, 0 being towards us; she turns to it with her umbrella arm behind her */
 export const walkYaw = -180
 

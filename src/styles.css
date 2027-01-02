@@ -14,7 +14,7 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* a tall screen; `tallAspect` in `rain-scene/scene.ts` matches it */
+/* a tall screen; `tallAspect` in `rain-scene/weather.ts` matches it */
 @custom-variant tall (@container (max-aspect-ratio: 9/10));
 
 /* the same for a section as tall as its content, which can't be a size container */
