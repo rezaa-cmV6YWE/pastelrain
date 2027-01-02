@@ -199,6 +199,11 @@
         "purpose": "The fogged window clears onto the rain or the HTML introduction."
       },
       {
+        "name": "splash-bar",
+        "value": "fills from the left with loading, 250ms ease-out a step; none in minimal motion",
+        "purpose": "How much of the scene has loaded, as a 3px Pink line under the loading text."
+      },
+      {
         "name": "splash-title",
         "value": "position and scale 740ms",
         "purpose": "The splash title becomes the opening title as the glass clears."

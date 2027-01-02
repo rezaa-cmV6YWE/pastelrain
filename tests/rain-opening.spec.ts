@@ -1,4 +1,5 @@
 import { once } from 'node:events'
+import { statSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 import type { Page, Request } from '@playwright/test'
@@ -114,7 +115,9 @@ test('reveals the intro after the loading deadline without a model response', as
   }
 })
 
-test('clears the glass as the model arrives, without a content length', async ({ page }) => {
+test('clears the glass and fills the bar as the model arrives, without a content length', async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem('pr-motion', 'full'))
   // Playwright can only answer whole, so the page's own fetch hands over half a model and waits.
   await page.addInitScript(() => {
@@ -133,9 +136,21 @@ test('clears the glass as the model arrives, without a content length', async ({
     page
       .locator('.pr-rain-glass')
       .evaluate((glass) => Number.parseFloat(getComputedStyle(glass).backdropFilter.slice(5)))
+  const bar = page.getByRole('progressbar', { name: 'Loading the rain' })
+  /** how much of it is filled */
+  const filled = () =>
+    page.locator('.pr-splash-bar').evaluate((track) => {
+      const { left, width } = track.getBoundingClientRect()
+      return (track.lastElementChild!.getBoundingClientRect().right - left) / width
+    })
   const fogged = await blur()
   await expect.poll(blur).toBeLessThan(fogged)
   await expect.poll(blur).toBeGreaterThan(10)
+  const loaded = () => bar.evaluate((progress: HTMLProgressElement) => progress.value)
+  // three quarters of the bar are the download
+  const half = (2_400_000 / statSync('src/assets/ellen-scene.glb').size) * 0.75
+  await expect.poll(loaded).toBeCloseTo(half, 3)
+  await expect.poll(filled).toBeCloseTo(half, 2)
   await expect(page.getByText(splash)).toBeVisible()
 })
 

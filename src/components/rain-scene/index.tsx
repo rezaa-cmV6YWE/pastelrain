@@ -62,6 +62,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
   const words = useRef<HTMLDivElement>(null)
   const splash = useRef<HTMLDivElement>(null)
   const splashMark = useRef<HTMLSpanElement>(null)
+  const splashBar = useRef<HTMLProgressElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const continueButton = useRef<HTMLButtonElement>(null)
   const [phase, setPhase] = useState<'loading' | 'revealing' | 'open'>('loading')
@@ -117,8 +118,9 @@ export function RainOpening({ children }: { children: ReactNode }) {
     return progress.on('change', check)
   }, [progress])
 
-  const clearGlass = useCallback((part: number) => {
+  const showProgress = useCallback((part: number) => {
     splash.current?.style.setProperty('--fog', `${1 - part}`)
+    if (splashBar.current) splashBar.current.value = part
   }, [])
 
   const reveal = useCallback(() => {
@@ -195,15 +197,26 @@ export function RainOpening({ children }: { children: ReactNode }) {
       >
         <Glass />
         <div className="pr-splash-note absolute inset-0 grid justify-items-center">
-          <div className="absolute top-1/2 mt-9 flex items-center gap-2.5 sm:mt-12">
-            <svg aria-hidden width="18" height="20" viewBox="0 0 18 20" fill="none">
-              <g className="pr-splash-rain" strokeWidth="1.25" strokeLinecap="round">
-                <path d="m5.5 2-2 8" stroke={pastel.sky} />
-                <path d="m10.5 7-2 8" stroke={pastel.pink} />
-                <path d="m16 4-2 8" stroke={pastel.mint} />
-              </g>
-            </svg>
-            <output className="text-sm font-medium">Loading the rain…</output>
+          <div className="absolute top-1/2 mt-9 sm:mt-12">
+            <div className="flex items-center gap-2.5">
+              <svg aria-hidden width="18" height="20" viewBox="0 0 18 20" fill="none">
+                <g className="pr-splash-rain" strokeWidth="1.25" strokeLinecap="round">
+                  <path d="m5.5 2-2 8" stroke={pastel.sky} />
+                  <path d="m10.5 7-2 8" stroke={pastel.pink} />
+                  <path d="m16 4-2 8" stroke={pastel.mint} />
+                </g>
+              </svg>
+              <output className="text-sm font-medium">Loading the rain…</output>
+            </div>
+            <div className="pr-splash-bar relative mt-3.5 h-[3px] overflow-hidden rounded-full bg-current/25">
+              <progress
+                ref={splashBar}
+                value={0}
+                aria-label="Loading the rain"
+                className="sr-only"
+              />
+              <div className="size-full rounded-full" style={{ background: pastel.pink }} />
+            </div>
           </div>
           <button
             ref={continueButton}
@@ -423,7 +436,7 @@ export function RainOpening({ children }: { children: ReactNode }) {
               mark={mark}
               words={words}
               landed={phase === 'open'}
-              progress={clearGlass}
+              progress={showProgress}
               scroll={progress}
               reveal={showLive}
               fail={useStill}

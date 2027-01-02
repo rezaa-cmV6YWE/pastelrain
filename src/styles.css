@@ -29,7 +29,7 @@
 /* a section over the live scene and not a still (`RainOpening`) */
 @custom-variant live (&:is([data-live] *));
 
-/* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads */
+/* the loading window; `RainOpening` lowers `--fog` from 1 to 0 as the scene loads, which also fills `.pr-splash-bar` */
 .pr-rain-glass {
   backdrop-filter: blur(calc(10px + 30px * var(--fog, 1)));
   background-color: color-mix(in srgb, var(--night) calc(34% + 18% * var(--fog, 1)), transparent);
@@ -973,6 +973,17 @@
 
 .pr-rain-splash[data-phase='revealing'] .pr-splash-note {
   opacity: 0;
+}
+
+/* as far as the glass has cleared */
+.pr-splash-bar > div {
+  translate: calc(-100% * var(--fog, 1));
+  transition: translate 250ms ease-out;
+}
+
+/* no scene to wait for */
+.pr-calm .pr-splash-bar {
+  display: none;
 }
 
 .pr-rain-glimpse {
