@@ -1,3 +1,49 @@
+## [2.0.0](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.4.2...v2.0.0) (2027-01-02)
+
+### ⚠ BREAKING CHANGES
+
+* the site is a new design, and the project pages under /projects are gone.
+  They redirect to the home page.
+
+### Features
+
+* add a loading splash and rendered rain fallback ([a84a11e](https://github.com/rezaa-cmV6YWE/pastelrain/commit/a84a11e4433bf1b1216919a7fb49e90e0c750fe1))
+* add summer to the projects ([dd3d615](https://github.com/rezaa-cmV6YWE/pastelrain/commit/dd3d61549c674b1b4493495ae81e4aab4383b307))
+* add the About section after the rain ([f262daa](https://github.com/rezaa-cmV6YWE/pastelrain/commit/f262daab7511134f0c34772d81eda20c289d3426))
+* add the Contact footer and a top bar with the résumé ([01cfc0b](https://github.com/rezaa-cmV6YWE/pastelrain/commit/01cfc0b26d0c8b06c96b188e8916d4cd0f7a03db))
+* add the Experience section after Projects ([eebf83c](https://github.com/rezaa-cmV6YWE/pastelrain/commit/eebf83ceb855f2493f8271066992ad182f9acfab))
+* add the Projects section after Skills ([0148377](https://github.com/rezaa-cmV6YWE/pastelrain/commit/0148377e75678ab445c7e3910e946a5f9f9d318c))
+* add the Skills section after About ([1775bbf](https://github.com/rezaa-cmV6YWE/pastelrain/commit/1775bbf3ab77b73772e44177d616e8fa56894759))
+* bring the content in line with the résumé ([43f2763](https://github.com/rezaa-cmV6YWE/pastelrain/commit/43f276378acf53639c13b92439d561875e6a557f))
+* give the favicon the new design's colours ([7720c99](https://github.com/rezaa-cmV6YWE/pastelrain/commit/7720c99b6d6503f78ec21703cab859a6fe3763ef))
+* give the opening depth with soft shadows and drifting focus ([3e8d71d](https://github.com/rezaa-cmV6YWE/pastelrain/commit/3e8d71d403865006c044c7ed5d820768da5610b8))
+* have Ellen walk away from us and hold her umbrella properly ([76109c8](https://github.com/rezaa-cmV6YWE/pastelrain/commit/76109c84001c1c40c1a8bae917d99d92a5da237a))
+* load the rain behind fogged glass that clears into the scene ([ab7ab10](https://github.com/rezaa-cmV6YWE/pastelrain/commit/ab7ab10a007090a906d6069302a64aaede23b5d0))
+* open on a girl in pastel rain ([da0bf47](https://github.com/rezaa-cmV6YWE/pastelrain/commit/da0bf471305e2bf649e015211ae8a264e229a4f4))
+* put the not-found and error pages in the rain ([2eeb7b0](https://github.com/rezaa-cmV6YWE/pastelrain/commit/2eeb7b0b5115342fa0894dee58e90669abf0dde4))
+* remove the project pages ([971e68b](https://github.com/rezaa-cmV6YWE/pastelrain/commit/971e68b93097fb703b498bbec75cd9ddf9904c1b))
+* replace the seaside design with pastel rain ([ae267f1](https://github.com/rezaa-cmV6YWE/pastelrain/commit/ae267f1aac2a601a28af73d84bd43f5cd4632a25))
+* **seo:** redirect the old project pages and list the projects ([9277830](https://github.com/rezaa-cmV6YWE/pastelrain/commit/92778309534691f8712d2796386004b17117f01a))
+* shade Ellen as the game does ([6deb273](https://github.com/rezaa-cmV6YWE/pastelrain/commit/6deb27392609fbe0b9b95eeba6ab30400b00b7dd))
+* show how far the scene has loaded on the splash ([f5fe5b0](https://github.com/rezaa-cmV6YWE/pastelrain/commit/f5fe5b0eb44e41632e0973c7e311b49275a42b10))
+* use Ellen in the rain opening ([6b2887c](https://github.com/rezaa-cmV6YWE/pastelrain/commit/6b2887c5bb8f585f0fef1562e25144afe1ade893))
+
+### Bug Fixes
+
+* **analytics:** count events after the pageview and sections once seen ([7798e8c](https://github.com/rezaa-cmV6YWE/pastelrain/commit/7798e8c3bcf7583136f3e34dda048f87fc062bda))
+* apply the compact layout on short screens ([c3a79dc](https://github.com/rezaa-cmV6YWE/pastelrain/commit/c3a79dce755fbe04d621c35125eb7be402c0f0e7))
+* close her hand on the umbrella and clear the mark on phones ([b4f2cba](https://github.com/rezaa-cmV6YWE/pastelrain/commit/b4f2cbab2507a724b3477f627124558c61053602))
+* keep the next section from showing behind Safari's toolbar ([18dc925](https://github.com/rezaa-cmV6YWE/pastelrain/commit/18dc925ebea47330c5a7b6543ba3ff92046d87a0))
+* keep the not-found heading on one line on small landscape screens ([4ceede4](https://github.com/rezaa-cmV6YWE/pastelrain/commit/4ceede480d18dfec8b7c4402878be5a9a9a272be))
+* name the Worker as it is deployed ([52c682e](https://github.com/rezaa-cmV6YWE/pastelrain/commit/52c682e2b2ec0ca21ee22ce31ec87e9c89e9fff2))
+* put the umbrella's handle in her hand and match the paper grain ([7cf7602](https://github.com/rezaa-cmV6YWE/pastelrain/commit/7cf76023529aab75e2d4a1520943c56dfd22d129))
+* tighten the rain opening text gap on phones ([a2acf51](https://github.com/rezaa-cmV6YWE/pastelrain/commit/a2acf511112c685b963ff25e3e73b660086fe0b6))
+* update the résumé download ([65ba80e](https://github.com/rezaa-cmV6YWE/pastelrain/commit/65ba80ed3316bb1a37fe0656a7581e4297f4238e))
+
+### Performance Improvements
+
+* load only the font slices the page uses ([83ac901](https://github.com/rezaa-cmV6YWE/pastelrain/commit/83ac9013a14ff4f297e4fe5e3568c908c8d939fb))
+
 ## [1.4.2](https://github.com/rezaa-cmV6YWE/pastelrain/compare/v1.4.1...v1.4.2) (2026-12-27)
 
 ### Bug Fixes
