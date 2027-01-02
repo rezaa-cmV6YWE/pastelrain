@@ -1080,6 +1080,8 @@ export async function createRainScene(
 
   // it turns about her fist
   const umbrella = new THREE.Group()
+  // it leans after it has turned
+  umbrella.rotation.order = 'YXZ'
   const frame = new THREE.Mesh(frameGeometry(), new THREE.MeshToonMaterial({ color: '#f4f3ff' }))
   const handle = new THREE.Mesh(
     handleGeometry(),
@@ -1248,12 +1250,12 @@ export async function createRainScene(
     const lids = Math.max(0, 1 - Math.abs(time - blinkAt - 0.08) / 0.08)
     ellen.update(turn, time, dt, follow, lids, false, spin)
     const up = rain.material.uniforms.canopyUp.value
-    function holdUmbrella(pitch: number, roll: number, held: number) {
-      umbrella.rotation.set(deg(pitch + breath * 0.8), 0, deg(roll + Math.sin(time * 0.9) * 1.2))
+    function holdUmbrella(pitch: number, roll: number, held: number, yaw: number) {
+      umbrella.rotation.set(deg(pitch + breath * 0.8), yaw, deg(roll + Math.sin(time * 0.9) * 1.2))
       up.set(0, 1, 0).applyQuaternion(umbrella.quaternion)
       ellen.attachUmbrella(umbrella.position, up, held)
     }
-    if (s <= 0) holdUmbrella(to(42, 4), to(4, -8), 1)
+    if (s <= 0) holdUmbrella(to(42, 4), to(4, -8), 1, 0)
     // the hand snaps up in the clip's first moments, so the scroll raises it and the clip goes on from there
     shyTime = raise === 0 ? 0.5 : shyTime + dt
     if (part > 0) ellen.shy(shyTime, part, raise, spin, tall ? 8 : 14)
@@ -1269,10 +1271,11 @@ export async function createRainScene(
       const stop = smoothstep(t, 0.05, 0.85)
       if (t > 0) ellen.afk(afkTime, stop, stop)
       // upright, so the pole passes beside her face as she turns; on a tall screen the rim also clears the top bar
-      holdUmbrella(lerp(5, 4, stop), lerp(-13, tall ? 3 : -5, stop), into)
+      holdUmbrella(4 * stop, (tall ? 3 : -5) * stop, into, model.rotation.y)
     }
     if (lift > 0) {
-      umbrella.position.x -= lift * 0.25
+      // clear of her head: out on the side of that hand, which is the other one from behind
+      umbrella.position.x += lift * (s > 0 ? 0.25 : -0.25)
       // the camera at Experience sees higher
       umbrella.position.y += lift * (s > 0 ? 2.4 : 1.7)
       umbrella.rotation.z += deg(16 * lift)

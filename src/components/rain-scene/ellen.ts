@@ -6,8 +6,8 @@ const lookYaw = 22
 /** the most the tail trails her, in looks over her shoulder */
 const maxLag = 1.6
 export const handleRadius = 0.0117
-/** which way she walks off, 0 being towards us */
-export const walkYaw = -40
+/** which way she walks, 0 being towards us; she turns to it with her umbrella arm behind her */
+export const walkYaw = -180
 
 /** A joint's own value, where the opening's pose finds it, a clip's track for it and its first key. */
 type Layer<T> = { value: T; rest: T; sample: THREE.Interpolant; first: T }
@@ -80,46 +80,29 @@ export function poseEllen(
   const pelvisFrame = new THREE.Quaternion()
   aim(bone('R_UpperArm'), forearm, -0.62, -1, 0.39)
   aim(forearm, hand, 0.28, 0.77, 0.89)
-  aim(hand, knuckle, -0.24, 0.04, 1)
 
-  const along = position(knuckle).sub(position(hand)).normalize()
-  const across = position(bone('R_Finger1')).sub(position(bone('R_Finger4')))
-  across.projectOnPlane(along).normalize()
-  const up = new THREE.Vector3(0, 1, 0).projectOnPlane(along).normalize()
-  delta.setFromUnitVectors(across, up)
-  const palmBasis = rotation(hand)
-  hand.quaternion.multiply(palmBasis.clone().invert().multiply(delta).multiply(palmBasis))
+  // the barrel lies across her palm, in the hand's own frame, and these close the authored fist on it
+  const grip = new THREE.Vector3(0.0513, 0.0269, 0)
+  const shaft = new THREE.Vector3(0.62, -0.08, 1).normalize()
+  bone('R_Finger0').quaternion.multiply(delta.setFromEuler(angles.set(deg(-4), deg(6), deg(9))))
+  for (const [finger, angle] of [
+    ['R_Finger1', -21],
+    ['R_Finger12', 9],
+    ['R_Finger2', -11],
+    ['R_Finger21', -3],
+    ['R_Finger22', 12],
+    ['R_Finger31', -8],
+    ['R_Finger32', 15],
+    ['R_Finger41', -7],
+    ['R_Finger42', -6],
+  ] as const)
+    bone(finger).rotateZ(deg(angle))
 
-  const inward = up.clone().cross(along)
-  // Fit the barrel inside the authored grip in the palm's coordinate frame.
-  const grip = hand.worldToLocal(
-    position(knuckle).addScaledVector(along, -0.0214).addScaledVector(inward, 0.037),
-  )
-
-  function flex(name: string, angle: number) {
-    const joint = bone(name)
-    const axis = up.clone().applyQuaternion(rotation(joint).invert())
-    joint.quaternion.multiply(delta.setFromAxisAngle(axis, deg(angle)))
-  }
-
-  // The authored grip held a different prop; fit the loose finger pads to this barrel.
-  flex('R_Finger01', -9)
-  flex('R_Finger1', 30)
-  flex('R_Finger11', 3)
-  flex('R_Finger41', -6)
-
-  const wristRest = hand.quaternion.clone()
-  const wristInverse = rotation(hand).invert()
-  const palmForward = along.clone().applyQuaternion(wristInverse)
+  const palmForward = knuckle.position.clone().normalize()
   const forearmForward = hand.position.clone().normalize()
-  const shaft = up
-    .addScaledVector(along, 0.95)
-    .addScaledVector(inward, -0.48)
-    .normalize()
-    .applyQuaternion(wristInverse)
   const parentFrame = new THREE.Quaternion()
   const wristFrame = new THREE.Quaternion()
-  const shaftDirection = new THREE.Vector3()
+  const sideways = new THREE.Vector3()
   const palmProjected = new THREE.Vector3()
   const forearmProjected = new THREE.Vector3()
 
@@ -246,7 +229,7 @@ export function poseEllen(
     },
     /**
      * Moves the pose of `thinking` this `part` of the way into Walk, her right arm back to the umbrella, and
-     * her around to walk off to our left, looking where she goes.
+     * her around to walk away from us.
      */
     walk(time: number, part: number, spin: number) {
       model.rotation.y = lerp(model.rotation.y, deg(360 + walkYaw), spin)
@@ -273,15 +256,13 @@ export function poseEllen(
     /** Puts the handle in her hand and its place in `origin`, her wrist this much `held` to the shaft. */
     attachUmbrella(origin: THREE.Vector3, shaftUp: THREE.Vector3, held = 1) {
       forearm.getWorldQuaternion(parentFrame)
-      wristFrame.multiplyQuaternions(parentFrame, wristRest)
-      shaftDirection.copy(shaft).applyQuaternion(wristFrame)
-      wristFrame.premultiply(delta.setFromUnitVectors(shaftDirection, shaftUp))
+      wristFrame.setFromUnitVectors(shaft, shaftUp)
 
       // Rolling around the shaft preserves the grip while relaxing the wrist.
       palmProjected.copy(palmForward).applyQuaternion(wristFrame).projectOnPlane(shaftUp)
       forearmProjected.copy(forearmForward).applyQuaternion(parentFrame).projectOnPlane(shaftUp)
       const cos = palmProjected.dot(forearmProjected)
-      const sin = shaftUp.dot(shaftDirection.crossVectors(palmProjected, forearmProjected))
+      const sin = shaftUp.dot(sideways.crossVectors(palmProjected, forearmProjected))
       wristFrame.premultiply(delta.setFromAxisAngle(shaftUp, Math.atan2(sin, cos)))
       hand.quaternion.slerp(goal.multiplyQuaternions(parentFrame.invert(), wristFrame), held)
       hand.updateWorldMatrix(false, false)

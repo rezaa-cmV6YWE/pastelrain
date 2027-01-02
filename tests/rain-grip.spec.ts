@@ -60,12 +60,12 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
   const wrist = new Vector3()
   const arm = new Vector3()
   const point = new Vector3()
-  const tilt = new Euler()
+  const tilt = new Euler(0, 0, 0, 'YXZ')
   const pointer = new Vector2()
   const { degToRad, lerp, radToDeg } = MathUtils
 
-  function checkGrip(pitch: number, roll: number, bend: number, at: string) {
-    axis.set(0, 1, 0).applyEuler(tilt.set(degToRad(pitch), 0, degToRad(roll)))
+  function checkGrip(pitch: number, roll: number, bend: number, at: string, yaw = 0) {
+    axis.set(0, 1, 0).applyEuler(tilt.set(degToRad(pitch), yaw, degToRad(roll)))
     rig.attachUmbrella(origin, axis)
     scene.updateMatrixWorld(true)
 
@@ -109,7 +109,7 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
     rig.update(0, time, 0, pointer, 0, true, 1)
     rig.thinking(time, 1, 1)
     rig.walk(time, 1, 1)
-    checkGrip(5, -13, 12, `walk ${time}s`)
+    checkGrip(0, 0, 12, `walk ${time}s`, scene.rotation.y)
   }
 
   const wait = clip('AFK').duration
@@ -119,7 +119,7 @@ test('keeps all five finger pads near the handle with a relaxed wrist through th
     rig.thinking(time, 1, 1)
     rig.walk(time, 1, 1)
     rig.afk(time, 1, 1)
-    checkGrip(4, -5, 12, `AFK ${time}s`)
-    checkGrip(4, 3, 20, `AFK ${time}s, on a tall screen`)
+    checkGrip(4, -5, 16, `AFK ${time}s`, scene.rotation.y)
+    checkGrip(4, 3, 16, `AFK ${time}s, on a tall screen`, scene.rotation.y)
   }
 })

@@ -135,22 +135,26 @@ async function loadRig(file) {
 
 const [game, story] = await Promise.all([loadRig('ellen-anim.glb'), loadRig('ellen-anim-more.glb')])
 const idle = story.clip('Idle (story)')
-const grip = game.clip('Idle')
+// her right hand from the one that closes on her weapon's handle
+const handPoses = [
+  [game.clip('Idle'), /^Bip001_L_(?:Finger\d{1,2}|Clavicle|UpperArm|Forearm|Hand)\.quaternion$/],
+  [game.clip('Assist'), /^Bip001_R_Finger\d{1,2}\.quaternion$/],
+]
 const byName = new Map(
   json.nodes.map((node, i) => [PropertyBinding.sanitizeNodeName(node.name), i]),
 )
 
-const handPose = /^Bip001_(?:[LR]_Finger\d{1,2}|L_(?:Clavicle|UpperArm|Forearm|Hand))\.quaternion$/
 const handRotation = new Quaternion()
 let posedJoints = 0
-for (const track of grip.tracks) {
-  if (!handPose.test(track.name)) continue
-  const name = track.name.slice(0, -'.quaternion'.length)
-  const joint = json.nodes[byName.get(name)]
-  assert(joint, `Missing arm or finger joint ${name}`)
-  joint.rotation = handRotation.fromArray(track.values).normalize().toArray()
-  posedJoints++
-}
+for (const [clip, joints] of handPoses)
+  for (const track of clip.tracks) {
+    if (!joints.test(track.name)) continue
+    const name = track.name.slice(0, -'.quaternion'.length)
+    const joint = json.nodes[byName.get(name)]
+    assert(joint, `Missing arm or finger joint ${name}`)
+    joint.rotation = handRotation.fromArray(track.values).normalize().toArray()
+    posedJoints++
+  }
 assert.equal(posedJoints, 34, 'Incomplete authored hand or free arm pose')
 const select =
   /^(?:Bip001(?:_(?:Pelvis|Spine[12]?|Neck|Head|L_(?:Clavicle|UpperArm|Forearm|Hand)|R_Clavicle))?|(?:Skn|Ctr)_(?:.*Hair|Tail|[LR]_Skirt|[LR]_Belt).*)\.quaternion$/
