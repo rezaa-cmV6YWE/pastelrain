@@ -71,7 +71,7 @@ export const Route = createFileRoute('/')({
 function Home() {
   useStableScreen()
   return (
-    <main>
+    <main className="relative">
       <RainOpening>
         <About />
         <Skills />

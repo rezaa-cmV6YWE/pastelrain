@@ -2,8 +2,9 @@ import { once } from 'node:events'
 
 import { expect, test } from '@playwright/test'
 import type { Page, Request } from '@playwright/test'
+import sharp from 'sharp'
 
-import { openFull, pinkPart, scrolled, splash } from './page'
+import { openCalm, openFull, pinkPart, scrolled, splash } from './page'
 
 const intro = 'I’m Rezaa, a software engineer.'
 const accessibleTitle = /^Re: Rezaa, software engineer$/i
@@ -220,6 +221,35 @@ test('lets a phone scroll all the way to the last section with its toolbar colla
     return document.querySelector('#contact')!.getBoundingClientRect().top
   })
   expect(past).toBeLessThanOrEqual(0)
+})
+
+test('hides the next section’s title behind Safari’s clear toolbar until it scrolls in', async ({
+  page,
+}) => {
+  // an iPhone's: the page shows on down to the foot of the screen, 58px past a section
+  await page.setViewportSize({ width: 402, height: 812 })
+  await openCalm(page)
+  await page.addStyleTag({
+    content: ':root { --screen: 714px !important; --view-h: 754px !important }',
+  })
+  const title = (name: string) => page.getByRole('heading', { level: 2, name, exact: true })
+  const rest = (id: string) => page.locator(id).evaluate((section) => section.scrollIntoView())
+
+  await rest('#skills')
+  await expect(title('Projects')).toBeInViewport()
+  await expect(title('Projects')).toHaveCSS('opacity', '0')
+  // the scene's colour goes on there, and not the page's darker one
+  const strip = await sharp(
+    await page.screenshot({ clip: { x: 0, y: 760, width: 402, height: 50 } }),
+  ).stats()
+  const [red, green, blue] = strip.channels.map(({ mean }) => Math.round(mean))
+  expect([red, green, blue]).toEqual([71, 90, 146])
+  await rest('#projects')
+  await expect(title('Projects')).toHaveCSS('opacity', '1')
+  await expect(title('Experience')).toBeInViewport()
+  await expect(title('Experience')).toHaveCSS('opacity', '0')
+  await rest('#experience')
+  await expect(title('Experience')).toHaveCSS('opacity', '1')
 })
 
 test('shows the close-up as an image in reduced motion', async ({ page }) => {

@@ -165,6 +165,24 @@
   letter-spacing: calc(100cqw - 2 * var(--edge) - 2em);
 }
 
+/*
+ * A title at the top of its section. Safari on iOS paints the page on behind its clear toolbar, but not the
+ * pinned scene, so the next section's title showed there: it stays hidden until it is well on the screen.
+ */
+@supports (animation-timeline: view()) {
+  .pr-top-title {
+    animation: pr-surface linear both;
+    animation-timeline: view(auto 4rem);
+    animation-range: entry 0% cover 20%;
+  }
+}
+
+@keyframes pr-surface {
+  from {
+    opacity: 0;
+  }
+}
+
 /* between her and the older job */
 .pr-rain-word-experience {
   font-size: min(17cqw, 27cqh);
@@ -652,7 +670,7 @@
   --wide: 24rem;
   position: relative;
   isolation: isolate;
-  /* up to her hand on the umbrella */
+  /* up to her hands */
   width: min(var(--wide), calc(44.5cqw - var(--screen) * 0.12 - 1rem));
   padding: 0.75rem 1.5rem 0.9rem;
   color: var(--cloud);

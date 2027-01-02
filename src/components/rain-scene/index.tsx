@@ -1,4 +1,4 @@
-import { motion, useTransform, type MotionStyle } from 'motion/react'
+import { motion, useScroll, useTransform, type MotionStyle } from 'motion/react'
 import {
   useCallback,
   useEffect,
@@ -34,6 +34,8 @@ import { useStageProgress } from './scroll'
 
 const job = role.toLowerCase()
 const ground = `linear-gradient(${pastel.night}, ${pastel.dusk})`
+/** the colour the scene ends in at the foot, as drawn: under the clouds, and on Experience's wet floor */
+const foot = { sky: '#475a92', floor: '#576998' }
 const splashLimit = 12_000
 const titleTravel = 740
 /** the events sent the first time the scroll gets this far, in order */
@@ -72,6 +74,12 @@ export function RainOpening({ children }: { children: ReactNode }) {
   if (live && (calm || deferred)) setLive(false)
 
   const progress = useStageProgress(stage, below)
+  const { scrollY } = useScroll()
+  const footColour = useTransform(
+    progress,
+    [3.35, 3.9, 4.05, 4.9],
+    [foot.sky, foot.floor, foot.floor, pastel.night],
+  )
   usePlayedScroll(stage, below, live && phase === 'open')
   const intro = useTransform(progress, [0.02, 0.3], [1, 0])
   // the stills change hands halfway, where the mist is solid
@@ -218,6 +226,15 @@ export function RainOpening({ children }: { children: ReactNode }) {
             Re:
           </span>
         </div>
+      </div>
+      {/* Safari's clear toolbar shows the page behind it but not the sticky stage, so the stage's foot goes on here.
+          It follows the scroll by a transform, as a sticky one would be cut off too, and only at the foot: the
+          status bar is clear as well */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-clip">
+        <motion.div
+          className="absolute inset-x-0 top-[calc(var(--screen)-6rem)] h-[calc(var(--view-h)-var(--screen)+14rem)]"
+          style={{ y: scrollY, backgroundColor: footColour }}
+        />
       </div>
       <TopBar open={phase === 'open'} deferred={deferred} resumeMotion={() => setDeferred(false)} />
       <section
