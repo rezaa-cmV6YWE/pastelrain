@@ -4,6 +4,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { ReactLenis } from 'lenis/react'
 
 import { umami } from '#/analytics'
+import { fullName, role } from '#/content/profile'
 
 import ogImage from '../assets/og.jpg?url'
 import { pastel } from '../components/rain-scene/pastel'
@@ -13,9 +14,8 @@ import appCss from '../styles.css?url'
 
 /** The deployed origin; social cards need absolute URLs. */
 export const site = 'https://pastelrain.com'
-export const title = 'Rezaa · Software engineer · Re:'
-export const description =
-  'Rezaa is a software engineer in Indonesia building for the web, mobile and servers with TypeScript, React and TanStack.'
+export const title = `${fullName} (Rezaa) · ${role}`
+export const description = `${fullName} (Rezaa) is a software engineer in Indonesia who leans front end, building for the web, mobile and servers with TypeScript and React.`
 export const image = new URL(ogImage, site).href
 const imageAlt =
   'An anime girl under a clear umbrella in pastel rain, looking back over her shoulder beside the word “Re:”.'
@@ -30,7 +30,7 @@ export const Route = createRootRoute({
       { title: lost ? 'Nothing here but rain · Re:' : title },
       { name: 'robots', content: lost ? 'noindex' : 'max-image-preview:large' },
       { name: 'description', content: description },
-      { name: 'author', content: 'Rezaa' },
+      { name: 'author', content: fullName },
       { name: 'theme-color', content: pastel.night },
       { name: 'color-scheme', content: 'dark' },
       { property: 'og:type', content: 'website' },
